@@ -334,7 +334,7 @@ addpath('~/dev/macos/app/GMI')
 | Intel oneAPI HPC Toolkit | **2025.3.3 (icx) / 2025.3.2 (ifx)** | **2026.0** (clang-22 `mmintrin.h` regression — see Troubleshooting) | Fortran (`ifx`) and C (`icx`) compilers |
 | Visual Studio | **2022 Community** (stable) | **2026 Insiders** (preview channel, paired with Intel 2026.0 above) | Linker and Windows SDK |
 | CMake | **4.1.1** | **4.2.x, 4.3.x** (fail to set `CMAKE_Fortran_PREPROCESS_SOURCE` for `ifx` during ABI detection) | Build system |
-| MATLAB | R2024b or later | — | Required only for `mmacos.mexw64` / `GMI.mexw64` |
+| MATLAB | R2024a or later (R2024a, on macOS, is the oldest release tested; earlier releases are untested) | — | Required only for `mmacos.mexw64` / `GMI.mexw64` |
 
 > All other version combinations (other Intel 2025.x point releases, VS 2022
 > non-Community editions, CMake versions outside the two ranges above) are
@@ -639,7 +639,7 @@ mmacos is built from its own `CMakeLists.txt` located in
 ### Linux
 
 #### Prerequisites
-- MATLAB R2024b or later installed under `/usr/local/MATLAB/`
+- MATLAB R2024a or later installed under `/usr/local/MATLAB/` (tested: R2026a on Linux, R2024a on macOS; earlier releases are untested)
 - Intel oneAPI (ifx) or gfortran
 - SMACOS already built (or build together with `BUILD_MMACOS=ON`)
 
@@ -709,7 +709,7 @@ cmake --build build_release -j$(nproc)
 ### Windows
 
 #### Prerequisites
-- MATLAB R2024b or later installed under `C:\Program Files\MATLAB\`
+- MATLAB R2024a or later installed under `C:\Program Files\MATLAB\` (R2024a, on macOS, is the oldest release tested; earlier releases are untested)
 - Intel oneAPI HPC Toolkit 2026.0 (ifx is the only supported compiler on Windows)
 - Visual Studio 2022 or 2026 with "Desktop development with C++"
 - CMake 4.1.1
