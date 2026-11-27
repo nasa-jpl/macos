@@ -794,9 +794,10 @@ classdef Telescope < handle
         %   instruments AND the surface every wavefront READ must use
         %   (Dave 2026-09-08): the FP OPD is the path to each ray's
         %   landing point and is blind to tilt (a displaced perfect image
-        %   has equal paths), so it serves the optimiser's WFE objective
-        %   only; sensitivities, PSFs and every diffraction calculation
-        %   take the OPD at this sphere.  See macos/REPORT_ep_dome_review.md.
+        %   has equal paths).  Sensitivities, PSFs, every diffraction
+        %   calculation -- and, since 2026-11-27, every wavefront figure
+        %   and every optimizer merit of this class (WAVEFRONT) -- take
+        %   the OPD at this sphere.  See macos/REPORT_ep_dome_review.md.
             arguments
                 obj
                 ielt (1,1) double = -1
@@ -1157,6 +1158,10 @@ classdef Telescope < handle
             if obj.is_nmirror_() && (~isfield(obj.spec,'elt') || isempty(obj.spec.elt))
                 obj.resolve_nmirror_();
             end
+            % The merit is the wavefront on the exit pupil's reference
+            % sphere: a design that carries no pupil gets one for the solve
+            % and is handed back as it came (see WAVEFRONT, PUPIL_ON_).
+            tok = obj.pupil_on_();
             % powered Reflectors only: a flat fold (add_fold, Kr sentinel
             % -1e22) has no radius/conic to vary and must not be enrolled
             var_elts = find(arrayfun(@(e) strcmp(e.kind,'Reflector') ...
@@ -1255,13 +1260,16 @@ classdef Telescope < handle
             if ~isempty(fpa_elt)
                 dof_rows = [dof_rows; opts.fpa_dofs];      % detector row last
             end
-            % WHERE THE MERIT IS EVALUATED.  Default: the terminal FocalPlane,
-            % which makes CALIB minimise std(OPL) to each ray's OWN intercept
-            % on the detector plane.  On a tilted image surface that carries
-            % (transverse ray aberration) x tan(tilt) -- an artifact that can
-            % dwarf the wavefront error itself (rodgers1 PACKET Addendum 3 A.1).
-            % When add_pupil has inserted an ExitPupil, evaluate THERE and turn
-            % OptFEX on: CALIB then re-runs FEX per field
+            % WHERE THE MERIT IS EVALUATED: the ExitPupil, with OptFEX on.
+            % The terminal FocalPlane was the default until 2026-11-27; a
+            % merit there makes CALIB minimise std(OPL) to each ray's OWN
+            % intercept on the detector plane, which is W - rho dW/drho for a
+            % wavefront W (tilt gone, coma doubled, spherical tripled, both
+            % with the sign turned), and on a tilted image surface carries
+            % (transverse ray aberration) x tan(tilt) as well (rodgers1
+            % PACKET Addendum 3 A.1).  Only an afocal design, whose terminal
+            % is a flat Reference in collimated space, is read at its last
+            % element.  With OptFEX on CALIB re-runs FEX per field
             % (smacos_compute.inc:391-397, hard-wired to nElt-1 = the
             % ExitPupil), giving each field a reference sphere centred on ITS
             % chief-ray intercept on the detector.  That is the strict metric;
@@ -1277,7 +1285,7 @@ classdef Telescope < handle
                          '%d of %d.'], fp_elt, numel(obj.spec.elt));
                 end
             else
-                fp_elt = numel(obj.spec.elt);             % terminal FocalPlane
+                fp_elt = numel(obj.spec.elt);             % afocal: the terminal Reference
             end
             % Off-axis eval directions for the OptChfRayDir block.  Field 1 is
             % the nominal (possibly biased) ChfRayDir and is omitted here (it
@@ -1395,6 +1403,10 @@ classdef Telescope < handle
             obj.spec = rmfield(obj.spec, 'opt');
             for k = asph_ap_added                      % the enclosing circles were for the solve only
                 obj.spec.elt(k).ap = [];
+            end
+            if tok.added                               % and so was the pupil
+                obj.pupil_off_(tok, false);
+                var_elts(var_elts > tok.at) = var_elts(var_elts > tok.at) - 2;
             end
             % Clean re-emit from the updated spec.  CALIB bakes the rigid-body
             % result into psiElt/VptElt (verified), and our mirrors are
@@ -1564,6 +1576,7 @@ classdef Telescope < handle
             if obj.is_nmirror_() && (~isfield(obj.spec,'elt') || isempty(obj.spec.elt))
                 obj.resolve_nmirror_();
             end
+            tok = obj.pupil_on_();                    % the merit is read at the exit pupil (see OPTIMIZE)
             modes = opts.modes;
             lmon  = opts.lmon;
             if isscalar(lmon), lmon = repmat(lmon, 1, numel(elts)); end
@@ -1622,12 +1635,27 @@ classdef Telescope < handle
             end
 
             % CALIB opt block: OptZern DOF on elts, all-zero rigid/conic mask.
-            o = struct('target',opts.target, 'wf_elt',numel(obj.spec.elt), ...
+            % merit element: the ExitPupil with OptFEX on, as in optimize();
+            % an afocal design is read at its terminal Reference.
+            use_ep = isfield(obj.spec,'pupil') && ~isempty(obj.spec.pupil);
+            wf_elt = numel(obj.spec.elt);
+            if use_ep
+                wf_elt = obj.spec.pupil.ep_elt;
+                if wf_elt ~= numel(obj.spec.elt) - 1
+                    error('macos:design:Telescope:optfree:epNotPenultimate', ...
+                        ['the exit-pupil merit needs the ExitPupil at nElt-1 ' ...
+                         '(CALIB''s FEX call is hard-wired there) -- it is at ' ...
+                         '%d of %d.'], wf_elt, numel(obj.spec.elt));
+                end
+            end
+            o = struct('target',opts.target, 'wf_elt',wf_elt, ...
                 'max_iters',opts.max_iters, 'fields',dirs, 'weights',w, ...
-                'var_elts',elts, 'dof_mask',[0 0 0 0 0 0 0 0], 'zern_elts',elts);
+                'var_elts',elts, 'dof_mask',[0 0 0 0 0 0 0 0], 'zern_elts',elts, ...
+                'fex',use_ep);
             o.zern_modes  = repmat({modes}, 1, numel(elts));  % cell, assigned after
             obj.spec.opt  = o;
             obj.build();                              % emit Zernike surfaces + OptZern
+            if use_ep, obj.stop_at_apstop_(); end     % CALIB's FEX needs the stop set (see optimize)
 
             % per-field image-position + chief-direction rows on the WFE target
             % (the same engine beam rows optimize() carries, api calib_set_beam*):
@@ -1671,6 +1699,7 @@ classdef Telescope < handle
                     'type',opts.type, 'lmon',lmon(j));
             end
             obj.spec = rmfield(obj.spec, 'opt');
+            obj.pupil_off_(tok, false);               % a pupil added for the solve goes with it
             obj.build('', 'init', false);             % clean re-emit from updated spec
 
             res = struct('converged',r.converged, 'stop',r.stop_reason, ...
@@ -1682,7 +1711,8 @@ classdef Telescope < handle
 
         function res = optimize_aspheres(obj, elts, opts)
         %OPTIMIZE_ASPHERES  Refine even-radial AsphCoef (h^4, h^6, ...) on the
-        %   given mirror ELTS to minimise on-axis RMS WFE -- the higher-order
+        %   given mirror ELTS to minimise on-axis RMS WFE (the wavefront on the
+        %   exit pupil's reference sphere, piston and tilt out) -- the higher-order
         %   spherical the conic seed cannot reach at a fast primary.  Radii and
         %   conics are HELD (preserving the first-order f/# layout); aspheres
         %   are layered on, so the mirror emits Surface=Aspheric.  Nelder-Mead
@@ -1699,6 +1729,7 @@ classdef Telescope < handle
             D = obj.spec.in.D;  lam = obj.spec.wavelength;  h = D/2;
             nt = opts.nterms;  ne = numel(elts);
             scale = lam ./ h.^(2*(1:nt)+2);          % x~O(1) -> ~lam of sag
+            tok = obj.pupil_on_();                   % a pupil for the search, if the design has none
             function ww = ev(x)
                 % bound the search -- extreme aspheres make rays miss/NaN and
                 % SIGSEGV the engine (uncatchable); keep fminsearch in range.
@@ -1708,15 +1739,16 @@ classdef Telescope < handle
                     obj.spec.elt(elts(j)).asph = xi(:,j).' .* scale;
                 end
                 obj.build('', 'init', false);        % re-emit spec + reload
-                s  = macos.trace(numel(obj.spec.elt));
-                ww = s.rmsWFE / lam;
+                [Wp, Mp] = obj.pupil_opd_();
+                ww = obj.fit_rms_(Wp, Mp, 'tilt') / lam;
                 if ~isfinite(ww), ww = 1e3; end
             end
             w0 = ev(zeros(nt*ne, 1));                % baseline (asph = 0)
             o  = optimset('MaxFunEvals',opts.max_evals, 'MaxIter',opts.max_evals, ...
                           'TolFun',1e-4, 'TolX',1e-3, 'Display','off');
             [xo, wf] = fminsearch(@ev, zeros(nt*ne,1), o);
-            ev(xo);                                  % leave optimum set + loaded
+            ev(xo);                                  % leave optimum set ...
+            obj.pupil_off_(tok, true);               % ... and loaded, as the design came
             res = struct('wfe_before',w0, 'wfe_after',wf, 'elts',elts, 'nterms',nt);
         end
 
@@ -1979,6 +2011,82 @@ classdef Telescope < handle
                 obj.build('', 'init', false);
             end
             macos.trace(numel(obj.spec.elt));
+        end
+
+        function [W, M, rms] = wavefront(obj, opts)
+        %WAVEFRONT  The design's wavefront at one field, on the exit pupil's
+        %   reference sphere -- the one place this class reads a wavefront.
+        %
+        %   [W, M, rms] = t.wavefront() reads the design at its nominal
+        %   field (or the field TRACE_AT_FIELD left it at);
+        %   t.wavefront('field',[thx thy]) reads it at that field OFFSET
+        %   (rad, about any field bias) and leaves the design's field as
+        %   it was.
+        %
+        %   W (metres) is the engine's OPD at the ExitPupil element, after
+        %   FEX has centred that sphere on this field's chief ray at the
+        %   focal plane; M is the valid-ray mask; rms (metres) is the rms
+        %   of W over M after 'remove':
+        %     'tilt'    (default) piston + tilt, by least squares over the
+        %               rays -- the wavefront error at the detector as it
+        %               stands.
+        %     'piston'  piston only -- the chief-centred sphere, the
+        %               quantity CALIB's OptFEX merit minimises.
+        %     'focus'   piston + tilt + focus -- the best-focus rms (the
+        %               'refsphere' field-map metric).
+        %
+        %   WHY NOT THE FOCAL PLANE.  The engine's OPD at an element is the
+        %   path to each ray's landing point there.  At the focal plane
+        %   that is, for a wavefront W over pupil radius rho, W - rho dW/drho:
+        %   tilt gone, focus and astigmatism with the sign turned, coma
+        %   doubled, spherical aberration tripled.  Measured on
+        %   templates/10_telescopes/tma_onaxis at 633 nm: 0.0059 waves rms
+        %   at the focal plane, 0.0034 here (2026-11-27; Dave's ruling of
+        %   2026-09-08, the wavefront is read at the pupil).
+        %
+        %   A design with no exit pupil gets one for the read (ADD_PUPIL)
+        %   and is left as it came.  An afocal design (ADD_EXIT_REFERENCE)
+        %   is read at its terminal Reference, a flat in collimated space.
+        %
+        %   See also WAVEFRONT_RMS, ADD_PUPIL, TRACE_AT_FIELD, REALIZE_APERTURES.
+            arguments
+                obj
+                opts.field  (:,:) double = []
+                opts.remove (1,:) char {mustBeMember(opts.remove,{'piston','tilt','focus'})} = 'tilt'
+            end
+            given = ~isempty(opts.field);
+            if given
+                if numel(opts.field) ~= 2
+                    error('macos:design:Telescope:wavefront:field', ...
+                        'field must be [thx thy] (rad).');
+                end
+                saved = [];
+                if isfield(obj.spec,'trace_field'), saved = obj.spec.trace_field; end
+                by = 0;
+                if isfield(obj.spec,'field_bias'), by = obj.spec.field_bias; end
+                obj.spec.trace_field = [opts.field(1), by + opts.field(2)];
+            end
+            tok = obj.pupil_on_();                   % builds when it adds one
+            if ~tok.added, obj.ensure_loaded_(); end
+            [W, M] = obj.pupil_opd_();
+            rms    = obj.fit_rms_(W, M, opts.remove);
+            obj.pupil_off_(tok, ~given);
+            if given, obj.restore_trace_field_(saved); end
+        end
+
+        function rms = wavefront_rms(obj, W, M, what)
+        %WAVEFRONT_RMS  The rms WAVEFRONT reports, for a map in hand: W
+        %   (metres) over its valid rays M after 'piston', 'tilt' (piston
+        %   + tilt) or 'focus' (piston + tilt + focus) is fitted out by
+        %   least squares.  For a map from WAVEFRONT that was changed or
+        %   combined before its rms is wanted, and for the tests.
+            arguments
+                obj
+                W double
+                M
+                what (1,:) char {mustBeMember(what,{'piston','tilt','focus'})} = 'tilt'
+            end
+            rms = obj.fit_rms_(W, M, what);
         end
 
         function fig = view_field_map(obj, scan, opts)
@@ -2403,11 +2511,14 @@ classdef Telescope < handle
         %     'quiet'          suppress the printed table (default false).
         %   The WFE metric is selectable (Dave / Rodgers reconciliation,
         %   2026-07-30):
-        %     'metric'  'global'    (default) RMS = std(OPD) at ONE global
-        %                           image plane -- leaves the fast anastigmat's
-        %                           field-curvature defocus in the off-centre
-        %                           corners.  The historical behaviour; committed
-        %                           baselines depend on it, so it is UNCHANGED.
+        %   The wavefront is read on the exit pupil's reference sphere
+        %   (WAVEFRONT; at the focal plane until 2026-11-27, where the
+        %   engine's OPD is not the wavefront).  A design with no pupil gets
+        %   one for the scan and is handed back as it came.
+        %     'metric'  'global'    (default) RMS at ONE global image plane:
+        %                           piston + tilt removed, so the fast
+        %                           anastigmat's field-curvature defocus stays
+        %                           in the off-centre corners.
         %               'refsphere' CODE V-consistent per-field best-focus
         %                           reference-sphere RMS: each field's OPD has
         %                           piston + tip/tilt + defocus removed (fit over
@@ -2488,6 +2599,13 @@ classdef Telescope < handle
             end
             if hadAp, obj.build('', 'init', false); end
 
+            % The wavefront is read at the exit pupil: a design with no pupil
+            % gets one for the scan (removed before returning), so nE grows
+            % by the two Returns ahead of the focal plane.
+            tok = obj.pupil_on_();
+            nE  = numel(obj.spec.elt);
+            afocal = obj.is_afocal_();
+
             saved = [];
             if isfield(obj.spec,'trace_field'), saved = obj.spec.trace_field; end
             restore = onCleanup(@() obj.restore_trace_field_(saved)); %#ok<NASGU>
@@ -2498,15 +2616,22 @@ classdef Telescope < handle
             for j = 1:nF
                 obj.spec.trace_field = F(j,:);
                 obj.build('', 'init', false);
-                macos.trace(nE);
-                W = macos.opd();  v = W(isfinite(W) & macos.opd_mask());   % valid-ray mask, not W~=0 (chief reference, 2026-10-10)
                 % PASS 1 always records the GLOBAL-plane RMS over the clean
-                % (un-clipped) geometric pupil -- the historical metric, kept
-                % bit-identical.  The refsphere metric is a SECOND pass below,
-                % after the clear apertures are installed, so it is evaluated
-                % over the design's realised CLEAR APERTURE (the vignetted
-                % pupil) -- the CODE V field-map convention (PACKET Sec 4a).
-                if ~isempty(v), wfe(j) = std(v) / lam; end
+                % (un-clipped) geometric pupil.  The refsphere metric is a
+                % SECOND pass below, after the clear apertures are installed,
+                % so it is evaluated over the design's realised CLEAR APERTURE
+                % (the vignetted pupil) -- the CODE V field-map convention
+                % (PACKET Sec 4a).
+                if afocal                              % terminal Reference, collimated space: as before
+                    macos.trace(nE);
+                    W = macos.opd();  v = W(isfinite(W) & macos.opd_mask());   % valid-ray mask, not W~=0 (chief reference, 2026-10-10)
+                    if ~isempty(v), wfe(j) = std(v) / lam; end
+                else
+                    [W, M] = obj.pupil_opd_();         % exit-pupil sphere, centred by FEX on this field's chief
+                    r = obj.fit_rms_(W, M, 'tilt');
+                    if ~isnan(r), wfe(j) = r / lam; end
+                    macos.trace(nE);                   % leave the trace at the detector for the fans below
+                end
                 % The two meridian fans as GLOBAL 3-D crossings (draw_rays3d).
                 % macos.draw_rays returns the same fans PROJECTED on the
                 % source's own axes (DRAW: xDraw = zGrid, yDraw = yGrid), a
@@ -2584,8 +2709,13 @@ classdef Telescope < handle
                 for j = 1:nF
                     obj.spec.trace_field = F(j,:);
                     obj.build('', 'init', false);
-                    macos.trace(nE);
-                    r = obj.refsphere_rms_(macos.opd(), macos.opd_mask());
+                    if afocal
+                        macos.trace(nE);
+                        r = obj.refsphere_rms_(macos.opd(), macos.opd_mask());
+                    else
+                        [W, M] = obj.pupil_opd_();
+                        r = obj.fit_rms_(W, M, 'focus');
+                    end
                     if ~isnan(r), wfe(j) = r / lam; else, wfe(j) = NaN; end
                 end
                 for k = 1:nE                            % restore FP clip
@@ -2596,6 +2726,7 @@ classdef Telescope < handle
                 end
             end
 
+            obj.pupil_off_(tok, false);                % the restore at exit re-emits the design
             scan = struct('fields', rad2deg(F)*60, 'wfe',wfe, ...
                           'lambda',lam, 'metric',opts.metric, 'aperture',ap);
 
@@ -2906,6 +3037,96 @@ classdef Telescope < handle
             ri = macos.get_ray_info(tr.nRays);
             p  = ri.pos(:,1);
             d  = ri.dir(:,1);   d = d/norm(d);
+        end
+
+        function tok = pupil_on_(obj)
+        %PUPIL_ON_  Make sure the design carries the exit-pupil pair a
+        %   wavefront read needs (ADD_PUPIL: flat Return at the focus,
+        %   spherical Return at the exit pupil, ahead of the FocalPlane).
+        %   A design that has one, and an afocal design (read at its
+        %   terminal Reference), are left alone.  TOK goes to PUPIL_OFF_,
+        %   which removes a pair this call added.
+            tok = struct('added', false, 'at', [], 'zElt', []);
+            if obj.is_afocal_(), return; end
+            if isfield(obj.spec,'pupil') && ~isempty(obj.spec.pupil), return; end
+            if obj.is_nmirror_() && (~isfield(obj.spec,'elt') || isempty(obj.spec.elt))
+                obj.resolve_nmirror_();
+            end
+            k = numel(obj.spec.elt);
+            if k < 2 || ~strcmp(obj.spec.elt(k).kind, 'FocalPlane')
+                error('macos:design:Telescope:noPupil', ...
+                    ['the wavefront is read at the exit pupil, and this ' ...
+                     'design has neither a pupil nor a terminal FocalPlane ' ...
+                     'to place one before (last element: %s).'], ...
+                    obj.spec.elt(k).kind);
+            end
+            tok.at   = k;                         % where the pair goes; the FocalPlane moves to k+2
+            tok.zElt = obj.spec.elt(k).zElt;
+            obj.add_pupil(k);
+            tok.added = true;
+        end
+
+        function pupil_off_(obj, tok, rebuild)
+        %PUPIL_OFF_  Remove the exit-pupil pair PUPIL_ON_ added, keeping the
+        %   FocalPlane as it now is (a solve may have moved it; a scan may
+        %   have sized it).  REBUILD re-emits and reloads the design.
+            if ~tok.added, return; end
+            fp = obj.spec.elt(tok.at + 2);
+            fp.zElt = tok.zElt;
+            obj.spec.elt = [obj.spec.elt(1:tok.at-1), fp];
+            obj.spec = rmfield(obj.spec, 'pupil');
+            if rebuild, obj.build('', 'init', false); end
+        end
+
+        function [W, M] = pupil_opd_(obj)
+        %PUPIL_OPD_  The wavefront of the LOADED deck at its field: the
+        %   engine's OPD at the ExitPupil (nElt-1) after FEX has centred the
+        %   sphere on this field's chief ray at the focal plane.  An afocal
+        %   design is read at its terminal Reference.  W in metres, M the
+        %   valid-ray mask.  The trace is left at the read element.
+            nE = numel(obj.spec.elt);
+            if obj.is_afocal_()
+                macos.trace(nE);
+            else
+                if ~isfield(obj.spec,'pupil') || isempty(obj.spec.pupil)
+                    error('macos:design:Telescope:noPupil', ...
+                        'pupil_opd_ needs the exit-pupil pair (pupil_on_).');
+                end
+                if obj.spec.pupil.ep_elt ~= nE - 1
+                    error('macos:design:Telescope:epNotPenultimate', ...
+                        ['the wavefront read needs the ExitPupil at nElt-1 ' ...
+                         '(FEX writes there) -- it is at %d of %d.'], ...
+                        obj.spec.pupil.ep_elt, nE);
+                end
+                obj.stop_at_apstop_();            % FEX needs the stop set
+                macos.trace(nE);
+                macos.fex(1);                     % chief-ray axis
+                macos.trace(nE - 1);
+            end
+            W = macos.opd();
+            M = logical(macos.opd_mask()) & isfinite(W) & (abs(W) < 1e30);
+        end
+
+        function rms = fit_rms_(~, W, M, what)
+        %FIT_RMS_  rms of a wavefront map over its valid rays after a
+        %   least-squares fit is removed: 'piston', 'tilt' (piston + tilt)
+        %   or 'focus' (piston + tilt + focus; REFSPHERE_RMS_'s basis).
+        %   Metres.  NaN with fewer than 6 valid rays.
+            m = logical(M) & isfinite(W) & (abs(W) < 1e30);
+            if nnz(m) < 6, rms = NaN; return; end
+            [ny,nx] = size(W);
+            [X,Y] = meshgrid(linspace(-1,1,nx), linspace(-1,1,ny));
+            x = X(m);  y = Y(m);  w = W(m);
+            x = x - mean(x);  y = y - mean(y);
+            s = max(hypot(x,y));  if s > 0, x = x/s;  y = y/s; end
+            switch what
+                case 'piston', B = ones(size(x));
+                case 'tilt',   B = [ones(size(x)), x, y];
+                case 'focus',  B = [ones(size(x)), x, y, (2*(x.^2+y.^2)-1)];
+                otherwise
+                    error('macos:design:Telescope:fit_rms', 'unknown fit ''%s''.', what);
+            end
+            rms = std(w - B*(B\w));
         end
 
         function rms = refsphere_rms_(~, W, M)

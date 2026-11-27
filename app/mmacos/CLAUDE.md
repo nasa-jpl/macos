@@ -434,6 +434,35 @@ existing `+macos` surface; it does NOT touch Fortran.
   `lambda_over_D_pixels` / `radial_contrast` / `dark_zone_metrics`), so
   `tCoroContrast` no longer needs a PathFixture at all.
 
+### Every wavefront of `Telescope` is read at the exit pupil (2026-11-27, Dave: "Do it now")
+Until this date the class traced to its LAST element, the focal plane, for every wavefront figure
+(`realize_apertures`, both metrics; `optimize_aspheres`) and gave CALIB that element as its merit unless
+`add_pupil` had been called (`optimize`; `optimize_freeform` always).  The engine's OPD at an element is the path
+to each ray's landing point; at the focal plane that is `W - rho dW/drho` for a wavefront `W`: tilt gone, focus
+and astigmatism with the sign turned, coma doubled, spherical tripled.  Measured: `tma_onaxis` 0.0059 waves there
+(its README's figure) against 0.0034 on the sphere; a unit of M1's conic +2,729 waves of rho^4 against the sag's
+-883 (`tWavefrontAtPupil`, the -3).  Dave's ruling of 2026-09-08 (the wavefront is read at the pupil) had reached
+the sensitivities only.  Now:
+- **One reader, `pupil_opd_`**: stop at the deck's ApStop, trace to the detector, `fex(1)` (sphere centred on THIS
+  field's chief), trace to `nElt-1`, OPD.  Public faces: `t.wavefront('field',f,'remove','piston'|'tilt'|'focus')`
+  and `t.wavefront_rms(W, M, what)`.  `'tilt'` (least squares) is the default figure and the scan's `'global'`
+  metric; `'piston'` is what CALIB's OptFEX merit minimises; `'focus'` is the scan's `'refsphere'`.
+- **A design with no pupil gets one for the read or the solve and is handed back as it came** (`pupil_on_` /
+  `pupil_off_`: `add_pupil`, then the two Returns removed; nElt, the emitted deck and `res.var_elts` are the
+  caller's).  A design that carries its own pupil is read on it.  An afocal design (`add_exit_reference`) is read
+  at its terminal Reference as before: every afocal path is untouched.
+- **All three optimizers' merit is the pupil** (`OptWFElt = nElt-1`, `OptFEX= Yes`); the focal-plane merit is gone.
+  Solves land on different designs and every pinned figure moves: `tAsphHook` and `tCalibStop` were re-pinned on
+  measurement (their comments carry the old and the new numbers).
+- **Two engine fixes this needed** (`src/notes/pupil_fex_stop.md`, `src/notes/calib.md`): FEX on a pupil beyond
+  the image, and beam rows at a detector past the merit element.
+- **A script that does `macos.trace(numel(t.spec.elt)); macos.opd()` is still reading the focal plane.**  The
+  template drivers did (tma_onaxis's bias sweep among them); use `t.wavefront()`.  READMEs, manual pages and pins
+  made before this date quote focal-plane figures until each is regenerated.
+- `macos.set_elt_psi` (any element setter) after a trace needs `macos.modify()` before the next trace sees it;
+  `macos.fex` does not.
+Gate: `tWavefrontAtPupil` (5 tests; nine deliberate breaks, each caught).
+
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit
 on the M2→M3 beam).  `Telescope.diagram()` = cheap marginal-beam side
