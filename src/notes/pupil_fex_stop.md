@@ -455,7 +455,24 @@ the FocalPlane (path to the landing point: FP = screen + delta.x / EFL).
   -> 0.71750 (`tests/cli/cmd/BEAM_gaussian.jou`, 5 figures).  No core-corpus deck is Gaussian,
   so the load A/B does not see this change.
 
-## OPEN (2026-10-31, TO): FEX mis-centres the sphere of a pupil BEYOND iElt+1 (a virtual exit pupil); CALIB dies on such a lens
+## FIXED 2026-11-27 (found 2026-10-31, TO): FEX mis-centred the sphere of a pupil BEYOND iElt+1 (a virtual exit pupil); CALIB died on such a lens
+**The fix (CCL, 2026-11-27; `tracesub.F`, FEX and SXP, chief-ray axis).**  When the next-element leg is negative
+(`zp < 0`: the pupil station lies beyond the image) and the pupil element is a Return, the normal is set to
+`+cr1dir` instead of `-cr1dir`, so it points from the station at the image as it does for a real pupil and as the
+centroid axis always did; the callers' `Kr = -|zp|`, the vertex at the station and `zElt = zp` are unchanged.  The
+sphere's centre `vpt - Kr*psi` is then the chief's image point.  The console says so (`FEX: exit pupil lies BEYOND
+the image; its normal is turned toward the image`).  No working deck moves: before the fix such a sphere lost every
+ray.  On that sphere the engine takes the NEAR crossing (before the image), so the wavefront is the mirror sphere's
+of the evaluator's workaround below to the digit: `tIodc2010/test_virtual_exit_pupil_is_scored_on_the_mirror_sphere`
+now holds the engine on FEX's own sphere against the independent tracer at 1e-6 wave, and the evaluator's
+re-placement no longer fires.  Second fixture: the coaxial TMA of `tDesignTelescope` (R 8 / 2 / 4 m), whose exit
+pupil sits 1.23 m beyond its focal plane -- `tWavefrontAtPupil/test_a_pupil_beyond_the_image_keeps_its_rays`
+(276 of 276 rays at 0, 1 and 2.4 arcmin; CALIB's OptFEX solve converges; before: 0 rays and `calib_run failed`).
+What brought it up: the design layer's merit moved to the exit pupil the same day (`app/mmacos/CLAUDE.md`), and
+that fixture could no longer be solved.  NOT done from the proposal below: a retrofocus deck in the CLI corpus and
+the A/B from `macos_cli_base`; the Reference-type pupil is untouched (its sign rule was not examined).  The record
+of the defect, as found:
+
 *(Found by the IODC 2010 on-axis work, `app/mmacos/challenges/iodc2010`, README "A virtual exit pupil".  Evaluator-side fix landed there; the engine side waits on Dave.)*
 
 **What:** when the chief's crossing of the iElt+1 plane (the FP) lies UPSTREAM of the pupil

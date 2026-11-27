@@ -139,6 +139,15 @@ rows in base units -- weight accordingly.  Gate: `tBeamRows` (mmacos,
 SUITE_FAST, `Rx_BeamRows.in`): direction rows on a SPOT target (pre-fix:
 zero rows, the mirror never tilts), per-field position targets both met
 by one FP piston, centroid vs chief on a comatic field.
+**Rows at an element PAST the merit element (fixed 2026-11-27, `smacos_compute.inc`).**  `ChfRayDirAtElt` /
+`ChfRayPosAtElt` / `RayPosAtElt` are filled by CTRACE as a trace PASSES the row's element.  With the merit at the
+exit pupil (`OptWFElt = nElt-1`, `OptFEX= Yes`) the OPD trace stops one element short of a detector at `nElt`, the
+three kept their start values (zero), and direction or position rows at the detector were constant: they steered
+nothing, with no message (`tBeamDirHook`: |d - t| stayed at the seed's 2.000e-3; chisq 2e6 = two fields of
+|0 - t|^2 x wt).  Now, on a WFE or ZMODE target with a beam row at an element beyond `optElt_m`, the evaluation
+ends with a chief-ray trace (`CRT`; `GBS`, the whole beam, for the centroid) to that element, after the OPD and
+its copies are made.  A row at or before the merit element costs nothing extra.  Gate: `tBeamDirHook` (3 of 3)
+through the design layer, whose merit is at the pupil since the same day.
 
 ## Asphere DOFs from the design layer (2026-10-04, dyson5 round 4 step 4)
 `elt_asph_get(OK, coef, n, iElt)` (api; mmacos `macos.get_elt_asph`, pymacos

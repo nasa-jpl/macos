@@ -57,6 +57,7 @@ C
 	CHARACTER(len=MacosCharLen) :: cmd,CARG(9)
         REAL*8 DARG(9)
         INTEGER IARG(9),idof,ie,je,id,ia,iz,ias,i,j,k,m_err_rtn,nCen
+        INTEGER ibmElt
         LOGICAL LARG
         SREAL RARG(9)
 	Integer, save :: entry_count=0
@@ -475,6 +476,38 @@ C Compute Zernike coefficients if needed
      &                           ZCArr(1:n_wf_zern_m),3)
             !print*,'smacos_: ZCArr=',ZCArr(1:n_wf_zern_m)
           end if
+
+!--> Beam rows riding on a WFE target, at an element PAST the merit
+!    element (2026-11-27).  The OPD trace above stops at optElt_m --
+!    with OptFEX the exit pupil, nElt-1 -- so it never passes a
+!    detector behind it, and ChfRayDirAtElt / ChfRayPosAtElt /
+!    RayPosAtElt (filled by the trace as it passes the row's
+!    element) kept their start values: the rows were constant and
+!    steered nothing (tBeamDirHook, once the design layer's merit
+!    moved to the pupil).  Trace the chief -- the whole beam for
+!    the centroid -- on to the row's element.  It is the LAST trace
+!    of the evaluation: the OPD and its copies above are made, and
+!    the next evaluation starts from RESET.
+          If ((opt_tgt_m==WFE_TARGET) .OR.
+     &        (opt_tgt_m==WFE_ZMODE_TARGET)) Then
+            ibmElt=0
+            if (OptBeam_m%ifOptBeamDir)
+     &        ibmElt=MAX(ibmElt,OptBeam_m%beamDirElt)
+            if (OptBeam_m%ifOptBeamPos)
+     &        ibmElt=MAX(ibmElt,OptBeam_m%beamPosElt)
+            if (ibmElt>optElt_m) then
+              if (OptBeam_m%ifOptBeamPos .AND.
+     &            OptBeam_m%ifBeamCentroid) then
+                cmd='GBS'
+              else
+                cmd='CRT'
+              end if
+              IARG(1)=ibmElt
+              CALL MACOS_OPS(cmd,CARG,DARG,IARG,LARG,RARG,
+     &                       OPDMat,SpotMat,WFErms,PixMat)
+            end if
+          End If
+!<--
 
 C Get chief ray direction at beamDirElt
           if (OptBeam_m%ifOptBeamDir) then
