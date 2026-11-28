@@ -11,7 +11,7 @@ clearance-verified, focus/tilt-aligned folded design.
 
 | script | what it does |
 |---|---|
-| `tma_centered.m` | the **A/B study**: same j18 parent, centered vs off-axis section over a 5′-dia circular field — centered 0.065λ (symmetry intact) vs section 0.098λ (induced binodal field astig); + the conic field-ladder walls. Ends by showing the FP sits at z=−4.07 m, **inside the science beam**: unbuildable as derived. |
+| `tma_centered.m` | the **A/B study**: same j18 parent, centered vs off-axis section over a 5′-dia circular field — centered 0.062λ (symmetry intact) vs section 0.076λ (induced binodal field astig: 0.015λ is left after the astigmatism fit, against 0.0002λ centered); + the conic field-ladder walls. Ends by showing the FP sits at z=−4.07 m, **inside the science beam**: unbuildable as derived. |
 | `tma_centered_fold_search.m` | the **constraint finder**. Scans (M3 pushback) × (field bias), verifies every folded candidate with the full 3-D clearance judge, and saves the most compact compliant geometry to `tma_centered_fold_geometry.mat`. Run this FIRST. |
 | `tma_centered_foldfp.m` | the **deliverable**: rebuilds the chosen geometry and runs the visible correction ladder ([2a] as-found → [2b] conics at the bias → [2c] M1 stop-surface freeform → [2d] true-FP align), the FOV ladder, the clearance verdict, and saves `.in`/`.mat` + all figures here. |
 
@@ -34,16 +34,16 @@ Then the performance ladder on the folded, biased geometry:
 
 4. **Conics+ROC solved AT the bias field only** (`optimize` with
    `'fields_arcmin',[]`, DOFs `[0 0 0 0 0 0 1 1]`) — the annular-field
-   anastigmat move: 30.6 → 0.061 waves @1 µm. Pointing DOFs stay OUT
+   anastigmat move: 1.75 → 0.007 waves @1 µm. Pointing DOFs stay OUT
    (they re-center the telescope into the bias and eat the fold clearance).
 5. **Freeform on M1** (the stop — pupil-conjugate, field-neutral, fully
-   lit): modes 5:15 → 0.046 @1 µm.
+   lit): modes 5:15 → 0.006 @1 µm (0.005 with tilt removed).
 6. **`align_focal_plane`** — the TRUE focal plane of a biased field is
    TILTED wrt the chief ray; one focus point cannot identify it. Best-focus
    points are mapped on an N×N field grid (**2×2 for prelim analysis,
    5×5/7×7 for the final design**), the detector plane is fitted through
-   them, and FP Vpt+psi are set from the fit. Here: tilt 7.32°, defocus
-   removed 0.227 mm, residual field-curvature sag ±1.1 µm (≪ the f/20
+   them, and FP Vpt+psi are set from the fit. Here: tilt 7.36°, defocus
+   removed 0.077 mm, residual field-curvature sag ±1.0 µm (≪ the f/20
    depth of focus — a flat detector is fine). Run BEFORE `add_pupil`.
 7. `add_pupil` (exit-pupil reference — the EP sphere emits
    `PropType=FarField`, so `INT` at the detector is the far-field PSF),
@@ -54,15 +54,16 @@ Then the performance ladder on the folded, biased geometry:
    unaberrated-aperture peak, real far-field INT through the EP), FP
    tilt, exit-pupil handle, shroud/clearance/AOI.
 
-Current result (D=6.605 m, f/20, 10′ bias, dM3=2 m, fold at z=0.87):
+Current result (D=6.605 m, f/20, 10′ bias, dM3=2 m, fold at z=0.87; run of 2026-11-27, wavefront read
+on the exit pupil's reference sphere -- the earlier table, 0.046 to 0.230 @1 µm, was read at the focal plane):
 
 | ring about the bias | −tilt @1 µm | −tilt @2.3 µm |
 |---|---|---|
-| bias point | 0.046 | **0.020 — DL** |
-| 0.25′ | 0.038 | **0.016 — DL** |
-| 0.50′ | 0.042 | **0.018 — DL** |
-| 1.00′ | 0.062 | **0.027 — DL** |
-| 2.50′ | 0.230 | 0.100 |
+| bias point | 0.005 | **0.002 — DL** |
+| 0.25′ | 0.007 | **0.003 — DL** |
+| 0.50′ | 0.006 | **0.003 — DL** |
+| 1.00′ | 0.019 | **0.008 — DL** |
+| 2.50′ | 0.137 | **0.060 — DL** |
 
 (Judge blur on the −tilt column: raw at a ring field is the field-dependent
 tilt a single-point solve leaves = distortion, calibratable.) Shroud

@@ -10,7 +10,7 @@ From this directory, after `run('<path-to>/macos/app/mmacos/mmacos_setup.m')`:
 
 ## What a run gives
 
-At a single off-axis field (7′) a freeform departure on the secondary nulls the conics' residual, 0.0801 to 0.0023 waves; over the whole ±7′ field it buys almost nothing (worst 0.143 waves, the diffraction-limited field unchanged at 5′), because a 2-mirror has one surface away from the pupil. The header's "~25x" per-field figure reads 34x on this run.
+At a single off-axis field (7′) a freeform departure on the secondary nulls the conics' residual, 0.0823 to 0.0005 waves; over the whole ±7′ field it buys almost nothing (worst 0.169 waves with conics, 0.155 with the freeform, the diffraction-limited field unchanged at 5′), because a 2-mirror has one surface away from the pupil. The header's "~25x" per-field figure reads 156x on this run. The field balance holds each field's image where the design enters it (`'hold_image'`), so the plate scale is the layout's own. (Figures of 2026-11-27, with the wavefront read on the exit pupil's reference sphere; the mmacos manual's Part II still shows the earlier figures, which were read at the focal plane.)
 
 ## Source
 

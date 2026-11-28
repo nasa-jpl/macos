@@ -461,7 +461,45 @@ the sensitivities only.  Now:
   made before this date quote focal-plane figures until each is regenerated.
 - `macos.set_elt_psi` (any element setter) after a trace needs `macos.modify()` before the next trace sees it;
   `macos.fex` does not.
-Gate: `tWavefrontAtPupil` (5 tests; nine deliberate breaks, each caught).
+Gate: `tWavefrontAtPupil` (8 tests; nineteen deliberate breaks in two rounds, each caught).
+
+### The pupil merit does not hold the image: `hold_image`, `image_points`, and what every solve now reports (2026-11-27)
+Found the same day, rerunning the telescope templates on the pupil merit.
+- **The merit is taken about each field's OWN chief ray (OptFEX).  It says nothing of where the image is, nor of the
+  plate scale.**  Conics on a coaxial design cannot steer the image; tilts, decenters, radii and freeform modes can.
+  - `sz_tma` (all-sphere start, 180 mm spot): the on-axis Zernike solve reached 0.07 waves with the image 5 m across
+    the detector, chief ray 62.6 deg off its normal; the field stages lost whole fields; `calib_run failed`.
+  - `tma_offaxis`, built at f/20.0, left its field balance at f/27.6 with "0.024 waves" (0.045 with the image held;
+    the focal-plane merit had given 0.044 at f/21.0).  A better number at a drifted focal ratio is not a better design.
+- **The read itself was checked against the rays**: a reference-sphere wavefront computed in MATLAB from the rays'
+  positions, directions and path lengths at the detector gave 0.0684 waves against the engine's 0.0684.
+- **The old focal-plane merit was worse, silently**: `sz_tma`'s "0.0054 waves, diffraction-limited" on-axis design
+  had a ray spot of 16,950 um rms (Airy radius 26 um).  Check a solved design by its SPOT against the Airy radius and
+  by the chief ray's angle to the detector normal, not by one wavefront number.
+- **`t.image_points(F)`** (public): each field's chief-ray landing on the detector, 3 x K, the design's field restored.
+- **`'hold_image', true`** on `optimize` and `optimize_freeform` (OFF by default): targets = `image_points` of the
+  design entering the solve, passed as `beam_pos_fov`.  Needs an off-axis field to hold the plate scale.  Not with
+  `beam_pos_fov` (error).  For a STAGED solve from a far start take the targets once from the start layout and pass
+  them as `beam_pos_fov` at every stage (`sz_tma`, `freeform_unobscured`): targets retaken from a half-solved design
+  were worse (8 to 27 waves against 1.7 to 5.8).
+- **`beam_dir` is not a hold for a multi-field solve**: one direction for every field is a telecentric image; the
+  field stages got worse (150 to 200 waves).
+- **Every `optimize` / `optimize_freeform` result now carries** `chief_shift_m`, `chief_turn_deg`,
+  `chief_off_normal_deg`, `fnum_before`, `fnum_after` (the beam's own cone at the detector), with warnings
+  `macos:design:Telescope:imageMoved` (turn > 5 deg) and `...:focalRatioMoved` (> 5 %).  One extra build and two
+  traces per solve.  An axial-only solve with radii free still drifts (tma_3plus1 stage 3: f/30.6 to f/33.7) and
+  says so; `tAsphHook`'s fixture warns too (f/1.50 to f/1.64).
+- **`design/src` read the focal plane as well** until this date: `wfe_field_diag` (its rungs over-weighted),
+  `design_report`'s Strehl (its header said exit-pupil-referenced), `tma_conic_recipe`'s axial figure.  All three now
+  go through `t.wavefront`.  **`zern_jacobian_solve` still takes its merit at the focal plane** (end-to-end templates
+  and one test use it): not changed, to be done with the end-to-end templates.
+- **Templates**: every field balance that frees radii or rigid-body moves passes `'hold_image',true`
+  (`tma_conic_recipe`, `tma_offaxis`, `tma_3plus1`, `tma_freeform`, `rc_unobscured`, `wf2_freeform`); the READMEs carry
+  the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**
+  (0.29 waves and 0.16 waves at the field center); their earlier headline figures are withdrawn in their READMEs.
+  The manual's Part II and the end-to-end templates still quote focal-plane figures.
+- Do not edit ANY tracked file (a README included) while `run_mmacos_tests.sh` runs: its clean-tree guard fails the
+  class (tAsphHook returned 1 with 3 of 3 passing).
 
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit

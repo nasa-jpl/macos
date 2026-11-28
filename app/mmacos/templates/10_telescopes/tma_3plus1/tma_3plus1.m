@@ -82,8 +82,8 @@ t.add_mirror('M3','radius_m',R(3),'spacing_after_m',bfd+DPAST,'conic',K3(3));
 t.add_mirror('M4','radius_m',R4,'spacing_after','derive','conic',0);
 t.add_focal_plane('FP2');
 t.build();  nE = numel(t.spec.elt);
-macos.trace(nE);  W = macos.opd();  v = W(isfinite(W)&W~=0);
-fprintf('[2] 3+1 coaxial, conics carried: %.4f waves on-axis at FP2\n', std(v)/LAM);
+[~, ~, rW] = t.wavefront();      % on the exit pupil's reference sphere, tilt out
+fprintf('[2] 3+1 coaxial, conics carried: %.4f waves on-axis at FP2\n', rW/LAM);
 t.optimize('fields_arcmin',[0.5 1.0],'dofs',[0 0 0 0 0 0 0 1], ...
            'elts',1:3,'max_iters',80);
 
@@ -91,11 +91,14 @@ t.optimize('fields_arcmin',[0.5 1.0],'dofs',[0 0 0 0 0 0 0 1], ...
 dy = t.set_offaxis('all','margin',SECT_MARGIN);
 t.optimize('fields_arcmin',[],'dofs',[0 0 0 0 0 0 1 1],'elts',1:4,'max_iters',100);
 t.set_offaxis('none');
-macos.trace(nE);  W = macos.opd();  v = W(isfinite(W)&W~=0);
-fprintf('[3] compact section (%.2f D) + axial refigure: %.4f waves\n', dy/D, std(v)/LAM);
+[~, ~, rW] = t.wavefront();
+fprintf('[3] compact section (%.2f D) + axial refigure: %.4f waves\n', dy/D, rW/LAM);
 
 %% -- [4] coronagraph-patch balance (M4 varying) -----------------------
-rb = t.optimize('fields',optF,'dofs',[1 1 0 0 1 0 1 1],'elts',1:4,'max_iters',200);
+% 'hold_image': the pupil merit alone trades the plate scale for wavefront
+% when radii or rigid-body moves are free (f/33.7 in, f/28.4 out at FP2, 2026-11-27).
+rb = t.optimize('fields',optF,'dofs',[1 1 0 0 1 0 1 1],'elts',1:4,'max_iters',200, ...
+                'hold_image',true);
 t.set_offaxis('none');
 fprintf('[4] %g"-dia patch balance: worst %.4f waves\n', ...
         2*PATCH_RAD_ASEC, max(rb.wfe_after)/LAM);

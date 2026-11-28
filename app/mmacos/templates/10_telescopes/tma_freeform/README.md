@@ -10,7 +10,7 @@ From this directory, after `run('<path-to>/macos/app/mmacos/mmacos_setup.m')`:
 
 ## What a run gives
 
-Taken off axis by 0.89 m to clear its beams, the three-conic design reaches 0.0213 waves at its worst field over ±3′; freeform departures on M2 and M3, every radius and conic held, take it to 0.0176 waves. On this field the conic limit is already diffraction-limited, so the freeform's gain is small; `wf2_freeform` shows why a third mirror is what makes the freeform useful at all.
+Taken off axis by 0.89 m to clear its beams, the three-conic design reaches 0.0344 waves at its worst field over ±3′; freeform departures on M2 and M3, every radius and conic held, take it to 0.0086 waves, a factor of 4.0. The field balance holds each field's image where the design enters it (`'hold_image'`), so the plate scale is the layout's own. (Figures of 2026-11-27, with the wavefront read on the exit pupil's reference sphere; the mmacos manual's Part II still shows the earlier figures, which were read at the focal plane.) On this field the conic limit is already diffraction-limited, so the freeform is not what makes the design; `wf2_freeform` shows why a third mirror is what makes the freeform useful at all.
 
 ## Source
 

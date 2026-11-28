@@ -32,6 +32,13 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             % the class's own fit of a given map (a private method, reached through the object)
             r = t.wavefront_rms(W, M, what);
         end
+        function S = strehl_of_(~, W, M, lam)
+            % the report's Strehl of a given map: coherent sum over the valid rays, piston and tilt fitted out
+            m = logical(M) & isfinite(W) & (abs(W) < 1e30);
+            [ry, rx] = find(m);
+            A = [ones(nnz(m),1), rx - mean(rx), ry - mean(ry)];
+            S = abs(mean(exp(1i*2*pi/lam*(W(m) - A*(A\W(m))))))^2;
+        end
         function c4 = rho4_(~, dW, M)
             % the rho^4 coefficient of a wavefront change, piston, tilt and focus fitted beside it
             [n1, n2] = size(dW);
@@ -158,6 +165,117 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             tc.verifyEqual(ra.wfe_before*t.spec.wavelength, tilt, 'RelTol', 1e-6, 'optimize_aspheres: its starting figure is the tilt-removed pupil read');
             tc.verifyEqual(numel(t.spec.elt), nE, 'optimize_aspheres must not leave its pupil in the design');
             tc.verifyEqual(macos.num_elt(), nE, 'and the engine must hold the design as it came');
+        end
+        function test_the_design_helpers_read_the_pupil_too(tc)
+            % design/src's field diagnostic and the report's Strehl took macos.opd() after a trace to the LAST
+            % element, the focal plane, until 2026-11-27 (the Strehl's own header said "exit-pupil-referenced").
+            % Both now go through Telescope.wavefront, with or without a pupil in the design.
+            addpath(design_src_path());
+            t = tc.tma_();  lam = t.spec.wavelength;  nE = numel(t.spec.elt);
+            f = [0, deg2rad(2.4/60)];
+            [~, ~, rp] = t.wavefront('field', f, 'remove','piston');
+            [~, ~, rt] = t.wavefront('field', f, 'remove','tilt');
+            [~, ~, rf] = t.wavefront('field', f, 'remove','focus');
+            % the fixture must tell the two reads apart
+            t.trace_at_field(f);  F = macos.opd();  Mf = logical(macos.opd_mask());  t.trace_at_field([]);
+            tc.assertGreaterThan(abs(std(F(Mf)) - rp), 0.05*rp, 'the fixture must tell the focal plane from the pupil');
+            d = wfe_field_diag(t, f, 'quiet', true);
+            tc.verifyEqual(d.rms_raw*lam,   rp, 'RelTol', 1e-9, 'wfe_field_diag: raw is the piston-removed pupil read');
+            tc.verifyEqual(d.rms_tilt*lam,  rt, 'RelTol', 1e-9, 'wfe_field_diag: -tilt is the tilt-removed pupil read');
+            tc.verifyEqual(d.rms_focus*lam, rf, 'RelTol', 1e-9, 'wfe_field_diag: -focus is the best-focus pupil read');
+            tc.verifyEqual(numel(t.spec.elt), nE, 'wfe_field_diag must hand the design back as it came');
+            tc.verifyFalse(isfield(t.spec, 'trace_field'), 'and at its own field');
+
+            % the report's Strehl: the coherent sum over the tilt-removed PUPIL wavefront at the ring's worst point
+            t = macos.design.Telescope('family','TMA', 'aperture_diameter_m',1.0, ...
+                'model_size',tc.ModelSize, 'grid_npts',tc.GridNpts);
+            t.add_mirror('M1','radius_m',8.0,'spacing_after_m',3.0);
+            t.add_mirror('M2','radius_m',2.0,'spacing_after_m',4.5);
+            t.add_mirror('M3','radius_m',4.0,'spacing_after','derive');
+            t.add_focal_plane('FP');  t.build();  t.add_pupil();
+            lam = t.spec.wavelength;
+            ring = macos.design.field_ring(2.4, 'units','arcmin');
+            dr = wfe_field_diag(t, ring, 'quiet', true);
+            [~, iw] = max(dr.rms_raw);
+            [W, M] = t.wavefront('field', ring(iw,:));
+            want = tc.strehl_of_(W, M, lam);
+            t.trace_at_field(ring(iw,:));  F = macos.opd();  Mf = logical(macos.opd_mask());  t.trace_at_field([]);
+            atfp = tc.strehl_of_(F, Mf, lam);
+            tc.assertGreaterThan(abs(atfp - want), 1e-4, 'the fixture''s Strehl must tell the focal plane from the pupil');
+            rep = design_report(t, 'rings_arcmin', 2.4, 'quiet', true);
+            tc.verifyEqual(rep.strehl(2), want, 'AbsTol', 1e-9, 'design_report: the Strehl is taken on the exit pupil''s sphere');
+            tc.verifyEqual(rep.wfe_raw(2), max(dr.rms_raw), 'RelTol', 1e-9);
+        end
+        function test_a_solve_says_what_it_did_to_the_image(tc)
+            % The pupil merit is taken about each field's own chief ray and does not hold the image in place
+            % (sz_tma, 2026-11-27: 0.07 waves with the image 5 m across the detector).  Every CALIB solve of the
+            % class now reports the chief ray's move and turn at the detector, and warns past 5 degrees.
+            t = tc.tma_();
+            res = tc.verifyWarningFree(@() t.optimize('fields_arcmin',[1.2 2.4], 'max_iters',3));
+            tc.verifyLessThan(res.chief_turn_deg, 0.01, 'conics on a coaxial design cannot turn the axial chief ray');
+            tc.verifyLessThan(res.chief_shift_m, 1e-6);
+            tc.verifyLessThan(res.chief_off_normal_deg, 0.01);
+            tc.verifyEqual(res.fnum_after, res.fnum_before, 'RelTol', 0.01, 'conics alone leave the focal ratio alone');
+            tc.verifyEqual(res.fnum_before, t.spec.derived.fnum, 'RelTol', 0.02, 'the cone''s focal ratio is the design''s');
+            t = tc.tma_();
+            rf = t.optimize_freeform(3, 'modes', [5 6], 'fields_arcmin', [1.2 2.4], 'max_iters', 3);
+            tc.verifyTrue(isfinite(rf.chief_turn_deg) && isfinite(rf.chief_shift_m), 'optimize_freeform reports it too');
+            tc.verifyLessThan(rf.chief_turn_deg, 5);
+            % a solve TOLD to turn the beam (a direction row 8 degrees off, M3's tip and tilt free) must say so
+            t = tc.tma_();
+            nE = numel(t.spec.elt);
+            s = macos.trace(nE);  ri = macos.get_ray_info(s.nRays);
+            u = ri.dir(:,1) / norm(ri.dir(:,1));  e = null(u.');
+            v = cosd(8)*u + sind(8)*e(:,1);
+            rt = tc.verifyWarning(@() t.optimize('fields_arcmin',[], 'dofs',[1 1 0 0 0 0 0 0], 'elts',3, ...
+                                                 'beam_dir',v, 'max_iters',40), 'macos:design:Telescope:imageMoved');
+            tc.verifyGreaterThan(rt.chief_turn_deg, 5, sprintf('the solve turned the chief ray %.2f deg', rt.chief_turn_deg));
+            tc.verifyGreaterThan(rt.chief_shift_m, 0.01);
+            % and a solve told to change the plate scale (position rows 15 % further out, M2 and M3 radii free)
+            t = tc.tma_();
+            f = [0, deg2rad(2.4/60)];
+            s = macos.trace(nE);  ri = macos.get_ray_info(s.nRays);  c = ri.pos(:,1);
+            t.trace_at_field(f);  s = macos.trace(nE);  ri = macos.get_ray_info(s.nRays);  p = ri.pos(:,1);  t.trace_at_field([]);
+            rs = tc.verifyWarning(@() t.optimize('fields', f, 'dofs',[0 0 0 0 0 0 1 0], 'elts',[2 3], ...
+                                                 'beam_pos_fov',[c, c + 1.15*(p - c)], 'beam_wt', 100, 'max_iters',40), ...
+                                  'macos:design:Telescope:focalRatioMoved');
+            tc.verifyGreaterThan(abs(rs.fnum_after/rs.fnum_before - 1), 0.05, sprintf('f/%.2f to f/%.2f', rs.fnum_before, rs.fnum_after));
+        end
+        function test_hold_image_holds_each_fields_image(tc)
+            % 'hold_image' (off by default) takes each field's chief-ray landing from the design entering the
+            % solve (image_points) and gives them to CALIB as its image-position rows.
+            f = [0, deg2rad(2.4/60)];
+            t = tc.tma_();  nE = numel(t.spec.elt);
+            T = t.image_points([0 0; f]);
+            tc.verifySize(T, [3 2]);
+            s = macos.trace(nE);  ri = macos.get_ray_info(s.nRays);
+            tc.verifyEqual(T(:,1), ri.pos(:,1), 'AbsTol', 1e-12, 'the nominal field''s image point is its chief ray''s landing');
+            t.trace_at_field(f);  s = macos.trace(nE);  ri = macos.get_ray_info(s.nRays);  t.trace_at_field([]);
+            tc.verifyEqual(T(:,2), ri.pos(:,1), 'AbsTol', 1e-12, 'and so is an off-axis field''s');
+            tc.verifyGreaterThan(norm(T(:,2) - T(:,1)), 1e-3, 'the two fields land apart');
+            tc.verifyFalse(isfield(t.spec, 'trace_field'), 'image_points must leave the design at its own field');
+            tc.verifyEqual(numel(t.spec.elt), nE);
+            tc.verifyError(@() t.optimize('fields', f, 'hold_image', true, 'beam_pos_fov', T), 'macos:design:Telescope:holdImage');
+            % the same solve, radii and conics of M2 and M3 free over two fields, without and with the hold
+            go = @(tt, varargin) tt.optimize('fields', f, 'dofs',[0 0 0 0 0 0 1 1], 'elts',[2 3], 'max_iters',25, varargin{:});
+            ws = warning('off', 'macos:design:Telescope:focalRatioMoved');  restore = onCleanup(@() warning(ws));
+            t0 = tc.tma_();  r0 = go(t0);                       T0 = t0.image_points([0 0; f]);
+            t1 = tc.tma_();  r1 = go(t1, 'hold_image', true);   T1 = t1.image_points([0 0; f]);
+            free = norm((T0(:,2) - T0(:,1)) - (T(:,2) - T(:,1)));  held = norm((T1(:,2) - T1(:,1)) - (T(:,2) - T(:,1)));
+            tc.assertGreaterThan(free, 2e-6, sprintf('the fixture''s free solve must move the field''s image (%.3g um)', free*1e6));
+            tc.verifyLessThan(held, 0.1*free, sprintf('held %.3g um against free %.3g um', held*1e6, free*1e6));
+            tc.verifyEqual(r1.fnum_after, r1.fnum_before, 'RelTol', 0.01, 'the held solve keeps the focal ratio');
+            tc.verifyLessThan(max(r1.wfe_after), max(r1.wfe_before), 'and still improves the wavefront');
+            % and the freeform solve: low-order departures on M3 (tilts among them) over the same two fields
+            gf = @(tt, varargin) tt.optimize_freeform(3, 'modes',[2 3 4 5 6], 'fields', f, 'max_iters',15, varargin{:});
+            t2 = tc.tma_();  gf(t2);                       A = t2.image_points([0 0; f]);
+            t3 = tc.tma_();  gf(t3, 'hold_image', true);   B = t3.image_points([0 0; f]);
+            freeF = max(vecnorm(A - T));  heldF = max(vecnorm(B - T));
+            tc.assertGreaterThan(freeF, 2e-6, sprintf('the fixture''s free freeform solve must move an image (%.3g um)', freeF*1e6));
+            tc.verifyLessThan(heldF, 0.1*freeF, sprintf('freeform: held %.3g um against free %.3g um', heldF*1e6, freeF*1e6));
+            fprintf('hold_image freeform fixture: free %.3g um, held %.3g um\n', freeF*1e6, heldF*1e6);
+            fprintf('hold_image fixture: free %.3g um (f/%.3f to f/%.3f, worst %.4g nm), held %.3g um (f/%.3f to f/%.3f, worst %.4g nm)\n', ...
+                free*1e6, r0.fnum_before, r0.fnum_after, max(r0.wfe_after)*1e9, held*1e6, r1.fnum_before, r1.fnum_after, max(r1.wfe_after)*1e9);
         end
     end
 end

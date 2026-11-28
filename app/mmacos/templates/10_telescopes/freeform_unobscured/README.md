@@ -18,9 +18,18 @@ Why sphere+Zernike wins here:
   not move the chief ray: once the layout packages, the optimizer
   cannot break the packaging — none of the conic/telecentric coupling
   that bogged the Korsch searches.
-- **It holds at 500 nm.** The e5mono-derived geometry corrects from
-  ~71,000 waves (all-sphere, uncorrected) to **0.03 waves RMS at the
-  field center — diffraction-limited at the visible bar** (35 nm RMS).
+- **It does not yet hold at 500 nm.** Run of 2026-11-27, with the wavefront read
+  on the exit pupil's reference sphere and each field's image held where the
+  all-sphere layout puts it (`'beam_pos_fov'` from `image_points`): the
+  e5mono-derived geometry corrects from 4,506 waves (all-sphere,
+  uncorrected) to **0.16 waves RMS at the field center, Strehl 0.42** --
+  not diffraction-limited at the visible bar (35 nm RMS) -- and 0.8 to 7.2
+  waves on rings from 0.1′ to 1′. The earlier figures (~71,000 waves to
+  0.03) were read at the focal plane, where the engine's path differences
+  are not the wavefront, and are withdrawn. Without the image held the
+  staged solve fails outright (`calib_run failed`): on `sz_tma`, where this
+  was traced, the merit about each field's own chief ray let the solve
+  steer the image across the detector.
   The FIELD is where the visible fight is: a small corrected field is
   fine for the coronagraph; the wide imaging field is what the **+n**
   mirrors are for (the standing rule: a wide field needs a 4th powered

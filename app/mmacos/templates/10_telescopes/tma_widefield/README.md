@@ -10,7 +10,7 @@ From this directory, after `run('<path-to>/macos/app/mmacos/mmacos_setup.m')`:
 
 ## What a run gives
 
-Optimized over the same 20′ field at f/8, the 3-mirror design holds 0.0613 waves at 15′ (0.1200 at 20′), while the 2-mirror, its two conics spent across the whole field, sits at 0.4519 waves even on axis: the third conic is what buys the field.
+Optimized over the same 20′ field at f/8, the 3-mirror design holds 0.0601 waves at 15′ (0.1200 at 20′), while the 2-mirror, its two conics spent across the whole field, sits at 0.6300 waves even on axis: the third conic is what buys the field. (Figures of 2026-11-27, with the wavefront read on the exit pupil's reference sphere; the mmacos manual's Part II still shows the earlier figures, which were read at the focal plane.)
 
 ## Source
 

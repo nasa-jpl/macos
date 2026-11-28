@@ -68,7 +68,7 @@ t.add_mirror('M3','radius_m',R(3),'spacing_after','derive','tilt_deg',TILT(3));
 t.add_focal_plane('FP');
 t.build();
 nE = numel(t.spec.elt);
-macos.trace(nE);  wfe0 = rms_waves(macos.opd(), LAM);
+wfe0 = wf_waves(t, LAM);
 fprintf(['\n[1] all-sphere layout: real intermediate focus between M2 and ' ...
          'M3 (met injection);\n    uncorrected baseline %.0f waves @ %g nm\n'], ...
         wfe0, LAM*1e9);
@@ -79,23 +79,37 @@ fprintf(['\n[1] all-sphere layout: real intermediate focus between M2 and ' ...
 % 2-D area-weighted (mirror symmetry about the y-z fold plane: sample
 % thx>=0, weight thx>0 x2).
 fprintf('\n[2] staged Zernike correction (waves RMS @ %g nm):\n', LAM*1e9);
-r0 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                         'fields_arcmin',[],'max_iters',ITERS);
-fprintf('    S0 center       : %.0f -> %.4f waves\n', ...
-        r0.wfe_before/LAM, r0.wfe_after/LAM);
-
+% WHERE THE IMAGE BELONGS (2026-11-27).  The wavefront merit is taken on the
+% exit pupil's sphere about each field's OWN chief ray, so by itself it
+% leaves the image free to move over the detector.  From an all-sphere
+% start (a spot of tens of thousands of waves) the solve then steered the beam away -- 5 m
+% across the detector and 62 deg off its normal on sz_tma -- and lost whole
+% fields.  Each field's image is therefore HELD where the all-sphere
+% layout's chief ray puts it: CALIB's image-position rows
+% ('beam_pos_fov'), one target per field, the on-axis field first.
+% (Holding the chief ray's DIRECTION instead asks every field for the
+% same direction, a telecentric image, and the field stages get worse.)
 amin_ = @(A) deg2rad(A/60);
 h  = FOV_ARCMIN;
 F1 = (h/2)*[1 0; 0 1; 0 -1; 1 1; 1 -1];
 F2 =  h   *[1 0; 0 1; 0 -1; 1 1; 1 -1];
 Wt = @(Fam) [1, 1 + (Fam(:,1).' > 0)];
+TGT = t.image_points([0 0; amin_([F1; F2])]);     % 3 x 11: on-axis, F1, F2
+r0 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
+                         'fields_arcmin',[],'max_iters',ITERS, ...
+                         'beam_pos_fov',TGT(:,1));
+fprintf('    S0 center       : %.0f -> %.4f waves\n', ...
+        r0.wfe_before/LAM, r0.wfe_after/LAM);
+
 r1 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                         'fields',amin_(F1),'weights',Wt(F1),'max_iters',ITERS);
+                         'fields',amin_(F1),'weights',Wt(F1),'max_iters',ITERS, ...
+                         'beam_pos_fov',TGT(:,1:1+size(F1,1)));
 fprintf('    S1 inner 2-D    : worst %.3f -> %.4f waves\n', ...
         max(r1.wfe_before)/LAM, max(r1.wfe_after)/LAM);
 F = [F1; F2];  w = Wt(F);
 r2 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                         'fields',amin_(F),'weights',w,'max_iters',ITERS);
+                         'fields',amin_(F),'weights',w,'max_iters',ITERS, ...
+                         'beam_pos_fov',TGT);
 wfe   = r2.wfe_after(:).'/LAM;
 wfe_f = max(wfe);  wfe_aw = sqrt(sum(w.*wfe.^2)/sum(w));
 fprintf('    S2 full 2-D +-%g'': worst %.4f, area-wtd %.4f waves -> %s\n', ...
@@ -176,8 +190,11 @@ fprintf(['\n[7] +n roadmap: relay mirrors feed each instrument a small ' ...
          'example.\n']);
 
 % ---- helpers --------------------------------------------------------
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0 & abs(W) < 1e30);
-    if isempty(v), w = NaN; else, w = std(v)/lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c,a,b), if c, s = a; else, s = b; end, end

@@ -10,7 +10,7 @@ From this directory, after `run('<path-to>/macos/app/mmacos/mmacos_setup.m')`:
 
 ## What a run gives
 
-With an f/1.5 primary at f/20 the eccentric pupil clears the secondary's shadow at a decenter of 0.642 m, and after the axial refigure and the field optimization the worst field over ±0.5′ is 0.0281 waves, diffraction-limited, with all three optics clear.
+With an f/1.5 primary at f/20 the eccentric pupil clears the secondary's shadow at a decenter of 0.642 m, and after the axial refigure and the field optimization the worst field over ±0.5′ is 0.0062 waves, diffraction-limited, with all three optics clear. The field balance holds each field's image where the design enters it (`'hold_image'`), so the plate scale is the layout's own. (Figures of 2026-11-27, with the wavefront read on the exit pupil's reference sphere; the mmacos manual's Part II still shows the earlier figures, which were read at the focal plane.)
 
 ## Source
 

@@ -75,11 +75,28 @@ fprintf('\n  layout: EFL=%.1f m (f/%.1f), intermediate focus ~%.0f m past M2,\n'
 fprintf('          M2->M3 = %.0f m leaves a real focus between M2 and M3 (met injection)\n', TBET(2));
 
 %% -- [1] all-sphere baseline (uncorrected) ---------------------------
-macos.trace(nE);  wfe0 = rms_waves(macos.opd(), LAM);
+wfe0 = wf_waves(sz, LAM);
 fprintf('\n[1] all-sphere baseline (Kc=0, no Zernikes): RMS WFE = %.0f waves (uncorrected)\n', wfe0);
 
 %% -- [2] S0 -- on-axis: diffraction-limit the center -----------------
-r0 = sz.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE,'fields_arcmin',[],'max_iters',ITERS);
+% WHERE THE IMAGE BELONGS (2026-11-27).  The wavefront merit is taken on the
+% exit pupil's sphere about each field's OWN chief ray, so by itself it
+% leaves the image free to move over the detector.  From an all-sphere
+% start (a spot of 180 mm rms) the solve then steered the beam away -- 5 m
+% across the detector and 62 deg off its normal on sz_tma -- and lost whole
+% fields.  Each field's image is therefore HELD where the all-sphere
+% layout's chief ray puts it: CALIB's image-position rows
+% ('beam_pos_fov'), one target per field, the on-axis field first.
+% (Holding the chief ray's DIRECTION instead asks every field for the
+% same direction, a telecentric image, and the field stages get worse.)
+amin_ = @(A) deg2rad(A/60);                           % arcmin -> rad
+h  = FOV_ARCMIN;
+F1 = (h/2)*[1 0; 0 1; 0 -1; 1 1; 1 -1];               % inner ring (~h/2)
+F2 =  h   *[1 0; 0 1; 0 -1; 1 1; 1 -1];               % outer ring (~h = FOV)
+Wt = @(Fam) [1, 1 + (Fam(:,1).' > 0)];                % on-axis 1; thx=0 ->1; thx>0 ->2
+TGT = sz.image_points([0 0; amin_([F1; F2])]);    % 3 x 11: on-axis, F1, F2
+r0 = sz.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE,'fields_arcmin',[],'max_iters',ITERS, ...
+                          'beam_pos_fov',TGT(:,1));
 wfe_c = r0.wfe_after/LAM;
 fprintf('[2] S0 center      : %.0f -> %.4f waves -> %s\n', r0.wfe_before/LAM, wfe_c, ...
         ternary(wfe_c<DIFFRACTION_LIMIT,'DIFFRACTION-LIMITED','residual'));
@@ -88,22 +105,21 @@ fprintf('[2] S0 center      : %.0f -> %.4f waves -> %s\n', r0.wfe_before/LAM, wf
 % mirror-symmetric about the y-z (fold) plane, so we sample thx>=0 only and
 % AREA-WEIGHT each thx>0 point x2 (it stands for its +-thx mirror image) --
 % a true area-weighted merit over the square FOV without doubling the traces.
-amin_ = @(A) deg2rad(A/60);                           % arcmin -> rad
-h  = FOV_ARCMIN;
-F1 = (h/2)*[1 0; 0 1; 0 -1; 1 1; 1 -1];               % inner ring (~h/2)
-F2 =  h   *[1 0; 0 1; 0 -1; 1 1; 1 -1];               % outer ring (~h = FOV)
-Wt = @(Fam) [1, 1 + (Fam(:,1).' > 0)];                % on-axis 1; thx=0 ->1; thx>0 ->2
+% (the field sets F1, F2 and their weights are defined above, with the
+% image-position targets)
 
 %% -- [3] S1 -- hold the inner 2-D field (area-weighted) --------------
 r1 = sz.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                          'fields',amin_(F1),'weights',Wt(F1),'max_iters',ITERS);
+                          'fields',amin_(F1),'weights',Wt(F1),'max_iters',ITERS, ...
+                          'beam_pos_fov',TGT(:,1:1+size(F1,1)));
 fprintf('[3] S1 inner 2-D    : worst %.3f -> %.4f waves\n', ...
         max(r1.wfe_before)/LAM, max(r1.wfe_after)/LAM);
 
 %% -- [4] S2 -- hold the full +-FOV 2-D field (X and Y) ---------------
 F = [F1; F2];  w = Wt(F);
 r2 = sz.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                          'fields',amin_(F),'weights',w,'max_iters',ITERS);
+                          'fields',amin_(F),'weights',w,'max_iters',ITERS, ...
+                          'beam_pos_fov',TGT);
 wfe   = r2.wfe_after(:).'/LAM;                         % per-field, waves
 wfe_f = max(wfe);                                      % worst field
 wfe_aw = sqrt(sum(w.*wfe.^2)/sum(w));                  % area-weighted RMS over FOV
@@ -151,8 +167,11 @@ fprintf(' real intermediate focus between M2 and M3 (metrology injection); FP ou
 fprintf('====================================================================\n');
 
 % ---- helpers --------------------------------------------------------
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v)/lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c,a,b), if c, s = a; else, s = b; end, end

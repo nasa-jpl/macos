@@ -249,13 +249,14 @@ function S = strehl_(t, fxy, lam)
 %   window sampling, not image quality (verified: 1' ring 0.98 exact
 %   vs 0.28 from INT pixels).  The FarField EP emitted by add_pupil is
 %   still the enabler for full PSF products (INT at the detector).
-    if any(abs(fxy) > 1e-15), t.trace_at_field(fxy);
-    else,                     t.trace_at_field([]);   end
-    W = macos.opd();
-    m = isfinite(W) & (W ~= 0) & (abs(W) < 1e30);  % exclude the all-lost
+    % Read on the exit pupil's reference sphere (Telescope.wavefront).
+    % Until 2026-11-27 this took macos.opd() after a trace to the LAST
+    % element, the focal plane: not the exit-pupil OPD the text above
+    % describes (coma doubled, spherical aberration tripled there).
+    [W, M] = t.wavefront('field', fxy);            % restores the field
+    m = M & isfinite(W) & (abs(W) < 1e30);         % exclude the all-lost
     if nnz(m) < 6                                  % 9.9999e36 sentinel
         S = NaN;
-        if any(abs(fxy) > 1e-15), t.trace_at_field([]); end
         return
     end
     [ry, rx] = find(m);
@@ -264,5 +265,4 @@ function S = strehl_(t, fxy, lam)
     A  = [ones(nnz(m),1), ux/r, uy/r];
     Wd = W(m) - A*(A \ W(m));                % de-tilted OPD (m)
     S  = abs(mean(exp(1i*2*pi/lam*Wd)))^2;
-    if any(abs(fxy) > 1e-15), t.trace_at_field([]); end
 end

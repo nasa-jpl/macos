@@ -10,7 +10,7 @@ From this directory, after `run('<path-to>/macos/app/mmacos/mmacos_setup.m')`:
 
 ## What a run gives
 
-The aplanat is diffraction-limited on axis and out to 2.7 arcmin, where the astigmatism two conics cannot null crosses λ/14; balancing the radius and conic over ±4′ trades a little on-axis quality for a field diffraction-limited out to 4.0 arcmin. The secondary's central obscuration is 0.19 of the aperture.
+The aplanat is diffraction-limited on axis and out to 3.3 arcmin, where the astigmatism two conics cannot null reaches λ/14 (0.069 waves at 3.3′, 0.100 at 4.0′); balancing the radius and conic over ±4′ trades a little on-axis quality (0.038 waves) for a field diffraction-limited out to 4.0 arcmin (0.064 waves there). The secondary's central obscuration is 0.19 of the aperture. (Figures of 2026-11-27, with the wavefront read on the exit pupil's reference sphere; the mmacos manual's Part II still shows the earlier figures, which were read at the focal plane.)
 
 ## Source
 

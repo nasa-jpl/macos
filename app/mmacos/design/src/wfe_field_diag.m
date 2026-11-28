@@ -4,7 +4,7 @@ function diag = wfe_field_diag(t, F, opts)
 %   already built/optimized) at each field offset in F (Kx2 rad, as from
 %   macos.design.field_ring/field_grid) and decomposes each field's OPD:
 %
-%     .rms_raw    raw RMS WFE                      (waves)
+%     .rms_raw    RMS WFE, piston removed          (waves)
 %     .rms_tilt   after removing piston+tip/tilt   (waves)
 %     .rms_focus  after also removing defocus      (waves)
 %     .rms_astig  after also removing astigmatism  (waves)
@@ -30,9 +30,16 @@ function diag = wfe_field_diag(t, F, opts)
 %     'lambda'  wavelength for the waves scaling (default t.spec.wavelength)
 %     'quiet'   suppress the printed table (default false)
 %
-%   Uses Telescope.trace_at_field (restores the nominal field on exit).
+%   WHERE IT IS READ (2026-11-27): on the exit pupil's reference sphere,
+%   centred by FEX on each field's chief ray (Telescope.wavefront), so
+%   rms_raw is the wavefront against the chief-centred sphere.  Until
+%   that date this function read the focal plane, where the engine's
+%   path differences are W - rho dW/drho and not the wavefront W: focus
+%   and astigmatism with the sign turned, coma doubled, spherical
+%   aberration tripled, so the ladder's upper rungs were over-weighted.
+%   The nominal field is restored after every read.
 %
-%   See also macos.design.field_ring, macos.design.Telescope/trace_at_field.
+%   See also macos.design.field_ring, macos.design.Telescope/wavefront.
     arguments
         t
         F (:,2) double
@@ -43,13 +50,11 @@ function diag = wfe_field_diag(t, F, opts)
     if lam <= 0, lam = t.spec.wavelength; end
     nF = size(F,1);
     z = zeros(nF,4);  z4 = zeros(nF,1);  z56 = zeros(nF,2);
-    cleanup = onCleanup(@() t.trace_at_field([]));
     for j = 1:nF
-        t.trace_at_field(F(j,:));
-        W = macos.opd();
+        [W, M] = t.wavefront('field', F(j,:));          % exit pupil, FEX
         [ny,nx] = size(W);
         [X,Y] = meshgrid(linspace(-1,1,nx), linspace(-1,1,ny));
-        m = isfinite(W) & (W ~= 0) & (abs(W) < 1e30);   % 9.9999e36 = the
+        m = M & isfinite(W) & (abs(W) < 1e30);          % 9.9999e36 = the
         if nnz(m) < 6                                    % all-lost sentinel
             z(j,:) = NaN;  z4(j) = NaN;  z56(j,:) = NaN; % field loses all
             continue                                     % rays: report NaN,
