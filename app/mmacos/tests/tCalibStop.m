@@ -74,7 +74,9 @@ classdef tCalibStop < matlab.unittest.TestCase
                 % every tol from 1e-8 to 1e-30 (merit 8.72e-18), so the keyword could not be seen; at [1.2 2.4]
                 % the default stops 'converged' at itr 34 and 1e-30 runs to the floor at itr 44, the same merit
                 % 6.70728e-17 (measured on x86_64, gfortran).
-                args = {'fields_arcmin',[1.2 2.4], 'dofs',[0 0 0 0 0 0 0 1], 'max_iters',60};
+                % 'hold_image', false: this fixture pins CALIB's stop on the wavefront rows alone (the image hold,
+                % on by default since 2026-11-28, adds rows and changes the trajectory)
+                args = {'fields_arcmin',[1.2 2.4], 'dofs',[0 0 0 0 0 0 0 1], 'max_iters',60, 'hold_image',false};
                 if ~isempty(tol{k}), args = [args {'tol', tol{k}}]; end %#ok<AGROW>
                 t.optimize(args{:});
                 st{k} = macos.calib_stats();

@@ -1073,8 +1073,14 @@ classdef Telescope < handle
         %                     the targets from a nominal trace: the chief's FP
         %                     hit at the reference field plus f*tan(theta)
         %                     along the FP's in-plane field direction.
-        %     'hold_image'    true: hold each field's image WHERE THE DESIGN
-        %                     ENTERING THE SOLVE PUTS IT (default false).  The
+        %     'hold_image'    hold each field's image WHERE THE DESIGN ENTERING
+        %                     THE SOLVE PUTS IT.  ON unless said otherwise
+        %                     (D. Redding, 2026-11-27: a legitimate constraint);
+        %                     false frees the image.  Not applied, when not
+        %                     said, to a solve given its own 'beam_pos_fov',
+        %                     to one that solves for the detector ('fpa_dofs'),
+        %                     or to an afocal design (HOLD_IMAGE_); the
+        %                     result's .image_held says what was done.  The
         %                     merit is the wavefront about each field's own
         %                     chief ray; it says nothing of where the image
         %                     is, nor of the plate scale.  With radii, pistons,
@@ -1084,10 +1090,13 @@ classdef Telescope < handle
         %                     balance at f/27.6; sz_tma's image went 5 m
         %                     across the detector).  This option takes each
         %                     CALIB field's chief-ray landing from the design
-        %                     as it stands (IMAGE_POINTS) and passes them as
-        %                     'beam_pos_fov'.  It needs an off-axis field to
+        %                     as it stands (IMAGE_POINTS) and gives them to
+        %                     CALIB as 'beam_pos_fov'.  It needs an off-axis field to
         %                     hold the plate scale; on the axial field alone
-        %                     it holds only the pointing.  Shares 'beam_wt'.
+        %                     it holds only the pointing.  Its weight, when
+        %                     'beam_wt' is not said, is its own: a plate-scale
+        %                     change of 0.1 % weighs like one wave (HOLD_IMAGE_;
+        %                     the result's .beam_wt says what was used).
         %                     The result's .fnum_before/.fnum_after and
         %                     .chief_turn_deg say what the solve did either
         %                     way, with a warning past 5 % or 5 deg.
@@ -1161,8 +1170,8 @@ classdef Telescope < handle
                 opts.fpa_dofs      (:,8) double = []   % enrol the detector as a varied element
                 opts.beam_pos_fov  (3,:) double = []   % per-field image-position targets at the FP (global, m), one column per CALIB field in order
                 opts.beam_dir      (3,:) double = []   % chief-direction target at the FP (global unit vector, travel direction), every field
-                opts.beam_wt       (1,1) double = 1    % weight of those rows against the WFE rows (row sigma / sqrt(wt))
-                opts.hold_image    (1,1) logical = false  % hold each field's image where the design entering the solve puts it (IMAGE_POINTS -> beam_pos_fov)
+                opts.beam_wt       (1,1) double = NaN  % weight of those rows against the WFE rows (row sigma / sqrt(wt)); not said: 1, or the held image's own (HOLD_IMAGE_)
+                opts.hold_image    (1,:) logical {mustBeScalarOrEmpty} = logical.empty(1,0)  % hold each field's image where the design entering the solve puts it; not said = ON (see HOLD_IMAGE_)
                 opts.asph_elts     (1,:) double = []   % elements whose even-radial asphere terms CALIB varies (OptAsph=)
                 opts.asph_terms    (1,:) double = [1 2]  % the terms: 1 = h^4, 2 = h^6, 3 = h^8 ... (<= 9)
             end
@@ -1336,17 +1345,8 @@ classdef Telescope < handle
                     'weights must have 1+numel(fields_arcmin) = %d entries.', nfov);
             end
 
-            if opts.hold_image
-                if ~isempty(opts.beam_pos_fov)
-                    error('macos:design:Telescope:holdImage', ...
-                        '''hold_image'' makes the image-position targets itself; do not pass ''beam_pos_fov'' with it.');
-                end
-                opts.beam_pos_fov = obj.image_points([0 0; ax, ay - by]);
-                if any(~isfinite(opts.beam_pos_fov(:)))
-                    error('macos:design:Telescope:holdImage', ...
-                        '''hold_image'': a field''s chief ray does not reach the detector in the design as it stands.');
-                end
-            end
+            [opts.beam_pos_fov, img_held, opts.beam_wt, img_made] = obj.hold_image_(opts.hold_image, opts.beam_pos_fov, [0 0; ax, ay - by], ~isempty(opts.fpa_dofs), opts.beam_wt, ~isempty(opts.beam_dir));
+            if isnan(opts.beam_wt), opts.beam_wt = 1; end % no beam rows, or the hold declined: the engine's own default
             c0 = obj.chief_at_detector_(true);            % where the image is before the solve (IMAGE_MOVED_)
             obj.spec.opt = struct('target',opts.target, 'wf_elt',fp_elt, ...
                 'max_iters',opts.max_iters, 'tol',opts.tol, 'fields',dirs, 'weights',w, ...
@@ -1454,7 +1454,8 @@ classdef Telescope < handle
                 'fields_arcmin',rad2deg(fxy(:,2)).'*60, ...  % y-angles only (back-compat)
                 'wfe_before',r.old_wfe(:,1).', 'wfe_after',r.new_wfe(:,1).', ...
                 'conics',Kopt, 'var_elts',var_elts, 'wavelength',obj.spec.wavelength);
-            res = obj.image_moved_(res, c0, 'optimize');
+            res = obj.image_moved_(res, c0, 'optimize', opts.beam_pos_fov, [0 0; ax, ay - by], img_made);
+            res.image_held = img_held;  res.beam_wt = opts.beam_wt;
         end
 
         function [modes, coef] = asph_to_zern_(~, asph, lMon, type)
@@ -1603,8 +1604,8 @@ classdef Telescope < handle
                                                  % stop); see set_freeform
                 opts.beam_pos_fov (3,:) double = []   % per-field image-position targets at the FP (global m), one column per CALIB field (nfov) in order; field 1 = on-axis
                 opts.beam_dir     (3,:) double = []   % chief travel-direction target at the FP (global unit vec); scored every field (telecentricity)
-                opts.beam_wt      (1,1) double = 1    % weight on the beam rows vs the WFE rows
-                opts.hold_image   (1,1) logical = false  % hold each field's image where the design entering the solve puts it (IMAGE_POINTS -> beam_pos_fov)
+                opts.beam_wt      (1,1) double = NaN  % weight on the beam rows vs the WFE rows; not said: 1, or the held image's own (HOLD_IMAGE_)
+                opts.hold_image   (1,:) logical {mustBeScalarOrEmpty} = logical.empty(1,0)  % hold each field's image where the design entering the solve puts it; not said = ON (see HOLD_IMAGE_)
             end
             if obj.is_nmirror_() && (~isfield(obj.spec,'elt') || isempty(obj.spec.elt))
                 obj.resolve_nmirror_();
@@ -1681,17 +1682,8 @@ classdef Telescope < handle
                          '%d of %d.'], wf_elt, numel(obj.spec.elt));
                 end
             end
-            if opts.hold_image
-                if ~isempty(opts.beam_pos_fov)
-                    error('macos:design:Telescope:holdImage', ...
-                        '''hold_image'' makes the image-position targets itself; do not pass ''beam_pos_fov'' with it.');
-                end
-                opts.beam_pos_fov = obj.image_points([0 0; ax, ay - by]);
-                if any(~isfinite(opts.beam_pos_fov(:)))
-                    error('macos:design:Telescope:holdImage', ...
-                        '''hold_image'': a field''s chief ray does not reach the detector in the design as it stands.');
-                end
-            end
+            [opts.beam_pos_fov, img_held, opts.beam_wt, img_made] = obj.hold_image_(opts.hold_image, opts.beam_pos_fov, [0 0; ax, ay - by], false, opts.beam_wt, ~isempty(opts.beam_dir));
+            if isnan(opts.beam_wt), opts.beam_wt = 1; end % no beam rows, or the hold declined: the engine's own default
             c0 = obj.chief_at_detector_(true);        % where the image is before the solve (IMAGE_MOVED_)
             o = struct('target',opts.target, 'wf_elt',wf_elt, ...
                 'max_iters',opts.max_iters, 'fields',dirs, 'weights',w, ...
@@ -1752,7 +1744,8 @@ classdef Telescope < handle
                 'wfe_before',r.old_wfe(:,1).', 'wfe_after',r.new_wfe(:,1).', ...
                 'fields_arcmin',rad2deg(ay).'*60, 'modes',modes, 'elts',elts, ...
                 'wavelength',obj.spec.wavelength);
-            res = obj.image_moved_(res, c0, 'optimize_freeform');
+            res = obj.image_moved_(res, c0, 'optimize_freeform', opts.beam_pos_fov, [0 0; ax, ay - by], img_made);
+            res.image_held = img_held;  res.beam_wt = opts.beam_wt;
         end
 
         function res = optimize_aspheres(obj, elts, opts)
@@ -3136,6 +3129,86 @@ classdef Telescope < handle
             d  = ri.dir(:,1);   d = d/norm(d);
         end
 
+        function [T, held, wt, made] = hold_image_(obj, ask, T, F, detector_free, wt, has_dir)
+        %HOLD_IMAGE_  The image-position targets of a CALIB solve, and whether
+        %   the image is held in it (the result's .image_held).
+        %
+        %   The image is held BY DEFAULT (D. Redding, 2026-11-27: "Default
+        %   should be on as a legitimate constraint"): each CALIB field's
+        %   chief-ray landing in the design entering the solve (IMAGE_POINTS
+        %   at F) becomes its 'beam_pos_fov' target.  ASK is the caller's
+        %   'hold_image':
+        %     not said  held, EXCEPT where the hold cannot or must not apply:
+        %               the caller gave 'beam_pos_fov' targets (they hold
+        %               it); the detector is itself being solved for
+        %               ('fpa_dofs': a target fixed in space would pin its
+        %               piston); the design is afocal or does not end on a
+        %               FocalPlane (the beam rows need one); or a field's
+        %               chief ray is lost in the design as it stands (a
+        %               warning, and the solve runs unheld).
+        %     true      held, or an error where it cannot be.
+        %     false     not held.
+        %   T comes back as the targets to give CALIB (the caller's own,
+        %   untouched, when given).
+        %
+        %   THE WEIGHT (WT, 'beam_wt').  Said by the caller: his.  Not said:
+        %   1 for rows the caller gave himself ('beam_pos_fov', 'beam_dir':
+        %   as before), and for the image this method holds
+        %       wt = (lambda / (0.001 h))^2,
+        %   h = the largest distance of a field's image point from the
+        %   nominal one, and not less than the image of one arc minute
+        %   (focal ratio x aperture x 1'): A PLATE-SCALE CHANGE OF 0.1 %
+        %   WEIGHS LIKE ONE WAVE OF WAVEFRONT.  At a weight of 1 a micron on
+        %   the detector weighs like a micron of wavefront; that holds
+        %   distortion to a fraction of a micron and costs the wavefront
+        %   (tAsphHook's f/1.7 fixture, 2026-11-28: the conic solve ended at
+        %   [328 214 498] nm against [216 199 474] nm at this weight, 0.012
+        %   there, and [214 199 475] nm with the image free; the focal ratio
+        %   is f/1.720 to f/1.724 in all three).  The hold is for the image's
+        %   place and the plate scale, not for its distortion.
+            made  = false;                    % true when the targets are this method's own
+            given = ~isempty(T);
+            if isnan(wt) && (given || has_dir), wt = 1; end
+            held  = given;
+            said  = ~isempty(ask);
+            k     = numel(obj.spec.elt);
+            can   = ~obj.is_afocal_() && strcmp(obj.spec.elt(k).kind, 'FocalPlane');
+            if ~said
+                if given || detector_free || ~can, return; end
+                ask = true;
+            end
+            if ~ask, return; end
+            if given
+                error('macos:design:Telescope:holdImage', ...
+                    '''hold_image'' makes the image-position targets itself; do not pass ''beam_pos_fov'' with it.');
+            end
+            if ~can
+                error('macos:design:Telescope:holdImage', ...
+                    '''hold_image'' needs a design that ends on a FocalPlane (the image-position rows are scored there).');
+            end
+            P = obj.image_points(F);
+            if any(~isfinite(P(:)))
+                if said
+                    error('macos:design:Telescope:holdImage', ...
+                        '''hold_image'': a field''s chief ray does not reach the detector in the design as it stands.');
+                end
+                warning('macos:design:Telescope:imageNotHeld', ...
+                    ['a field''s chief ray does not reach the detector in the design as it stands: ' ...
+                     'the image is NOT held in this solve.']);
+                return
+            end
+            T = P;  held = true;  made = true;
+            if isnan(wt)
+                h = 0;
+                if size(P, 2) > 1, h = max(vecnorm(P(:, 2:end) - P(:, 1))); end
+                c = obj.chief_at_detector_(false);
+                if ~isempty(c) && isfinite(c.fnum)
+                    h = max(h, c.fnum * obj.spec.in.D * tan(pi/180/60));
+                end
+                if h > 0, wt = (obj.spec.wavelength / (1e-3 * h))^2; else, wt = 1e-4; end
+            end
+        end
+
         function c = chief_at_detector_(obj, rebuild)
         %CHIEF_AT_DETECTOR_  The chief ray of the design's field at its last
         %   element: where it lands and which way it travels (global), and
@@ -3161,7 +3234,7 @@ classdef Telescope < handle
             end
         end
 
-        function res = image_moved_(obj, res, c0, who)
+        function res = image_moved_(obj, res, c0, who, T, F, made)
         %IMAGE_MOVED_  What a solve did to the IMAGE, added to its result:
         %     .chief_shift_m         how far the chief ray moved over the
         %                            detector (m)
@@ -3170,8 +3243,19 @@ classdef Telescope < handle
         %     .fnum_before, .fnum_after   the focal ratio of the beam's own
         %                            cone at the detector (1 / 2 tan of the
         %                            largest ray angle to the chief ray)
-        %   and a WARNING when the chief ray turned more than 5 deg, or the
-        %   focal ratio moved more than 5 %.
+        %     .plate_scale_change    with image-position targets T at two or
+        %                            more fields F: the largest relative change
+        %                            of a field's image distance from the
+        %                            nominal field's, against the targets'
+        %                            (NaN without them)
+        %   and a WARNING when the chief ray turned more than 5 deg; when the
+        %   plate scale of an image THIS CLASS held (MADE) moved more than
+        %   0.5 %; or, where no off-axis image point was held by it, when the
+        %   focal ratio moved more than 5 %.  The cone's focal ratio is not
+        %   used as the test where the image points are: on an eccentric
+        %   section, and on a design still far from corrected, the largest
+        %   ray angle is not the plate scale (tma_3plus1's section read f/30.6
+        %   to f/33.3 through a solve that held its image points).
         %
         %   WHY (2026-11-27).  The merit of OPTIMIZE and OPTIMIZE_FREEFORM is
         %   the wavefront on the exit pupil's sphere about each field's OWN
@@ -3192,7 +3276,19 @@ classdef Telescope < handle
         %   at least one off-axis field holds it.
         %   NaN when the chief ray could not be read.  Gate: tWavefrontAtPupil.
             res.chief_shift_m = NaN;  res.chief_turn_deg = NaN;  res.chief_off_normal_deg = NaN;
-            res.fnum_before = NaN;  res.fnum_after = NaN;
+            res.fnum_before = NaN;  res.fnum_after = NaN;  res.plate_scale_change = NaN;
+            if ~isempty(T) && size(T, 2) > 1
+                P  = obj.image_points(F);              % the design is left loaded at its own field
+                d0 = vecnorm(T(:, 2:end) - T(:, 1));  d1 = vecnorm(P(:, 2:end) - P(:, 1));
+                ok = (d0 > 0) & isfinite(d1);
+                if any(ok), res.plate_scale_change = max(abs(d1(ok) ./ d0(ok) - 1)); end
+            end
+            scale_held = made && isfinite(res.plate_scale_change);
+            if scale_held && res.plate_scale_change > 0.005
+                warning('macos:design:Telescope:plateScaleMoved', ...
+                    ['%s: the held image points moved apart or together by %.2f %% (the plate scale).  ' ...
+                     'Give ''beam_wt'' a larger weight to hold them harder.'], who, 100*res.plate_scale_change);
+            end
             c1 = obj.chief_at_detector_(false);
             if isempty(c0) || isempty(c1), return; end
             res.chief_shift_m        = norm(c1.pos - c0.pos);
@@ -3202,15 +3298,15 @@ classdef Telescope < handle
                 warning('macos:design:Telescope:imageMoved', ...
                     ['%s turned the chief ray %.1f deg at the detector (the image moved %.3g m; ' ...
                      'the chief ray is now %.1f deg off the detector''s normal).  The wavefront ' ...
-                     'merit does not hold the image in place: pass ''hold_image'',true (or ''beam_pos_fov'').'], ...
+                     'merit does not hold the image in place; ''hold_image'' (on unless set false) does.'], ...
                     who, res.chief_turn_deg, res.chief_shift_m, res.chief_off_normal_deg);
             end
             res.fnum_before = c0.fnum;  res.fnum_after = c1.fnum;
-            if isfinite(c0.fnum) && isfinite(c1.fnum) && abs(c1.fnum/c0.fnum - 1) > 0.05
+            if ~scale_held && isfinite(c0.fnum) && isfinite(c1.fnum) && abs(c1.fnum/c0.fnum - 1) > 0.05
                 warning('macos:design:Telescope:focalRatioMoved', ...
                     ['%s moved the focal ratio at the detector from f/%.2f to f/%.2f (%+.0f %%).  The ' ...
-                     'wavefront merit does not hold the plate scale: pass ''hold_image'',true (or ' ...
-                     '''beam_pos_fov'') with an off-axis field.'], ...
+                     'wavefront merit does not hold the plate scale; ''hold_image'' (on unless set ' ...
+                     'false) does, given an off-axis field.'], ...
                     who, c0.fnum, c1.fnum, 100*(c1.fnum/c0.fnum - 1));
             end
         end

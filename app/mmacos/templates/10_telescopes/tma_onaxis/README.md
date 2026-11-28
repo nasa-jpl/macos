@@ -24,18 +24,18 @@ diffraction-limited.
 grows ~quadratically with it, so the script sweeps `BIAS_SWEEP_ARCMIN`, prints the
 clearance-vs-WFE table, and **recommends + builds the LEAST bias that both clears
 the FP and is diffraction-limited.** Example (D=1 m, f/1.5 primary, f/8 system; the
-defaults as run on 2026-11-27, with the wavefront read on the exit pupil's reference
-sphere; the mmacos manual's run of 2026-10-26 shows focal-plane reads):
+defaults as run on 2026-11-28, with the wavefront read on the exit pupil's reference
+sphere and the image held; the mmacos manual's run of 2026-10-26 shows focal-plane reads):
 
 | bias (′) | RMS WFE (waves) | FP out of beam |
 |---|---|---|
-| 1 | 0.0054 | YES |
-| 2 | 0.0107 | YES |
-| 3 | 0.0174 | YES |
-| 4 | 0.0253 | YES |
-| 6 | 0.0450 | YES |
+| 1 | 0.0056 | YES |
+| 2 | 0.0111 | YES |
+| 3 | 0.0180 | YES |
+| 4 | 0.0259 | YES |
+| 6 | 0.0460 | YES |
 
-→ recommended **1′** → **0.0054 waves** (diffraction-limited), M3 + FP clear (M2
+→ recommended **1′** → **0.0056 waves** (diffraction-limited), M3 + FP clear (M2
 central obscuration), exit pupil after M3 at z = 0.26·D, r = 0.147 m.
 
 Knobs: aperture, primary f/#, system f/#, secondary magnification, intermediate-

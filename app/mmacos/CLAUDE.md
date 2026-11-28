@@ -461,7 +461,7 @@ the sensitivities only.  Now:
   made before this date quote focal-plane figures until each is regenerated.
 - `macos.set_elt_psi` (any element setter) after a trace needs `macos.modify()` before the next trace sees it;
   `macos.fex` does not.
-Gate: `tWavefrontAtPupil` (8 tests; nineteen deliberate breaks in two rounds, each caught).
+Gate: `tWavefrontAtPupil` (8 tests; twenty-six deliberate breaks in three rounds, each caught).
 
 ### The pupil merit does not hold the image: `hold_image`, `image_points`, and what every solve now reports (2026-11-27)
 Found the same day, rerunning the telescope templates on the pupil merit.
@@ -477,7 +477,7 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   had a ray spot of 16,950 um rms (Airy radius 26 um).  Check a solved design by its SPOT against the Airy radius and
   by the chief ray's angle to the detector normal, not by one wavefront number.
 - **`t.image_points(F)`** (public): each field's chief-ray landing on the detector, 3 x K, the design's field restored.
-- **`'hold_image', true`** on `optimize` and `optimize_freeform` (OFF by default): targets = `image_points` of the
+- **`'hold_image'`** on `optimize` and `optimize_freeform` (off when first built, ON since 2026-11-28, below): targets = `image_points` of the
   design entering the solve, passed as `beam_pos_fov`.  Needs an off-axis field to hold the plate scale.  Not with
   `beam_pos_fov` (error).  For a STAGED solve from a far start take the targets once from the start layout and pass
   them as `beam_pos_fov` at every stage (`sz_tma`, `freeform_unobscured`): targets retaken from a half-solved design
@@ -498,6 +498,26 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**
   (0.29 waves and 0.16 waves at the field center); their earlier headline figures are withdrawn in their READMEs.
   The manual's Part II and the end-to-end templates still quote focal-plane figures.
+- **2026-11-28, Dave: "Default should be on as a legitimate constraint."  `hold_image` is ON unless set false.**
+  - Not applied, when not said: a solve given its own `beam_pos_fov` (those hold it); a solve for the detector
+    (`fpa_dofs`: a target fixed in space pins its piston); an afocal design or one not ending on a FocalPlane; a
+    field whose chief ray is lost (a warning, the solve runs unheld).  `res.image_held` says what was done.
+  - **Its own weight, `(lambda / (0.001 h))^2`** (h = the fields' image extent, not less than the image of one arc
+    minute): a 0.1 % plate-scale change weighs like one wave.  At the engine's weight of 1 a micron on the detector
+    weighs like a micron of wavefront, which holds DISTORTION and costs wavefront: `tAsphHook`'s f/1.7 conic solve
+    ended at [328 214 498] nm against [216 199 474] nm at the hold's weight (0.012 there) and [214 199 475] nm free,
+    the focal ratio f/1.720 to f/1.724 in all three.  `beam_wt` said by the caller is used; rows the caller gives
+    himself keep 1.  `res.beam_wt` says what was used.
+  - **The plate scale is reported from the image points, `res.plate_scale_change`**, and where this class held an
+    off-axis image point the warning is on that (`plateScaleMoved`, over 0.5 %), not on the cone's focal ratio: on
+    an eccentric section, and on a design far from corrected, the largest ray angle is not the plate scale
+    (tma_3plus1's section read f/30.6 to f/33.3 through a solve that held its image points; sz_tma's all-sphere
+    start reads f/1.09).
+  - **One field cannot hold the plate scale.**  An axial-only solve with radii free is held in pointing only;
+    tma_3plus1's axial refigure left FP2 anywhere from f/33.7 to f/65.7 depending on the path the solve took.  That
+    template now refigures over the patch's own fields (worst 0.0029 waves, relayed pupil 0.076 mm of astigmatism).
+  - Two tests about other things switch the hold off and say why: `tBeamDirHook` (its leak check and control) and
+    `tCalibStop` (a pinned LM trajectory).  READMEs carry the figures of 2026-11-28 (held, own weight).
 - Do not edit ANY tracked file (a README included) while `run_mmacos_tests.sh` runs: its clean-tree guard fails the
   class (tAsphHook returned 1 with 3 of 3 passing).
 

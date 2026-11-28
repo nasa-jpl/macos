@@ -69,7 +69,11 @@ t.optimize('fields_arcmin',[0.5 1.0],'dofs',[0 0 0 0 0 0 0 1], ...
 
 %% -- [3] compact section + axial refigure -----------------------------
 dy = t.set_offaxis('all','margin',g.sect_margin);
-t.optimize('fields_arcmin',[],'dofs',[0 0 0 0 0 0 1 1],'elts',1:4,'max_iters',100);
+% Refigured over the PATCH's own fields, not on the axial field alone: with the
+% radii free, one field cannot hold the plate scale (the image hold then holds
+% only the pointing), and the axial solve left f/30.6 anywhere between f/33.7
+% and f/65.7 (2026-11-27/28).  With the patch's ring the hold has a scale to hold.
+t.optimize('fields',optF,'dofs',[0 0 0 0 0 0 1 1],'elts',1:4,'max_iters',100);
 t.set_offaxis('none');
 [~, ~, rW] = t.wavefront();
 fprintf('[3] compact section (%.2f D) + refigure: %.4f waves\n', dy/D, rW/LAM);

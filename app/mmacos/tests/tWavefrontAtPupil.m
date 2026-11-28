@@ -228,7 +228,7 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             u = ri.dir(:,1) / norm(ri.dir(:,1));  e = null(u.');
             v = cosd(8)*u + sind(8)*e(:,1);
             rt = tc.verifyWarning(@() t.optimize('fields_arcmin',[], 'dofs',[1 1 0 0 0 0 0 0], 'elts',3, ...
-                                                 'beam_dir',v, 'max_iters',40), 'macos:design:Telescope:imageMoved');
+                                                 'beam_dir',v, 'hold_image',false, 'max_iters',40), 'macos:design:Telescope:imageMoved');
             tc.verifyGreaterThan(rt.chief_turn_deg, 5, sprintf('the solve turned the chief ray %.2f deg', rt.chief_turn_deg));
             tc.verifyGreaterThan(rt.chief_shift_m, 0.01);
             % and a solve told to change the plate scale (position rows 15 % further out, M2 and M3 radii free)
@@ -242,8 +242,9 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             tc.verifyGreaterThan(abs(rs.fnum_after/rs.fnum_before - 1), 0.05, sprintf('f/%.2f to f/%.2f', rs.fnum_before, rs.fnum_after));
         end
         function test_hold_image_holds_each_fields_image(tc)
-            % 'hold_image' (off by default) takes each field's chief-ray landing from the design entering the
-            % solve (image_points) and gives them to CALIB as its image-position rows.
+            % 'hold_image' takes each field's chief-ray landing from the design entering the solve (image_points)
+            % and gives them to CALIB as its image-position rows.  It is ON unless set false (Dave, 2026-11-27:
+            % "Default should be on as a legitimate constraint").
             f = [0, deg2rad(2.4/60)];
             t = tc.tma_();  nE = numel(t.spec.elt);
             T = t.image_points([0 0; f]);
@@ -259,8 +260,30 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             % the same solve, radii and conics of M2 and M3 free over two fields, without and with the hold
             go = @(tt, varargin) tt.optimize('fields', f, 'dofs',[0 0 0 0 0 0 1 1], 'elts',[2 3], 'max_iters',25, varargin{:});
             ws = warning('off', 'macos:design:Telescope:focalRatioMoved');  restore = onCleanup(@() warning(ws));
-            t0 = tc.tma_();  r0 = go(t0);                       T0 = t0.image_points([0 0; f]);
-            t1 = tc.tma_();  r1 = go(t1, 'hold_image', true);   T1 = t1.image_points([0 0; f]);
+            t0 = tc.tma_();  r0 = go(t0, 'hold_image', false);  T0 = t0.image_points([0 0; f]);
+            t1 = tc.tma_();  r1 = go(t1);                       T1 = t1.image_points([0 0; f]);   % not said: held
+            tc.verifyFalse(r0.image_held);  tc.verifyTrue(r1.image_held, 'a solve that does not say is held');
+            t4 = tc.tma_();  r4 = go(t4, 'hold_image', true);
+            tc.verifyTrue(r4.image_held);
+            tc.verifyEqual(r4.wfe_after, r1.wfe_after, 'RelTol', 1e-9, 'said true and not said are the same solve');
+            t5 = tc.tma_();  r5 = go(t5, 'beam_pos_fov', T);
+            tc.verifyTrue(r5.image_held, 'the caller''s own targets hold it');
+            t6 = tc.tma_();  r6 = t6.optimize('fields', f, 'max_iters', 3, 'fpa_dofs', [0 0 0 0 0 1 0 0]);
+            tc.verifyFalse(r6.image_held, 'a solve for the detector''s own place is not held unless told');
+            % the held image's own weight: a plate-scale change of 0.1 % weighs like one wave (not the engine's 1,
+            % at which a micron on the detector weighs like a micron of wavefront)
+            h = max(norm(T(:,2) - T(:,1)), r1.fnum_before * 1.0 * tan(pi/180/60));
+            tc.verifyEqual(r1.beam_wt, (t1.spec.wavelength / (1e-3*h))^2, 'RelTol', 1e-3, 'the hold''s weight is (lambda / (0.001 h))^2');
+            tc.verifyLessThan(r1.beam_wt, 0.5, 'and on this fixture that is well under 1');
+            tc.verifyEqual(r5.beam_wt, 1, 'the caller''s own targets keep the weight of before');
+            t7 = tc.tma_();  r7 = go(t7, 'beam_wt', 0.5);
+            tc.verifyEqual(r7.beam_wt, 0.5, 'a weight that is said is used');
+            tc.verifyEqual(r0.beam_wt, 1, 'no beam rows: the engine''s default');
+            % what the solve did to the plate scale, by the image points themselves
+            tc.verifyTrue(isnan(r0.plate_scale_change), 'no image points held: no plate scale to report');
+            tc.verifyLessThan(r1.plate_scale_change, 1e-4, sprintf('held: the plate scale moved %.3g', r1.plate_scale_change));
+            want = abs(norm(T1(:,2) - T1(:,1)) / norm(T(:,2) - T(:,1)) - 1);
+            tc.verifyEqual(r1.plate_scale_change, want, 'AbsTol', 1e-9, 'it is the image distance''s relative change against the targets''');
             free = norm((T0(:,2) - T0(:,1)) - (T(:,2) - T(:,1)));  held = norm((T1(:,2) - T1(:,1)) - (T(:,2) - T(:,1)));
             tc.assertGreaterThan(free, 2e-6, sprintf('the fixture''s free solve must move the field''s image (%.3g um)', free*1e6));
             tc.verifyLessThan(held, 0.1*free, sprintf('held %.3g um against free %.3g um', held*1e6, free*1e6));
@@ -268,8 +291,9 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             tc.verifyLessThan(max(r1.wfe_after), max(r1.wfe_before), 'and still improves the wavefront');
             % and the freeform solve: low-order departures on M3 (tilts among them) over the same two fields
             gf = @(tt, varargin) tt.optimize_freeform(3, 'modes',[2 3 4 5 6], 'fields', f, 'max_iters',15, varargin{:});
-            t2 = tc.tma_();  gf(t2);                       A = t2.image_points([0 0; f]);
-            t3 = tc.tma_();  gf(t3, 'hold_image', true);   B = t3.image_points([0 0; f]);
+            t2 = tc.tma_();  gf(t2, 'hold_image', false);  A = t2.image_points([0 0; f]);
+            t3 = tc.tma_();  rg = gf(t3);                  B = t3.image_points([0 0; f]);      % not said: held
+            tc.verifyTrue(rg.image_held);
             freeF = max(vecnorm(A - T));  heldF = max(vecnorm(B - T));
             tc.assertGreaterThan(freeF, 2e-6, sprintf('the fixture''s free freeform solve must move an image (%.3g um)', freeF*1e6));
             tc.verifyLessThan(heldF, 0.1*freeF, sprintf('freeform: held %.3g um against free %.3g um', heldF*1e6, freeF*1e6));

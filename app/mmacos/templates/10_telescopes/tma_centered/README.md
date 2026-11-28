@@ -11,7 +11,7 @@ clearance-verified, focus/tilt-aligned folded design.
 
 | script | what it does |
 |---|---|
-| `tma_centered.m` | the **A/B study**: same j18 parent, centered vs off-axis section over a 5′-dia circular field — centered 0.062λ (symmetry intact) vs section 0.076λ (induced binodal field astig: 0.015λ is left after the astigmatism fit, against 0.0002λ centered); + the conic field-ladder walls. Ends by showing the FP sits at z=−4.07 m, **inside the science beam**: unbuildable as derived. |
+| `tma_centered.m` | the **A/B study**: same j18 parent, centered vs off-axis section over a 5′-dia circular field — centered 0.053λ (its worst is the axial field; symmetry intact) vs section 0.042λ (induced binodal field astig: 0.005λ is left after the astigmatism fit, against 0.0002λ centered), both at f/20.1 with the image held; + the conic field-ladder walls. Ends by showing the FP sits at z=−4.07 m, **inside the science beam**: unbuildable as derived. |
 | `tma_centered_fold_search.m` | the **constraint finder**. Scans (M3 pushback) × (field bias), verifies every folded candidate with the full 3-D clearance judge, and saves the most compact compliant geometry to `tma_centered_fold_geometry.mat`. Run this FIRST. |
 | `tma_centered_foldfp.m` | the **deliverable**: rebuilds the chosen geometry and runs the visible correction ladder ([2a] as-found → [2b] conics at the bias → [2c] M1 stop-surface freeform → [2d] true-FP align), the FOV ladder, the clearance verdict, and saves `.in`/`.mat` + all figures here. |
 
@@ -54,7 +54,7 @@ Then the performance ladder on the folded, biased geometry:
    unaberrated-aperture peak, real far-field INT through the EP), FP
    tilt, exit-pupil handle, shroud/clearance/AOI.
 
-Current result (D=6.605 m, f/20, 10′ bias, dM3=2 m, fold at z=0.87; run of 2026-11-27, wavefront read
+Current result (D=6.605 m, f/20, 10′ bias, dM3=2 m, fold at z=0.87; run of 2026-11-28, wavefront read
 on the exit pupil's reference sphere -- the earlier table, 0.046 to 0.230 @1 µm, was read at the focal plane):
 
 | ring about the bias | −tilt @1 µm | −tilt @2.3 µm |
