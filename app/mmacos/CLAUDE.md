@@ -497,6 +497,7 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   (`tma_conic_recipe`, `tma_offaxis`, `tma_3plus1`, `tma_freeform`, `rc_unobscured`, `wf2_freeform`); the READMEs carry
   the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**
   (0.29 waves and 0.16 waves at the field center); their earlier headline figures are withdrawn in their READMEs.
+  (Both redone since: 2026-11-28 and 2026-11-29, the confocal-start section below.)
   The manual's Part II and the end-to-end templates still quote focal-plane figures.
 - **2026-11-28, Dave: "Default should be on as a legitimate constraint."  `hold_image` is ON unless set false.**
   - Not applied, when not said: a solve given its own `beam_pos_fov` (those hold it); a solve for the detector
@@ -551,9 +552,22 @@ smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template
   linear astigmatism read the same along x and y, 11.5 waves, in the ratio tan 12 / tan 6 at half the fold, sign turned at
   -12; the fold found from two degrees away (7.063) and the field under 0.35 waves before any polish; refusals by name.
   Twelve deliberate breaks, each caught (the search's stopping rule only after the test was started farther away).
-- **Not done**: `sz_tma` (same spheres, 1 um, +-2 arcmin) still has the old folds and the old solve; the July verdict "the
-  basis is the wall" was reached on the focal-plane read and the uncorrected folds and no longer stands as written;
-  `align_focal_plane` calls a curved field's foci "near-collinear" (wording only).
+- **`sz_tma` redone the same way (2026-11-29, Dave: "do the same for sz_tma")**: same spheres for M1 and M2, 1 um,
+  +-2 arcmin. With the fold found (7.0645 deg) and the polish, M3 at its old 3 m leaves 0.12 waves at 2 arcmin: field
+  curvature and quadratic astigmatism, which the LAST MIRROR'S RADIUS sets (it images 1:1, a radius past the
+  intermediate image). M3 at 4.5 m: 0.062; at 6 m (shipped, M2 to M3 31 m): 0.026 center, 0.035 rms / 0.16 PV at the
+  edge, envelope 1.55 D, sag +-0.32 mm. With focus and astigmatism fitted out every radius is under 0.008 waves. The
+  fold that removes the linear term does not move with the radius (7.0665, 7.0650, 7.0645). Was 0.29 / 5.84 waves.
+  `tConfocalStart` holds the start's half of it (0.52 -> 0.31 waves at 2 arcmin, 3 m -> 6 m). `sz_tma.in` regenerated
+  (1185 of 1185 rays on reload); `run_pupil_id('sz_tma')` reads that deck.
+- **The layout viewer misplaces a mirror that carries a realized aperture** (found 2026-11-29, NOT fixed): after
+  `realize_apertures` (offsets of millimeters) `view_orthoviews` draws M2, M3 and the detector meters from where the
+  rays meet them; before it the same design draws right. `sz_tma` takes its layout picture before the apertures; any
+  template that draws after `realize_apertures` shows it (the old `sz_tma` picture did).
+- **Still open**: the July verdict "the basis is the wall" was reached on the focal-plane read and the uncorrected
+  folds and no longer stands as written; `align_focal_plane` calls a curved field's foci "near-collinear" (its test
+  is planarity, sv2 against sv3; wording only); `design_report` prints `check_clipping`'s table, which flags the
+  detector against its own pupil-retrace legs ("CLIP") two lines before the report says every body is clear.
 
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit

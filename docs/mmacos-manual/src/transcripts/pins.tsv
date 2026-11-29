@@ -270,9 +270,11 @@ p2_singlet_rmscp	1.4006
 p2_small_camera_rms700	0.0295
 p2_small_camera_merit	0.0447
 p2_small_camera_q700	0.538
-p2_sz_tma_s0	0.0054
-p2_sz_tma_s2	4.1915
-p2_sz_tma_s2a	2.3925
+p2_sz_tma_start	0.00004
+p2_sz_tma_worst0	0.6387
+p2_sz_tma_worst	0.0353
+p2_sz_tma_area	0.0264
+p2_sz_tma_edgepv	0.161
 p2_tg_psi_dm_ls	< 1e-10
 p2_tg_psi_dm_rot	7.4786
 p2_tg_psi_dm_ungain	1.11661

@@ -106,8 +106,8 @@ Artifacts (`.in`/`.mat`/`.png`/`.txt`) regenerate on each run (about
 are "near-collinear": the field is curved by ±265 µm, so the foci do not
 lie in a plane; the fitted tilt (0.59°) agrees with the chief ray's turn.
 
-[`../sz_tma`](../sz_tma) (1 µm, ±2′) still has the old folds and the old
-solve; the same three steps apply to it. See
+[`../sz_tma`](../sz_tma) (1 µm, ±2′) is solved the same way, with M3's
+radius lengthened to flatten its wider field. See
 `../tma_centered/README.md` for the general adaptation guide.
 
 ## The +n roadmap (next stages)

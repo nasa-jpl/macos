@@ -10,6 +10,7 @@ classdef tConfocalStart < matlab.unittest.TestCase
 %       proportion to the tangent of the last mirror's fold (a 1:1 mirror adds 2 tan(i)) and turning its sign
 %       with it;
 %     * one other fold removes it, and the field then needs no more than a polish.
+%     * what is left after that is quadratic in field, and the last mirror's radius sets it (sz_tma, 2026-11-29).
     properties (Constant)
         ModelSize = 128
         GridNpts  = 21
@@ -86,6 +87,32 @@ classdef tConfocalStart < matlab.unittest.TestCase
             tc.verifyLessThan(abs(mean(c.linear_astig_m))/lam, 0.02);
             d = wfe_field_diag(t, deg2rad([1 0; 0 1; 0 -1]/60), 'quiet', true);
             tc.verifyLessThan(max(d.rms_tilt), 0.35, 'the field at 1 arcmin, before any polish (4.5 waves with the folds as they were)');
+        end
+
+        function test_a_longer_last_mirror_flattens_the_field(tc)
+            % templates/10_telescopes/sz_tma, 2026-11-29 (1 um, 2 arcmin).  With the linear astigmatism out of
+            % the layout, what a confocal start leaves in the field is QUADRATIC in field -- field curvature
+            % and astigmatism -- and the last mirror's radius sets it: 0.52 waves rms with M3 at 3 m, 0.31 at
+            % 6 m (the polished designs: 0.12 and 0.035).  The fold that removes the linear term does not move
+            % with the radius, and the zone each surface is sized for follows the field asked for.
+            a = tc.args_();  lam = 1e-6;  R3 = [3 6];  r = zeros(1,2);
+            f = deg2rad([2 0; 0 2; 0 -2]/60);
+            zone3 = [0.225 0.309];                 % M3's zone over 2 arcmin (0.149 m at 1 arcmin with R3 = 3)
+            for j = 1:2
+                lay = struct('D',8.0, 'wavelength',lam, 'R',[51.534 8.871 R3(j)], 'spacing',[22.0 25.0+R3(j)], ...
+                             'tilt_deg',[-7.2 7.065 -4], 'convex',[false true false]);
+                [t, c] = confocal_start(lay, a{:}, 'field_arcmin', 2);
+                tc.verifyLessThan(c.after/lam, 1e-3, 'each single-mirror solve is sharp on axis');
+                tc.verifyLessThan(abs(mean(c.linear_astig_m))/lam, 0.05, ...
+                    sprintf('M3 at %g m: no linear astigmatism at the same fold of 7.065 deg', R3(j)));
+                tc.verifyEqual(c.zone(3,2), zone3(j), 'RelTol', 0.05, 'M3''s zone is sized for the 2 arcmin field');
+                d = wfe_field_diag(t, f, 'quiet', true);
+                tc.verifyEqual(d.rms_tilt(2), d.rms_tilt(3), 'RelTol', 0.05, 'even in field: +y and -y read the same');
+                tc.verifyLessThan(max(d.rms_astig), 0.06, 'with focus and astigmatism fitted out, a few hundredths are left');
+                r(j) = max(d.rms_tilt);
+            end
+            tc.verifyEqual(r, [0.52 0.31], 'RelTol', 0.06, 'the field''s error at 2 arcmin, M3 at 3 m and at 6 m');
+            tc.verifyLessThan(r(2), 0.65*r(1), 'the longer mirror leaves the flatter field');
         end
 
         function test_a_layout_that_cannot_be_figured_this_way_is_refused_by_name(tc)
