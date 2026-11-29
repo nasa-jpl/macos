@@ -521,6 +521,40 @@ Found the same day, rerunning the telescope templates on the pupil merit.
 - Do not edit ANY tracked file (a README included) while `run_mmacos_tests.sh` runs: its clean-tree guard fails the
   class (tAsphHook returned 1 with 3 of 3 passing).
 
+### A sphere+Zernike design starts mirror by mirror, and its linear astigmatism goes in the folds (2026-11-28, Dave: "see if you can do a good job with freeform_unobscured")
+`templates/10_telescopes/freeform_unobscured` ended at 0.16 waves on axis and 0.8 to 7.2 waves over a 1 arcmin field. It is
+now diffraction limited over that field (0.043 waves at the center, 0.059 rms / 0.27 PV at 1 arcmin, 500 nm, 8 m) with a
+smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template's README has the tables):
+- **`design/src/confocal_start.m`**: each mirror is figured ALONE for a sharp axial image (M1 for its focus, M2 for the
+  intermediate image, M3 for the final one). One mirror and one field per solve: seconds, 0.0001 waves on axis, millimeter
+  coefficients. All three at once from the spheres stalls (0.16 waves; M1 alone in the FULL layout stalls at 110 waves).
+  While mirror k is figured the mirrors after it are flat folds inside its converging beam (the builder wants three mirrors;
+  a mirror's frame depends only on what is before it). Every mirror must leave a real image, else it is refused by name.
+- **Normalization radius = the zone the beams use** (`field_zone_lmon`), measured on the stage where the mirrors before are
+  already figured: on the all-sphere layout M3's rays spread over 0.70 m, the true beam is 0.07 m. The template had 4 m on
+  every mirror (a coefficient of -272 m on M3); the end-to-end templates already used the zone.
+- **What is left after a confocal start is astigmatism LINEAR in field, and it belongs to the folds.** 11.5 waves per arcmin
+  here, in proportion to the tangent of M3's fold, its sign turning with the fold; with it fitted out 0.04 waves are left.
+  M1/M2 at -7.2/8.46 deg are the two-mirror pair that cancels; a 1:1 third mirror adds its own. The freeforms can only trade
+  it for a tilted image: three field solves reached 2.2 waves per arcmin with the detector 33 deg off the chief ray.
+  **`design/src/confocal_fold.m`** finds the fold that removes it (a secant over confocal starts; `info.linear_astig_m` is
+  the odd-in-field part of the astigmatism coefficient, x field in the 45 deg term, y field in the 0 deg term).
+- **The fold's direction is a packaging choice**: M3 folded +4 deg or more sends it outward (envelope 2.0 D to 2.7 D), -3 to
+  -6 deg brings it in beside M1 (1.51 D). The shipped folds are -7.2 / 7.06 / -4.
+- **Then ONE polish over the field**, three mirrors together, the image held at the hold's own weight (the template held it
+  at full stiffness, which forbade M3 any field work): 0.56 -> 0.059 waves worst. What limits the field now is field
+  curvature and quadratic astigmatism (a focus sag of +-265 um over +-1 arcmin), not the freeform basis.
+- **Two warnings silenced inside `confocal_start` only, with the reason beside each**: the conic seed's near-singular matrix
+  for a flat stand-in (the seed is unused: base spheres), and `focalRatioMoved` for a single-mirror solve from a sphere (the
+  cone of a beam hundreds of waves out is not a focal ratio).
+- **Gate**: `tests/tConfocalStart.m` (4 tests, 40 s): sharp per-mirror images, zone radii, millimeter coefficients; the
+  linear astigmatism read the same along x and y, 11.5 waves, in the ratio tan 12 / tan 6 at half the fold, sign turned at
+  -12; the fold found from two degrees away (7.063) and the field under 0.35 waves before any polish; refusals by name.
+  Twelve deliberate breaks, each caught (the search's stopping rule only after the test was started farther away).
+- **Not done**: `sz_tma` (same spheres, 1 um, +-2 arcmin) still has the old folds and the old solve; the July verdict "the
+  basis is the wall" was reached on the focal-plane read and the uncorrected folds and no longer stands as written;
+  `align_focal_plane` calls a curved field's foci "near-collinear" (wording only).
+
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit
 on the M2→M3 beam).  `Telescope.diagram()` = cheap marginal-beam side

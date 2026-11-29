@@ -12,14 +12,25 @@
 %      TILTS unobscure the beam while M2 stays CLOSE to the source->M1
 %      beam (the tilted-fold topology is the shroud-cheap alternative
 %      the eccentric section can't reach);
-%    * ALL aberration correction = Zernike (freeform) departures on
-%      the mirrors, staged center -> field by CALIB OptZern.  Tiny
-%      departures don't move the chief ray, so geometry and correction
-%      fully decouple: once the layout packages, the optimizer cannot
-%      break it.
+%    * aberration correction = Zernike (freeform) departures on the
+%      mirrors.
 %  This example is the 3-mirror front end at 500 nm; the "+n" relay
 %  mirrors (per-instrument coronagraph / imager / spectrometer feeds
 %  off the shared field) are the roadmap stages that follow it.
+%
+%  HOW IT IS SOLVED (2026-11-28; the README has the measurements):
+%    [1] ONE FOLD IS FOUND, NOT TYPED.  A chain of tilted mirrors has
+%        astigmatism LINEAR in field, set by the fold angles and the
+%        mirrors' magnifications.  The freeforms cannot remove it without
+%        tilting the image by tens of degrees, so it is removed in the
+%        layout: M2's fold is searched until it is gone (confocal_fold).
+%    [2] THE START IS BUILT MIRROR BY MIRROR.  Each mirror is figured
+%        ALONE for a sharp image of the axial point -- M1 for its focus,
+%        M2 for the intermediate image, M3 for the final image
+%        (confocal_start): seconds each, millimetre coefficients, each on
+%        a normalization radius measured from its own beams.
+%    [3] ONE POLISH OVER THE FIELD, all three mirrors together, with each
+%        field's image held where it is.
 %
 %  Run AFTER building mmacos:
 %    >> run('.../templates/10_telescopes/freeform_unobscured/freeform_unobscured.m')
@@ -32,21 +43,29 @@ exdir = fileparts(mfilename('fullpath'));  if isempty(exdir), exdir = pwd; end
 D          = 8.0;        % aperture diameter (m)   -- e5mono heritage
 LAM        = 0.5e-6;     % 500 nm center wavelength: VISIBLE telescope
 MODEL      = 256;        % engine model size
-GRIDN      = 41;         % circular ray-grid points (~1300 rays)
-FOV_ARCMIN = 1.0;        % design HALF-field (arcmin) -- the visible DL
-                         % bar is 35 nm RMS; hold a tighter field than
-                         % sz_tma's 1-um +-2' and let [7] show the cost
+GRIDN      = 41;         % circular ray-grid points (~1200 rays)
+FOV_ARCMIN = 1.0;        % design HALF-field (arcmin); the visible
+                         % diffraction limit is 35 nm RMS
 DIFFRACTION_LIMIT = 0.071;
 
 % --- 0th-order all-sphere layout (|radii| m, spacings m, fold tilts deg)
 % M1 f/3.2 (slower than the centered j18's f/1.2 -- gentle AOI), convex
 % M2 slows the cone to a real f/21 intermediate image between M2 and M3
-% (the metrology-injection point), M3 reimages it clear of the beam.
+% (the metrology-injection point), M3 reimages it 1:1 beside itself.
 R    = [51.534, 8.871, 3.0];   % M1 concave, M2 CONVEX, M3 concave
 TBET = [22.0,   28.0];         % M1->M2, M2->M3 along the folded chief
-TILT = [-7.2,   8.46,  12.0];  % fold about x (M1/M2 = e5mono)
+TILT = [-7.2,   7.06,  -4.0];  % fold about x.  M1: e5mono's.  M3: small,
+                               % and turned so the fold found for M2
+                               % brings M3 IN toward the axis (+4 or more
+                               % sends it out: the envelope grows from
+                               % 1.5 D to 2.0 D and beyond).  M2: a
+                               % starting guess when FOLD_SOLVE = 2.
+FOLD_SOLVE = 2;                % the mirror whose fold is found for no
+                               % linear astigmatism ([] = keep TILT as
+                               % typed, and see what [2] reports)
 
-% --- correction: e5mono's BornWolf Zernike set (piston dropped) ------
+% --- correction: e5mono's BornWolf Zernike set (piston dropped) = every
+% term even across the fold plane, through radial order 6
 MODES = [3 4 5 9 10 11 12 13 19 20 21 22 23 24 25];
 ZTYPE = 'BornWolf';
 ITERS = 200;
@@ -56,70 +75,80 @@ fprintf('====================================================================\n'
 fprintf(' Freeform (sphere+Zernike) unobscured telescope | D=%.1f m | %g nm\n', ...
         D, LAM*1e9);
 fprintf('====================================================================\n');
+lay = struct('D',D, 'wavelength',LAM, 'R',R, 'spacing',TBET, 'tilt_deg',TILT, ...
+             'convex',[false true false]);
+copt = {'modes',MODES, 'type',ZTYPE, 'field_arcmin',FOV_ARCMIN, ...
+        'model_size',MODEL, 'grid_npts',GRIDN};
 
-%% -- [1] the all-sphere 0th-order layout ------------------------------
-t = macos.design.Telescope('family','TMA','aperture_diameter_m',D, ...
+%% -- [1] the fold that leaves no linear astigmatism --------------------
+if ~isempty(FOLD_SOLVE)
+    fprintf('\n[1] M%d''s fold for no astigmatism linear in field:\n', FOLD_SOLVE);
+    [lay.tilt_deg(FOLD_SOLVE), fi] = confocal_fold(lay, FOLD_SOLVE, copt{:});
+    fprintf('    -> fold tilts [%.2f  %.4f  %.2f] deg (%d confocal starts)\n', ...
+            lay.tilt_deg, numel(fi.tilts));
+else
+    fprintf('\n[1] fold tilts as typed: [%.2f  %.4f  %.2f] deg\n', lay.tilt_deg);
+end
+TILT = lay.tilt_deg;
+
+%% -- [2] the all-sphere layout, then each mirror figured alone ----------
+t0 = macos.design.Telescope('family','TMA','aperture_diameter_m',D, ...
         'model_size',MODEL,'wavelength_m',LAM,'grid_npts',GRIDN);
-t.set_base_sphere(true);                     % hold base spheres (Kc=0)
-t.add_mirror('M1','radius_m',R(1),'spacing_after_m',TBET(1),'tilt_deg',TILT(1));
-t.add_mirror('M2','radius_m',R(2),'spacing_after_m',TBET(2),'tilt_deg',TILT(2), ...
-             'convex',true);
-t.add_mirror('M3','radius_m',R(3),'spacing_after','derive','tilt_deg',TILT(3));
-t.add_focal_plane('FP');
-t.build();
+t0.set_base_sphere(true);                    % hold base spheres (Kc=0)
+t0.add_mirror('M1','radius_m',R(1),'spacing_after_m',TBET(1),'tilt_deg',TILT(1));
+t0.add_mirror('M2','radius_m',R(2),'spacing_after_m',TBET(2),'tilt_deg',TILT(2), ...
+              'convex',true);
+t0.add_mirror('M3','radius_m',R(3),'spacing_after','derive','tilt_deg',TILT(3));
+t0.add_focal_plane('FP');
+t0.build();
+wfe0 = wf_waves(t0, LAM);
+fprintf(['\n[2] all-sphere layout: real intermediate focus between M2 and ' ...
+         'M3 (met injection);\n    uncorrected baseline %.0f waves @ %g nm\n' ...
+         '    each mirror figured alone for a sharp axial image:\n'], wfe0, LAM*1e9);
+[t, ci] = confocal_start(lay, copt{:});
 nE = numel(t.spec.elt);
-wfe0 = wf_waves(t, LAM);
-fprintf(['\n[1] all-sphere layout: real intermediate focus between M2 and ' ...
-         'M3 (met injection);\n    uncorrected baseline %.0f waves @ %g nm\n'], ...
-        wfe0, LAM*1e9);
+wfe_c = wf_waves(t, LAM);
+la = mean(ci.linear_astig_m)/LAM;
+fprintf('    confocal start: %.5f waves on axis; linear astigmatism %+.3f waves at %g''\n', ...
+        wfe_c, la, FOV_ARCMIN);
+if abs(la) > 0.25
+    fprintf(['    ** %.1f waves of astigmatism linear in field is in the LAYOUT: the polish ' ...
+             'below can only\n       trade it for a tilted image.  Set FOLD_SOLVE.\n'], abs(la));
+end
 
-%% -- [2] staged freeform correction, center -> field -------------------
-% Bauer-style intermediate objectives: diffraction-limit the center,
-% then hold the inner 2-D field, then the full field.  Fields are
-% 2-D area-weighted (mirror symmetry about the y-z fold plane: sample
-% thx>=0, weight thx>0 x2).
-fprintf('\n[2] staged Zernike correction (waves RMS @ %g nm):\n', LAM*1e9);
-% WHERE THE IMAGE BELONGS (2026-11-27).  The wavefront merit is taken on the
-% exit pupil's sphere about each field's OWN chief ray, so by itself it
-% leaves the image free to move over the detector.  From an all-sphere
-% start (a spot of tens of thousands of waves) the solve then steered the beam away -- 5 m
-% across the detector and 62 deg off its normal on sz_tma -- and lost whole
-% fields.  Each field's image is therefore HELD where the all-sphere
-% layout's chief ray puts it: CALIB's image-position rows
-% ('beam_pos_fov'), one target per field, the on-axis field first.
-% (Holding the chief ray's DIRECTION instead asks every field for the
-% same direction, a telecentric image, and the field stages get worse.)
+%% -- [3] one polish over the field, the three mirrors together ---------
+% Fields are 2-D area-weighted (mirror symmetry about the y-z fold plane:
+% sample thx >= 0, weight thx > 0 twice).  Each mirror keeps the
+% normalization radius [2] gave it.  Every field's image is HELD where the
+% confocal start puts it (Telescope's default hold, at its own weight: the
+% merit is taken about each field's own chief ray and by itself leaves the
+% image free to move over the detector).
 amin_ = @(A) deg2rad(A/60);
 h  = FOV_ARCMIN;
 F1 = (h/2)*[1 0; 0 1; 0 -1; 1 1; 1 -1];
 F2 =  h   *[1 0; 0 1; 0 -1; 1 1; 1 -1];
 Wt = @(Fam) [1, 1 + (Fam(:,1).' > 0)];
-TGT = t.image_points([0 0; amin_([F1; F2])]);     % 3 x 11: on-axis, F1, F2
-r0 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                         'fields_arcmin',[],'max_iters',ITERS, ...
-                         'beam_pos_fov',TGT(:,1));
-fprintf('    S0 center       : %.0f -> %.4f waves\n', ...
-        r0.wfe_before/LAM, r0.wfe_after/LAM);
-
-r1 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                         'fields',amin_(F1),'weights',Wt(F1),'max_iters',ITERS, ...
-                         'beam_pos_fov',TGT(:,1:1+size(F1,1)));
-fprintf('    S1 inner 2-D    : worst %.3f -> %.4f waves\n', ...
-        max(r1.wfe_before)/LAM, max(r1.wfe_after)/LAM);
 F = [F1; F2];  w = Wt(F);
+fprintf('\n[3] field polish (waves RMS @ %g nm), three mirrors, %d fields:\n', LAM*1e9, 1+size(F,1));
 r2 = t.optimize_freeform([1 2 3],'modes',MODES,'type',ZTYPE, ...
-                         'fields',amin_(F),'weights',w,'max_iters',ITERS, ...
-                         'beam_pos_fov',TGT);
+                         'fields',amin_(F),'weights',w,'max_iters',ITERS);
 wfe   = r2.wfe_after(:).'/LAM;
 wfe_f = max(wfe);  wfe_aw = sqrt(sum(w.*wfe.^2)/sum(w));
-fprintf('    S2 full 2-D +-%g'': worst %.4f, area-wtd %.4f waves -> %s\n', ...
-        FOV_ARCMIN, wfe_f, wfe_aw, ...
+fprintf('    +-%g'': worst %.4f -> %.4f, area-wtd %.4f waves -> %s\n', ...
+        FOV_ARCMIN, max(r2.wfe_before)/LAM, wfe_f, wfe_aw, ...
         ternary(wfe_f < DIFFRACTION_LIMIT,'DIFFRACTION-LIMITED','residual'));
+fprintf('    image held at weight %.3g: plate scale %+.3f %%, chief ray turned %.3f deg\n', ...
+        r2.beam_wt, 100*r2.plate_scale_change, r2.chief_turn_deg);
+for k = 1:3
+    ff = t.spec.elt(k).freeform;
+    fprintf('    M%d departure: largest coefficient %.4f mm on a radius of %.4f m\n', ...
+            k, 1e3*max(abs(ff.coef)), ff.lmon);
+end
 
 %% -- [3] the TRUE focal plane (grid of field foci) ---------------------
 % 2x2 for prelim, 5x5 = final design (Dave 2026-07-06); the folded
 % chain's FP is tilted wrt the chief.  Runs BEFORE add_pupil.
-NGRID = 5;  SPAN = min(0.25, FOV_ARCMIN/2);
+NGRID = 5;  SPAN = FOV_ARCMIN;
 fa = t.align_focal_plane('grid',NGRID, 'span_arcmin',SPAN);
 fprintf(['\n[3] true FP from %dx%d field foci (+center): tilt %.3f deg, ' ...
          'defocus removed %+.3f mm,\n    field-curvature sag %+.1f to ' ...
@@ -176,7 +205,7 @@ catch ME, fprintf('    figures skipped (%s)\n', ME.message); end
 
 %% -- [6] the design report ----------------------------------------------
 fprintf('\n[6] design report:\n');
-rpt = design_report(t, 'rings_arcmin',[0.1 0.25 0.5 FOV_ARCMIN], ...
+rpt = design_report(t, 'rings_arcmin',[0.25 0.5 1.0 1.4]*FOV_ARCMIN, ...
         'align',fa, ...
         'file',fullfile(exdir,'freeform_unobscured_report.txt'));  %#ok<NASGU>
 fprintf('    report: freeform_unobscured_report.txt\n');
