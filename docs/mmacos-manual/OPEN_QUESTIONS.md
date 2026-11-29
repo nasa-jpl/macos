@@ -93,6 +93,12 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   clear and the focal ratio is f/9.65 against the stage's 12 to 20, so the layout search has to be redone
   with the fold tied, and stages 2 to 5 after it.  The listing also still shows the clearance table that
   `design_report` no longer prints.  Not done.
+- **Part I: the thread's telescope (`e2e` stage 1) has moved a little on the same branch; chapters 1 to 8
+  need a re-pin when it merges** (found 2026-11-29: `regen ch01_telescope` refused, nothing written).  The
+  design is sound and slightly different: focal length 71.98 m against the pinned 72.14 (f/17.995 against
+  f/18.035; the request is 72.00), M3's conic -0.821 against -0.972, center 0.001 waves against 0.005, the
+  2' ring 0.067 against 0.069, detector tilt 1.10 deg against 0.002.  Every later chapter consumes this
+  stage's deck, so the whole thread reruns.  Not done.
 - **Part II: `tma_onaxis`'s README table predates the engine it runs on** (1' bias: 0.0074 waves in the README,
   0.0059 live; the whole sweep lower by about a fifth, same shape).  The page prints the live sweep.
   **RESOLVED 2026-10-26 (Dave: the live numbers are the ones to show):** the README's table carries the live

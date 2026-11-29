@@ -594,6 +594,12 @@ smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template
   BUT 3 of 4 bodies clear and f/9.65 against the stage's 12 to 20. So the port is a new layout search with the fold
   tied, then stages 2 to 5. Not started; Dave's call. No test runs this stage: the fast group and the whole suite
   were green on e56faf0e with it broken. The manual page is left as committed (OPEN_QUESTIONS.md has the entry).
+- **The manual's Part I thread needs a re-pin when this branch merges** (found 2026-11-29: the listing gate refused
+  `ch01_telescope`). `e2e/s1_telescope.m` on this branch gives a sound, slightly different telescope: 71.98 m against
+  the pinned 72.14 m, M3's conic -0.821 against -0.972, 2 arcmin ring 0.067 against 0.069 waves, detector tilt 1.10
+  against 0.002 deg. Chapters 2 to 8 consume its deck. Lesson: after a change to a design-layer default or merit, run
+  the manual's gate (`regen_mmacos_transcripts.py <driver>`, no `--repin`: it writes nothing when a listing moved) on
+  the end-to-end drivers; the test suite does not run those templates.
 
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit
