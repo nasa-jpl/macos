@@ -191,14 +191,17 @@ function rep = design_report(t, opts)
 
     % ---- packaging + clearance -----------------------------------------
     pk  = packaging_report(t, 'quiet', true);
-    cc  = t.check_clipping('noload', true);
+    % quiet: this report states the verdict itself, below.  The check's
+    % own table used to print here, above the report, and until
+    % 2026-11-29 it flagged the detector against its own pupil-retrace
+    % legs ("CLIP") two lines before this report said every body was
+    % clear.  check_clipping now leaves those legs out for that detector
+    % only, so the detector is no longer dropped from the verdict by
+    % name here.
+    cc  = t.check_clipping('noload', true, 'quiet', true);
     obs = {cc([cc.obstructs] > 0).name};
     note = '';
     if ~isempty(pup)
-        % post-add_pupil the FP body ALWAYS intersects its own
-        % FP_return<->EP reference legs (they emanate from the image on
-        % the FP) -- self-conflict by construction, not an obstruction
-        obs = obs(~strcmp(obs, e(fk).name));
         note = sprintf(' (%s vs its own pupil-retrace legs excluded)', ...
                        e(fk).name);
     end

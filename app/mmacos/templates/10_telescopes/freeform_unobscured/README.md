@@ -35,7 +35,7 @@ the worst point on the ring.
 | all-sphere start | 1,920 waves |
 | focal ratio, focal length | f/21.3, 170.4 m (825.9 µm per arcsecond) |
 | detector tilt to the chief ray | 0.59° |
-| envelope | 1.51 × D, every body clear of every beam |
+| envelope | 1.51 × D (the beams; this template sets no clear apertures), every body clear of every beam |
 | angle of incidence M1 / M2 / M3 | 7.2° / 7.1° / 3.7° (spread over the beam 8.8° / 10.1° / 0.0°) |
 | largest departure coefficient M1 / M2 / M3 | 1.74 / 1.07 / 0.68 mm (each mirror's tilt term), on radii of 4.23 / 0.63 / 0.155 m |
 | largest coefficient past tilt M1 / M2 / M3 | 1.37 / 0.17 / 0.008 mm |

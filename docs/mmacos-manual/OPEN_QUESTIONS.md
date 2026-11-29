@@ -80,6 +80,19 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   `add_pupil`; run unchanged 2026-10-23, the finder then the demo), while the template's own field ladder
   ([3]) is diffraction-limited to the 1' ring (0.032 waves, tilt removed).  `freeform_unobscured`'s report,
   same path, gives numbers.  Not diagnosed; the page prints the steps before [6] and says so.
+- **Part II: `e2e6m`'s stage 1 no longer reproduces its page** (found 2026-11-29, branch
+  `mr_merge_freeform_confocal`).  The page's listing is the run of 2026-10-30: 0.0702 waves worst over the
+  0.35' field, f/11.76, detector tilt 0.835 deg.  Since the design layer reads the wavefront on the exit
+  pupil's sphere (32deea49, 7f0884c9, e56faf0e), the stage's staged solve of three mirrors at once from the
+  spheres ends at 5.33 waves, f/169.5 and a detector tilt of 81.7 deg; the same stage on the branch's base
+  (9f77de6f) still prints the page's numbers.  The page is left as committed; a regeneration is refused by
+  the listing gate.  The telescope deck the later stages use is sound: read on the exit pupil it is 0.015
+  waves at the center and 0.059 rms / 0.30 PV at the worst corner.  The cure is the one `freeform_unobscured`
+  and `sz_tma` got (fold found, each mirror alone, one polish): tried in scratch on this layout it gives
+  0.0058 waves worst (PV 0.025) with M2's fold at 4.24 deg in place of 5.90, but one body is then no longer
+  clear and the focal ratio is f/9.65 against the stage's 12 to 20, so the layout search has to be redone
+  with the fold tied, and stages 2 to 5 after it.  The listing also still shows the clearance table that
+  `design_report` no longer prints.  Not done.
 - **Part II: `tma_onaxis`'s README table predates the engine it runs on** (1' bias: 0.0074 waves in the README,
   0.0059 live; the whole sweep lower by about a fifth, same shape).  The page prints the live sweep.
   **RESOLVED 2026-10-26 (Dave: the live numbers are the ones to show):** the README's table carries the live

@@ -34,10 +34,10 @@
          (+2.00, +2.00)    0.031   0.131
          (+2.00, -2.00)    0.031   0.130
 
-    [6] orthographic layout: <work>/templates/10_telescopes/sz_tma/sz_tma_layout.png
-
-    [7] field scan over +-2' -> WFE map + apertures
+    [6] field scan over +-2' -> WFE map + apertures
         clearance: 4/4 optics clear -> UNOBSCURED
+
+    [7] orthographic layout: <work>/templates/10_telescopes/sz_tma/sz_tma_layout.png
 
     [8] saved: <work>/templates/10_telescopes/sz_tma/sz_tma.in
                + <work>/templates/10_telescopes/sz_tma/sz_tma.mat

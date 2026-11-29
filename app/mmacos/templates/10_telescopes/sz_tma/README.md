@@ -50,7 +50,7 @@ PV is read at the points on the field axes and at the corners.
 | focal ratio, focal length | f/21.3, 170.7 m (827.6 µm per arcsecond) |
 | detector tilt to the chief ray | 0.37° |
 | focus sag over the field | −0.32 to +0.32 mm |
-| envelope, train length | 1.55 × D, 31.1 m; every body clear of every beam |
+| envelope, train length | 1.57 × D, 31.1 m; every body clear of every beam |
 | angle of incidence M1 / M2 / M3 | 7.3° / 7.2° / 3.8° (spread over the beam 8.8° / 10.1° / 0.0°) |
 | largest departure coefficient M1 / M2 / M3 | 1.36 / 0.65 / 0.92 mm, on radii of 4.23 / 0.64 / 0.32 m |
 | detector to the intermediate image | about 0.84 m |
@@ -64,9 +64,14 @@ field. Same folds, same solve, 1 µm, ±2′:
 
 | M3 radius | M2 to M3 | Center RMS | 2′ ring RMS | Strehl at 2′ | Focus sag | Envelope | Train |
 |---|---|---|---|---|---|---|---|
-| 3.0 m | 28.0 m | 0.091 | 0.119 | 0.569 | ±1.05 mm | 1.51 × D | 28.1 m |
-| 4.5 m | 29.5 m | 0.047 | 0.062 | 0.858 | ±0.56 mm | 1.52 × D | 29.6 m |
-| **6.0 m (shipped)** | **31.0 m** | **0.026** | **0.035** | **0.953** | **±0.32 mm** | **1.55 × D** | **31.1 m** |
+| 3.0 m | 28.0 m | 0.091 | 0.119 | 0.569 | ±1.05 mm | 1.52 × D | 28.1 m |
+| 4.5 m | 29.5 m | 0.047 | 0.062 | 0.858 | ±0.56 mm | 1.53 × D | 29.6 m |
+| **6.0 m (shipped)** | **31.0 m** | **0.026** | **0.035** | **0.953** | **±0.32 mm** | **1.57 × D** | **31.1 m** |
+
+The envelope is the farthest edge of any mirror's clear aperture, or
+corner of the detector, from the incoming beam's axis, with the
+apertures sized over the ±2′ field plus 5 %. M2's edge sets it at 3 m
+and 4.5 m, the detector's corner at 6 m.
 
 With focus and astigmatism fitted out, every row is under 0.008 waves:
 the residual is field curvature and astigmatism quadratic in field, not
@@ -83,7 +88,7 @@ field, full field).
 | field center | 0.29 waves | 0.026 |
 | worst over ±2′ | 5.84 waves | 0.035 |
 | area-weighted over ±2′ | 3.68 waves | 0.026 |
-| envelope | 1.68 × D (the same layout, measured on freeform_unobscured) | 1.55 × D |
+| envelope | 1.68 × D (the same layout, measured on freeform_unobscured) | 1.57 × D |
 
 The old folds carried astigmatism linear in field (M3's 12° fold), which
 no freeform polish removes; the freeform_unobscured README has the

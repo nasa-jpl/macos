@@ -22,6 +22,16 @@ classdef tApertureFrame < matlab.unittest.TestCase
 %   NON-VACUITY: test_global_frame_numbers_would_break_the_reload emits the
 %   PRE-FIX quantity (the global-XY beam centre) and shows the reload loses
 %   the beam -- if that ever stops failing, this gate has stopped testing.
+%
+%   READERS of the stored centre (2026-11-29).  The frame fix of 2026-10-29
+%   changed what spec.elt.ap MEANS, and two readers went on taking the pair
+%   as global x,y: the layout viewer drew every mirror off the global axis
+%   at the axis, metres from its rays, and packaging_report counted such a
+%   mirror as its radius alone.  Both now go through
+%   Telescope.aperture_center; the two tests at the end hold them.  With
+%   them, one test of the clearance check after add_pupil: a detector is
+%   not charged with its own pupil-retrace legs, and design_report prints
+%   its own verdict only.
 
     properties (Constant)
         ModelSize = 128
@@ -33,6 +43,8 @@ classdef tApertureFrame < matlab.unittest.TestCase
 
     methods (TestClassSetup)
         function build_fixture(tc)
+            here = fileparts(mfilename('fullpath'));
+            addpath(fullfile(fileparts(here), 'design', 'src'));
             macos.init(tc.ModelSize);
             tc.t = macos.design.Telescope('family','TMA', ...
                 'aperture_diameter_m',1.0, 'model_size',tc.ModelSize, ...
@@ -226,6 +238,94 @@ classdef tApertureFrame < matlab.unittest.TestCase
                  'this gate is vacuous on this fixture']);
             tc.t.clear_realized_apertures();
         end
+
+        function test_the_layout_draws_a_realized_aperture_on_its_rays(tc)
+            % The viewer draws each optic about its beam footprint when no
+            % aperture is realized, and about the realized aperture when
+            % one is.  The two are the same place (the aperture was sized
+            % on that beam), so a surface must not move when the apertures
+            % are set.  Reading the stored centre as global x,y moved M2,
+            % M3 and the detector to the global axis: measured 2026-11-29
+            % on this fixture with the centre read the old way, M2 0.662 m,
+            % M3 0.744 m and the detector 0.490 m from where their rays
+            % meet them (allowed here: a fifth of the aperture radius plus
+            % 1 mm; the radii are 0.052, 0.037 and 0.007 m).
+            cl = onCleanup(@() close('all','force'));  %#ok<NASGU>
+            tc.t.clear_realized_apertures();
+            c0 = drawn_centres(tc.t.view_layout('YZ', 'nrays',9, 'visible',false));
+            tc.t.realize_apertures('margin', 0.10, 'quiet', true);
+            c1 = drawn_centres(tc.t.view_layout('YZ', 'nrays',9, 'visible',false));
+            nE = numel(tc.t.spec.elt);
+            hw = zeros(nE,1);
+            for k = 1:nE, [~, hw(k)] = tc.t.aperture_center(k); end
+            tc.t.clear_realized_apertures();
+            tc.assertEqual(size(c0,1), nE, 'one drawn surface per element, footprint view');
+            tc.assertEqual(size(c1,1), nE, 'one drawn surface per element, aperture view');
+            d = vecnorm(c1 - c0, 2, 2);
+            far = vecnorm(c0, 2, 2);        % (z,y) of each surface in the drawing
+            tc.assumeGreaterThan(nnz(abs(c0(:,2)) > 0.25), 1, ...
+                'fixture has no surface far enough off the axis to tell');
+            for k = 1:nE
+                tc.verifyLessThan(d(k), 0.2*hw(k) + 1e-3, sprintf( ...
+                    ['%s is drawn %.4f m from its rays once its aperture ' ...
+                     '(radius %.4f m) is set; it sits %.3f m from the origin'], ...
+                    tc.t.spec.elt(k).name, d(k), hw(k), far(k)));
+            end
+        end
+
+        function test_the_envelope_counts_each_body_where_it_sits(tc)
+            % packaging_report: a body sized on its beam with a margin
+            % reaches at least as far from the axis as that beam does.
+            % With the centre read as global x,y the body sat on the axis
+            % and reached its own radius only: measured 2026-11-29 on this
+            % fixture with the centre read the old way, M2 0.056 m against
+            % a beam at 0.611 m, M3 0.059 against 0.633, the detector 0.015
+            % against 0.523 (so the envelope fell back to the on-axis beam).
+            tc.t.clear_realized_apertures();
+            tc.t.realize_apertures('margin', 0.10, 'quiet', true);
+            pk = packaging_report(tc.t, 'quiet', true);
+            hasap = false(1, numel(pk.elts));
+            for k = 1:numel(pk.elts)
+                hasap(k) = ~isempty(tc.t.aperture_center(k));
+            end
+            tc.t.clear_realized_apertures();
+            tc.assertGreaterThan(nnz(hasap), 2, 'the fixture realized no apertures');
+            for k = find(hasap)
+                tc.verifyGreaterThan(pk.elts(k).r_body, pk.elts(k).r_beam - 1e-3, sprintf( ...
+                    '%s: body reaches %.4f m from the axis, its own beam %.4f m', ...
+                    pk.elts(k).name, pk.elts(k).r_body, pk.elts(k).r_beam));
+            end
+            tc.verifyGreaterThanOrEqual(pk.shroud_radius_m, max([pk.elts(hasap).r_body]));
+        end
+
+        function test_a_detector_is_not_charged_with_its_own_pupil_legs(tc)
+            % add_pupil puts two Return surfaces before the detector; the
+            % legs to and from them start on the detector's own image.
+            % check_clipping counted them as foreign beams cutting the
+            % detector ("CLIP", clearance -6e-7 m) on a design with nothing
+            % in any beam, and design_report printed that table above its
+            % own "every body CLEAR".  The verdict on every body must be
+            % the same before and after the pupil is added.
+            t2 = fixture_layout(tc.ModelSize);
+            tc.addTeardown(@() tc.t.build());      % hand the session back to the class fixture
+            t2.build();
+            r0 = t2.check_clipping('noload', true, 'quiet', true);
+            t2.add_pupil(numel(t2.spec.elt));
+            r1 = t2.check_clipping('noload', true, 'quiet', true);
+            k0 = find(strcmp({r0.kind}, 'FocalPlane'));
+            k1 = find(strcmp({r1.kind}, 'FocalPlane'));
+            tc.assertEqual(numel(r1), numel(r0) + 2, 'add_pupil adds the two return surfaces');
+            tc.verifyEqual(r1(k1).obstructs, r0(k0).obstructs, ...
+                'the detector''s count changed when the pupil pair was added');
+            body = ismember({r1.kind}, {'Reflector','FocalPlane'});
+            tc.verifyEqual([r1(body).obstructs], [r0.obstructs], ...
+                'a body''s count changed when the pupil pair was added');
+            txt = evalc('rep = design_report(t2, ''strehl'', false);');
+            tc.verifyEmpty(strfind(txt, 'check_clipping  ('), ...
+                'design_report prints the clearance check''s table above its own verdict');
+            tc.verifyEmpty(strfind(txt, 'CLIP'), 'design_report prints a CLIP flag');
+            tc.verifyEqual(rep.clear_ok, all([r1.obstructs] == 0));
+        end
     end
 end
 
@@ -255,6 +355,32 @@ function patch_apvec_centres(f, gc)
     out = parts{1};
     for k = 2:numel(parts), out = [out heads{k-1} parts{k}]; end %#ok<AGROW>
     fid = fopen(f, 'w');  fprintf(fid, '%s', out);  fclose(fid);
+end
+
+function c = drawn_centres(fig)
+%DRAWN_CENTRES  [u v] centre of each surface the layout viewer drew, in
+%   element order (the surfaces are the thick lines, drawn in that order).
+    h = flipud(findall(fig, 'Type','line', 'LineWidth',2.4));   % findall: the viewer hides its handles
+    c = zeros(numel(h), 2);
+    for i = 1:numel(h)
+        x = get(h(i),'XData');  y = get(h(i),'YData');
+        c(i,:) = [0.5*(min(x)+max(x)), 0.5*(min(y)+max(y))];
+    end
+    close(fig);
+end
+
+function t = fixture_layout(model)
+%FIXTURE_LAYOUT  The class fixture's tilted fold, as a separate object (for
+%   a test that adds a pupil, which the shared fixture must not carry).
+    t = macos.design.Telescope('family','TMA', ...
+        'aperture_diameter_m',1.0, 'model_size',model, ...
+        'wavelength_m',500e-9, 'grid_npts',21);
+    t.set_base_sphere(true);
+    t.add_mirror('M1','radius_m',6.4,'spacing_after_m',2.9,'tilt_deg',-5.6);
+    t.add_mirror('M2','radius_m',0.633,'spacing_after_m',2.33, ...
+                 'tilt_deg',5.9,'convex',true);
+    t.add_mirror('M3','radius_m',0.583,'spacing_after','derive','tilt_deg',8.0);
+    t.add_focal_plane('FP');
 end
 
 function n = pass_count(nE)

@@ -2358,6 +2358,23 @@ classdef Telescope < handle
             % clearance = clr - foot.
             obstructs = zeros(1,nE);
             clr       = inf(1,nE);
+            % A detector's OWN pupil-retrace legs are not foreign beams.
+            % add_pupil puts two Return surfaces just before the detector
+            % (the image return ON the detector, then the exit-pupil
+            % sphere); the legs to and from them start on the detector's
+            % own image, so the body "cut" every one of them and the table
+            % said CLIP for a design with nothing in any beam (the tell: a
+            % clearance of -6e-7 m, the image's own size).  Those legs are
+            % skipped for that detector only: every OTHER body is still
+            % tested against them, and the detector against every other
+            % beam.  own(k,j) = element j is a retrace surface of body k.
+            own = false(nE, nE);
+            for k = 3:nE
+                if strcmp(e(k).kind,'FocalPlane') && ...
+                        strcmp(e(k-1).kind,'Return') && strcmp(e(k-2).kind,'Return')
+                    own(k, [k-2, k-1]) = true;
+                end
+            end
             for pass = 1:2
                 isy = (pass == 1);
                 if isy, bb = byz; else, bb = bxz; end
@@ -2370,6 +2387,9 @@ classdef Telescope < handle
                         AB = B - A;
                         for k = 1:nE
                             if ~isBody(k) || k == ea || k == eb, continue; end
+                            if (ea >= 1 && own(k,ea)) || (eb >= 1 && own(k,eb))
+                                continue                 % its own retrace leg
+                            end
                             den = psi(:,k).' * AB;
                             if abs(den) < 1e-30, continue; end       % grazes plane
                             t = (psi(:,k).' * (ctr(:,k+1) - A)) / den;
@@ -2418,6 +2438,43 @@ classdef Telescope < handle
                              'foreign beam\n']);
                 end
             end
+        end
+
+        function [c, hw, xo, yo] = aperture_center(obj, k)
+        %APERTURE_CENTER  Where element K's realized clear aperture sits, in
+        %   GLOBAL coordinates.  spec.elt(k).ap = [radius xc yc] and
+        %   ap_rect = [xlo xhi ylo yhi] hold the centre as the engine reads
+        %   ApVec: an offset from the vertex along the element's own
+        %   aperture axes (obs_frame_), NOT global x and y.  Every reader
+        %   that wants a position in space goes through here:
+        %       c = Vpt + xc*xObs + yc*yObs
+        %   C is 3x1, HW the radius (or the square's half-width), XO and YO
+        %   the aperture axes (3x1, global); all [] when the element
+        %   carries no realized aperture.
+        %
+        %   The layout viewer and packaging_report read the pair as global
+        %   x,y until 2026-11-29 -- right before realize_apertures moved to
+        %   the aperture frame (2026-10-29), wrong after for any element
+        %   off the global axis.
+        %
+        %   See also REALIZE_APERTURES, APERTURE_FULL_FIELD.
+            arguments
+                obj
+                k (1,1) double {mustBeInteger, mustBePositive}
+            end
+            e = obj.spec.elt(k);
+            c = [];  hw = [];  xo = [];  yo = [];
+            if isfield(e,'ap') && numel(e.ap) >= 3
+                hw = e.ap(1);  o = [e.ap(2), e.ap(3)];
+            elseif isfield(e,'ap_rect') && numel(e.ap_rect) == 4
+                rr = e.ap_rect;
+                hw = 0.5*max(rr(2)-rr(1), rr(4)-rr(3));
+                o  = [0.5*(rr(1)+rr(2)), 0.5*(rr(3)+rr(4))];
+            else
+                return
+            end
+            [xo, yo] = obj.obs_frame_(e.psi);
+            c = e.Vpt(:) + o(1)*xo + o(2)*yo;
         end
 
         function clear_realized_apertures(obj)
@@ -2981,12 +3038,14 @@ classdef Telescope < handle
                 if ismember(k, hide), continue; end
                 e = obj.spec.elt(k);
                 cen = [];
-                if isfield(e,'ap') && ~isempty(e.ap)             % measured circular
-                    ext = e.ap(1);   G3 = [e.ap(2), e.ap(3), e.Vpt(3)];
-                    cen = [G3(cU), G3(cV)];
-                elseif isfield(e,'ap_rect') && ~isempty(e.ap_rect)   % measured rect (FP)
-                    rr  = e.ap_rect;  ext = 0.5*max(rr(2)-rr(1), rr(4)-rr(3));
-                    G3  = [0.5*(rr(1)+rr(2)), 0.5*(rr(3)+rr(4)), e.Vpt(3)];
+                [G3, hwk] = obj.aperture_center(k);
+                if ~isempty(G3)                % measured aperture (circle or
+                    % the detector's square).  Its centre is an offset in the
+                    % element's OWN aperture frame (aperture_center); read as
+                    % global x,y -- what this did until 2026-11-29 -- every
+                    % mirror off the global axis was drawn at the axis, metres
+                    % from its rays (sz_tma's M2, M3 and detector).
+                    ext = hwk;
                     cen = [G3(cU), G3(cV)];
                 elseif foot(k) > 0             % mirror / FP / EP: real beam footprint
                     ext = foot(k)*1.15;

@@ -556,18 +556,44 @@ smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template
   +-2 arcmin. With the fold found (7.0645 deg) and the polish, M3 at its old 3 m leaves 0.12 waves at 2 arcmin: field
   curvature and quadratic astigmatism, which the LAST MIRROR'S RADIUS sets (it images 1:1, a radius past the
   intermediate image). M3 at 4.5 m: 0.062; at 6 m (shipped, M2 to M3 31 m): 0.026 center, 0.035 rms / 0.16 PV at the
-  edge, envelope 1.55 D, sag +-0.32 mm. With focus and astigmatism fitted out every radius is under 0.008 waves. The
+  edge, envelope 1.57 D (bodies counted, see below; 1.55 D was the on-axis beam), sag +-0.32 mm. With focus and astigmatism fitted out every radius is under 0.008 waves. The
   fold that removes the linear term does not move with the radius (7.0665, 7.0650, 7.0645). Was 0.29 / 5.84 waves.
   `tConfocalStart` holds the start's half of it (0.52 -> 0.31 waves at 2 arcmin, 3 m -> 6 m). `sz_tma.in` regenerated
   (1185 of 1185 rays on reload); `run_pupil_id('sz_tma')` reads that deck.
-- **The layout viewer misplaces a mirror that carries a realized aperture** (found 2026-11-29, NOT fixed): after
-  `realize_apertures` (offsets of millimeters) `view_orthoviews` draws M2, M3 and the detector meters from where the
-  rays meet them; before it the same design draws right. `sz_tma` takes its layout picture before the apertures; any
-  template that draws after `realize_apertures` shows it (the old `sz_tma` picture did).
+- **A realized aperture's centre is an offset in the element's OWN aperture frame; read it through
+  `Telescope.aperture_center(k)`** (2026-11-29, Dave: "Fix the layout viewer and the design report table"). The frame
+  fix of 2026-10-29 changed what `spec.elt.ap` / `ap_rect` mean and two readers went on taking the pair as global x,y:
+  - the layout viewer (`draw_plane_`) drew every mirror off the global axis AT the axis, metres from its rays (sz_tma's
+    M2, M3 and detector; right for an eccentric section of an on-axis parent, whose vertices sit on the axis, which is
+    why it went unseen);
+  - `packaging_report` counted such a body as its radius alone, so the envelope fell back to the on-axis beam. It now
+    takes the farthest rim point (the detector's corners). sz_tma 1.55 D -> 1.57 D (the detector's corner); the
+    M3-radius rows 1.52 / 1.53 / 1.57 D. `freeform_unobscured` sets no apertures: 1.51 D is its beams, unchanged.
+  Pinned-axis sections read the same as before (their offsets were already global y).
+- **`check_clipping` does not charge a detector with its own pupil-retrace legs** (same day): after `add_pupil` the two
+  Return surfaces sit just before the detector and their legs start on its image, so the table said "CLIP" (clearance
+  -6e-7 m, 159 crossings) on a clear design. Skipped for that detector only (kinds Return, Return, FocalPlane in a row).
+  `design_report` now calls the check quiet and no longer drops the detector by name. Its `aoi_report` table still
+  prints above the report.
+- **Found, not fixed: `check_clipping` cannot flag a detector that sits in another beam.** A body is its on-axis beam
+  footprint, and a detector's is its image, microns across: the coaxial three-mirror layout's detector, inside the
+  M2 -> M3 beam, reads 0 crossings. Only its clearance figure shows it. (The realized `ap_rect` is the true size.)
+- Gate: `tests/tApertureFrame.m`, three tests added (9 in all, 12 s): a surface does not move in the drawing when its
+  aperture is set; a body reaches at least as far from the axis as its own beam; the verdict on every body is the same
+  before and after `add_pupil`, and `design_report` prints no table. Three deliberate breaks, each caught.
 - **Still open**: the July verdict "the basis is the wall" was reached on the focal-plane read and the uncorrected
   folds and no longer stands as written; `align_focal_plane` calls a curved field's foci "near-collinear" (its test
-  is planarity, sv2 against sv3; wording only); `design_report` prints `check_clipping`'s table, which flags the
-  detector against its own pupil-retrace legs ("CLIP") two lines before the report says every body is clear.
+  is planarity, sv2 against sv3; wording only).
+- **OPEN, a regression of this branch: `e2e6m/s1_telescope.m` no longer reproduces its design** (found 2026-11-29 by
+  regenerating its manual page). Its staged solve (three mirrors at once from the spheres, folds -5.6 / 5.9 / 8.0)
+  ends at 5.33 waves, f/169.5, detector tilt 81.7 deg on this branch; on the base 9f77de6f it prints the committed
+  0.0702 waves, f/11.76, 0.835 deg. Today's fixes do not move it (same numbers on e1f6d52b). The committed deck
+  `s1_telescope.in` is sound on the pupil read: 0.015 waves center, 0.059 rms / 0.30 PV at the worst corner of
+  +-0.35 arcmin. The new recipe in scratch on that layout: fold as shipped -> 1.24 waves of linear astigmatism and a
+  polish that stalls at 0.49 waves; M2's fold found (4.24 deg) -> 0.0058 waves worst, PV 0.025, detector tilt 0.03 deg,
+  BUT 3 of 4 bodies clear and f/9.65 against the stage's 12 to 20. So the port is a new layout search with the fold
+  tied, then stages 2 to 5. Not started; Dave's call. No test runs this stage: the fast group and the whole suite
+  were green on e56faf0e with it broken. The manual page is left as committed (OPEN_QUESTIONS.md has the entry).
 
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit

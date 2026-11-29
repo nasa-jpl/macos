@@ -159,24 +159,21 @@ for j = 1:size(P,1)
     fprintf('     (%+5.2f, %+5.2f)   %6.3f  %6.3f\n', P(j,1), P(j,2), rj, pj);
 end
 
-%% -- [6] the layout, drawn before any aperture is set -------------------
-% (2026-11-29: the layout viewer misplaces the outline of a mirror that
-% carries a realized aperture, by meters; the rays are right.  Until that
-% is fixed the picture is taken here.)
-try
-    f2 = sz.view_orthoviews({'YZ','XZ'},'nrays',9);
-    p2 = fullfile(exdir,'sz_tma_layout.png');  saveas(f2,p2);
-    fprintf('\n[6] orthographic layout: %s\n', p2);
-catch ME, fprintf('\n[6] layout skipped (%s)\n', ME.message); end
-
-%% -- [7] field scan (WFE map + clear apertures), then clearance --------
-fprintf('\n[7] field scan over +-%g'' -> WFE map + apertures\n', FOV_ARCMIN);
+%% -- [6] field scan (WFE map + clear apertures), then clearance --------
+fprintf('\n[6] field scan over +-%g'' -> WFE map + apertures\n', FOV_ARCMIN);
 scan = sz.realize_apertures('fields', ...
         macos.design.field_grid(FOV_ARCMIN,7,'units','arcmin'), ...
         'margin',0.05,'quiet',true);
 rep = sz.check_clipping('noload',true,'quiet',true);
 fprintf('    clearance: %d/%d optics clear -> %s\n', sum([rep.ok]), numel(rep), ...
         ternary(all([rep.ok]),'UNOBSCURED','** OBSCURED (see check_clipping)'));
+
+%% -- [7] the layout, each mirror drawn to its clear aperture ------------
+try
+    f2 = sz.view_orthoviews({'YZ','XZ'},'nrays',9);
+    p2 = fullfile(exdir,'sz_tma_layout.png');  saveas(f2,p2);
+    fprintf('\n[7] orthographic layout: %s\n', p2);
+catch ME, fprintf('\n[7] layout skipped (%s)\n', ME.message); end
 
 %% -- [8] exit pupil + save deliverable, checked on reload ---------------
 sz.add_pupil(numel(sz.spec.elt));
