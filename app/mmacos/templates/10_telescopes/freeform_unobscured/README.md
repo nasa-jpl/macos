@@ -7,6 +7,15 @@ chosen after the conic eccentric-pupil section
 ([`../tma_unobscured`](../tma_unobscured), kept as the trade study)
 proved shroud-expensive and coupling-bound (Dave, 2026-07-06).
 
+It is solved in three steps, each there for a measured reason. One fold
+is **found**, so that the layout carries no astigmatism linear in field
+(the freeforms cannot remove it without tilting the image). Each mirror
+is then **figured alone** for a sharp image of the axial point. Last,
+**one polish over the field** with the three mirrors together. The
+design is diffraction limited over its ±1′ field; a wider field needs a
+flatter field (a longer-radius M3, or the **+n** mirrors), not more
+freeform terms on these three.
+
 ## Result (run of 2026-11-28)
 
 Diffraction limited over the ±1′ design field. The wavefront is read on

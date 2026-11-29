@@ -27,7 +27,7 @@
 %    [2] THE START IS BUILT MIRROR BY MIRROR.  Each mirror is figured
 %        ALONE for a sharp image of the axial point -- M1 for its focus,
 %        M2 for the intermediate image, M3 for the final image
-%        (confocal_start): seconds each, millimetre coefficients, each on
+%        (confocal_start): seconds each, millimeter coefficients, each on
 %        a normalization radius measured from its own beams.
 %    [3] ONE POLISH OVER THE FIELD, all three mirrors together, with each
 %        field's image held where it is.
@@ -145,17 +145,17 @@ for k = 1:3
             k, 1e3*max(abs(ff.coef)), ff.lmon);
 end
 
-%% -- [3] the TRUE focal plane (grid of field foci) ---------------------
+%% -- [4] the TRUE focal plane (grid of field foci) ---------------------
 % 2x2 for prelim, 5x5 = final design (Dave 2026-07-06); the folded
 % chain's FP is tilted wrt the chief.  Runs BEFORE add_pupil.
 NGRID = 5;  SPAN = FOV_ARCMIN;
 fa = t.align_focal_plane('grid',NGRID, 'span_arcmin',SPAN);
-fprintf(['\n[3] true FP from %dx%d field foci (+center): tilt %.3f deg, ' ...
+fprintf(['\n[4] true FP from %dx%d field foci (+center): tilt %.3f deg, ' ...
          'defocus removed %+.3f mm,\n    field-curvature sag %+.1f to ' ...
          '%+.1f um\n'], NGRID, NGRID, fa.tilt_deg, fa.defocus_m*1e3, ...
         min(fa.sag_m)*1e6, max(fa.sag_m)*1e6);
 
-%% -- [4] field map + clearance ------------------------------------------
+%% -- [5] field map + clearance ------------------------------------------
 % NO apertures at this design stage (Dave 2026-07-06: run without
 % apertures for the first design steps; add them once the design
 % approaches its objectives).  This also sidesteps the
@@ -168,16 +168,16 @@ Fmap = macos.design.field_grid(FOV_ARCMIN, 7, 'units','arcmin');
 dmap = wfe_field_diag(t, Fmap, 'quiet',true);
 scan = struct('fields', Fmap*180*60/pi, 'wfe', dmap.rms_raw(:));
 rep = t.check_clipping('noload',true,'quiet',true);
-fprintf('\n[4] clearance (bodies vs beams): %d/%d optics clear -> %s\n', ...
+fprintf('\n[5] clearance (bodies vs beams): %d/%d optics clear -> %s\n', ...
         sum([rep.ok]), numel(rep), ...
         ternary(all([rep.ok]),'UNOBSCURED','** OBSCURED **'));
 
-%% -- [5] deliverables ---------------------------------------------------
+%% -- [6] deliverables ---------------------------------------------------
 t.add_pupil(numel(t.spec.elt));              % EP emits PropType=FarField
 rxfile  = fullfile(exdir,'freeform_unobscured.in');
 matfile = fullfile(exdir,'freeform_unobscured.mat');
 t.save(rxfile);  t.save_spec(matfile);
-fprintf('\n[5] saved: %s\n           + %s\n', rxfile, matfile);
+fprintf('\n[6] saved: %s\n           + %s\n', rxfile, matfile);
 % Standalone verification of the SAVE (the tma_centered_foldfp lesson:
 % the in-session model can be healthy while the .in is not).
 macos.init(256);
@@ -203,15 +203,15 @@ try
     fprintf('    figures: wfe + layout + fpmap PNGs in the example dir\n');
 catch ME, fprintf('    figures skipped (%s)\n', ME.message); end
 
-%% -- [6] the design report ----------------------------------------------
-fprintf('\n[6] design report:\n');
+%% -- [7] the design report ----------------------------------------------
+fprintf('\n[7] design report:\n');
 rpt = design_report(t, 'rings_arcmin',[0.25 0.5 1.0 1.4]*FOV_ARCMIN, ...
         'align',fa, ...
         'file',fullfile(exdir,'freeform_unobscured_report.txt'));  %#ok<NASGU>
 fprintf('    report: freeform_unobscured_report.txt\n');
 
-%% -- [7] roadmap (the "+n") ---------------------------------------------
-fprintf(['\n[7] +n roadmap: relay mirrors feed each instrument a small ' ...
+%% -- [8] roadmap (the "+n") ---------------------------------------------
+fprintf(['\n[8] +n roadmap: relay mirrors feed each instrument a small ' ...
          'patch of the shared\n    field at the aligned FP -- coronagraph ' ...
          'at the FarField exit pupil, imager\n    and spectrometer ' ...
          'pickoffs; per-mirror AOI spread stays under the 15 deg\n    ' ...

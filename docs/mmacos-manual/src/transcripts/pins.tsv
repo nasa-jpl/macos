@@ -244,9 +244,10 @@ p2_e5_seg_edge	55.322
 p2_e5_seg_met	472.908
 p2_e5_seg_both	4.704
 p2_e5_seg_mc	4.759
-p2_freeform_unobscured_s0	0.0108
-p2_freeform_unobscured_s2worst	0.8525
-p2_freeform_unobscured_s2area	0.5906
+p2_freeform_unobscured_start	0.00008
+p2_freeform_unobscured_worst0	0.5592
+p2_freeform_unobscured_worst	0.0593
+p2_freeform_unobscured_area	0.0437
 p2_offset_imager_s1max	37.8
 p2_offset_imager_s1avg	25.8
 p2_offset_imager_s3max	41849.9
