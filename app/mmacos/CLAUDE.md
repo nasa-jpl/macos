@@ -503,7 +503,14 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   (0.005 / 0.233 as pushed at 1970ff2a).  Field curvature: the focus term at the corners is 2.7 times the baseline's.
   Ruled out: the image hold (same stage-1 conics with it off), a restart of the joint solve (stalls at once).  The
   joint solve's first pass stops after 53 iterations at 0.09 waves and the field center then settles at 2.8' against
-  0.26'.  `e2e2/s2_fold.m` and `e2e2/relay_followon` use the same solver and have NOT been rerun.
+  0.26'.  **`e2e2` on this branch (2026-11-30, in a scratch mirror of the tree):** `s2_fold.m` and `s3_score.m` run
+  from the committed stage-1 products and the design barely moves (conics in the fifth digit; stage-2 score 20.380 ->
+  19.328 nm +LStilt, 30.001 -> 29.740 nm centroid; the same PASS / FAIL lines).  Its design report's field table now
+  agrees with the example's own scorer: 0.042 waves tilt-removed at the center (21 nm) where the committed report,
+  read at the focal plane, says 0.650.  `relay_followon` is a parked study that does not run as shipped (it looks
+  for the stage products in its own folder): not rerun.  **`e2e2/s1_axial.m` does not run on `mr_merge` either**: its
+  first gate holds `seidel_seed` to the fixture's conics (max |dK| 0.30 against 1e-6), which `tE2E2Axial` stopped
+  doing on 2026-10-03 when the seed was rewritten; same numbers on both trees, so not this branch.
   **Stage-2 recipe changed the same day (section [4h] of `s2_instrument.m`), two faults in the script itself:**
   (1) it scored and reported BEFORE its last step refocused the detector on the field center, so the report was not
   the deck (0.049 reported, 0.089 in the deck); (2) `zern_jacobian_solve`'s default damping (`lambda_rel` 3e-3) holds
