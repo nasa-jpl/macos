@@ -1,5 +1,9 @@
 cmake_minimum_required(VERSION 3.21)
 project(cairo C)
+# file(WRITE) only when the content changes (cmake/macos_write_if_changed.cmake)
+if(NOT COMMAND macos_write_if_changed)
+  include("${CMAKE_CURRENT_LIST_DIR}/../../../../../cmake/macos_write_if_changed.cmake")
+endif()
 
 # ==============================================================================
 # Version
@@ -53,7 +57,7 @@ set(CAIRO_CONFIG_H_CONTENT
 #endif /* CAIRO_CONFIG_H */
 "
 )
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h     ${CAIRO_CONFIG_H_CONTENT})
+macos_write_if_changed(${CMAKE_CURRENT_BINARY_DIR}/config.h     "${CAIRO_CONFIG_H_CONTENT}")
 
 # ==============================================================================
 # Generate cairo-features.h
@@ -104,10 +108,10 @@ set(CAIRO_FEATURES_H_CONTENT
 #endif /* CAIRO_FEATURES_H */
 "
 )
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/config.h          ${CAIRO_CONFIG_H_CONTENT})
-file(WRITE ${CMAKE_CURRENT_SOURCE_DIR}/src/config.h      ${CAIRO_CONFIG_H_CONTENT})
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/cairo-features.h  ${CAIRO_FEATURES_H_CONTENT})
-file(WRITE ${CMAKE_CURRENT_SOURCE_DIR}/src/cairo-features.h ${CAIRO_FEATURES_H_CONTENT})
+macos_write_if_changed(${CMAKE_CURRENT_BINARY_DIR}/config.h          "${CAIRO_CONFIG_H_CONTENT}")
+macos_write_if_changed(${CMAKE_CURRENT_SOURCE_DIR}/src/config.h      "${CAIRO_CONFIG_H_CONTENT}")
+macos_write_if_changed(${CMAKE_CURRENT_BINARY_DIR}/cairo-features.h  "${CAIRO_FEATURES_H_CONTENT}")
+macos_write_if_changed(${CMAKE_CURRENT_SOURCE_DIR}/src/cairo-features.h "${CAIRO_FEATURES_H_CONTENT}")
 
 # ==============================================================================
 # Core sources
