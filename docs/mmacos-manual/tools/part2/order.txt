@@ -28,9 +28,8 @@ tg_psi_dm96_oap
 zwfs_dm96
 e2e
 e2e2
-e2e6m
-e2e6m_r2
 e2e6m_r3
+e2e6m_r2
 bench_ifo_pol
 tg_psi_dm
 tg_psi_dm_v2

@@ -1,30 +1,25 @@
-# e2e6m_r3 — the 6 m telescope redone (round 3)
+# e2e6m_r3 — the 6 m unobscured coronagraph example: the telescope, and every later stage on it
 
-Round 1 ([`../e2e6m`](../e2e6m)) designed the 6 m unobscured telescope by
-solving its three mirrors at once from base spheres. That solve spent
-optical power, so the corrected focal ratio could not be steered: the
-design of record came out at f/25.4 against the f/12–20 band. On the
-current library it no longer converges at all.
+The 6 m end-to-end example designs an unobscured 6 m visible telescope,
+segments its primary, hangs an imager and an APLC coronagraph off it,
+harvests the linear-model sensitivities, and plays a random time series
+through the engine. Its three hard numbers are 500 nm, a telescope focal
+ratio of f/12 to 20, and an 8 m launch shroud.
 
-Round 3 redoes the telescope and nothing else. It wraps round 1's
-parameters, the way round 2 does, and leaves rounds 1 and 2 as they are.
+This folder is where the example runs. `s1r_telescope` designs the
+telescope. `s1r_later_stages` runs every later stage on it with the
+stage runners in [`../e2e6m`](../e2e6m) (round 1) and prints each number
+beside round 1's. The knobs are in `e2e6m_r3_params.m`, which wraps
+round 1's parameters, so one file reaches every stage.
 
-## What changed
-
-| | Round 1 | Round 3 |
-|---|---|---|
-| Solve | three mirrors at once, from spheres, in three field stages | fold tied, each mirror figured alone, one polish over the field |
-| Folds M1 / M2 / M3 | −5.6° / 5.9° / 8.0°, all three swept | −5.6° / 5.7° swept, M3 tied at 5.75° |
-| M3 radius, M2→M3 | 2.0 m, 14.0 m | 4.0 m, 14.5 m |
-| Focal ratio | an outcome of the solve | the base spheres' first order |
-| Collimator after the telescope | 1.200 m | 0.788 m, so the collimated pupil stays 47.3 mm |
-
-The tied fold is the one that leaves no astigmatism linear in field. It
-follows from the radii, the spacings and the other two folds alone
-(`design/src/linear_astig_fold.m`), so the layout search ties it for
-every candidate at no cost, and the engine confirms it
-(`confocal_fold`). Round 1's layout carried 1.24 waves of that
-astigmatism over its field.
+The telescope is three tilted spheres that carry freeform departures,
+and it is solved in three steps. M3's fold is tied to the value that
+leaves no astigmatism linear in field; that value follows from the
+radii, the spacings and the other two folds alone. Each mirror is then
+figured alone for a sharp image on axis. One polish over the field
+finishes it. The departures add no optical power, so the focal ratio is
+the first order of the base spheres, and the layout search can steer it
+into the band.
 
 ## Result (run of 2026-11-29)
 
@@ -87,6 +82,29 @@ wavefront map, which drops a valid pixel that reads exactly zero; this
 telescope is good enough to have six. It now reads the sensitivity
 harvest's own valid-ray mask, which is the same set of pixels wherever
 the old test passed, so no round-1 number moves.
+
+## Why a round 3
+
+Round 1 solved the three mirrors at once from base spheres. That solve
+spent optical power, so the focal ratio was an outcome, and the design
+of record came out at f/25.4 against the band. On the current library
+round 1's telescope stage no longer converges; its later-stage runners
+are sound and are the ones used here.
+
+| | Round 1 | Round 3 |
+|---|---|---|
+| Solve | three mirrors at once, from spheres, in three field stages | fold tied, each mirror figured alone, one polish over the field |
+| Folds M1 / M2 / M3 | −5.6° / 5.9° / 8.0°, all three swept | −5.6° / 5.7° swept, M3 tied at 5.75° |
+| M3 radius, M2→M3 | 2.0 m, 14.0 m | 4.0 m, 14.5 m |
+| Focal ratio | an outcome of the solve | the base spheres' first order |
+| Collimator after the telescope | 1.200 m | 0.788 m, so the collimated pupil stays 47.3 mm |
+
+The tied fold is the one that leaves no astigmatism linear in field. It
+follows from the radii, the spacings and the other two folds alone
+(`design/src/linear_astig_fold.m`), so the layout search ties it for
+every candidate at no cost, and the engine confirms it
+(`confocal_fold`). Round 1's layout carried 1.24 waves of that
+astigmatism over its field.
 
 ## Running it
 

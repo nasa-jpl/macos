@@ -614,6 +614,10 @@ smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template
   - **Memory:** model-1024 stages take about 12 GB in one MATLAB; the apodizer ladder on top of a loaded engine was
     OOM-killed at 14 GB and ran in a session of its own. The whole suite at `-j 2` under a 12 GB cap is killed at the
     PROPER coronagraph group (two 1024 shards): run that group and `tEn*` serially.
+  - Manual (Dave 2026-11-30, shape left to CCL): `e2e6m_r3` is the 6 m example's ONE page (telescope run live +
+    the later-stage table via `s1r_later_stages('compare_only',true)`, read from the committed reports), ahead of
+    round 2's; round 1's page is removed, its folder keeps the runners. The README's text before its first
+    heading IS the page's introduction: keep it an exposition of the example, history below.
   - Standing check: `tE2e6mR3` (fast group) reads the COMMITTED round-3 deck. No test ran round 1's stage, which is
     how it broke unseen.
   - NOT done: round 2 (`e2e6m_r2`, 240 files) and the fixtures of `tEpDomeGate` / `tDwDx` still stand on round 1's

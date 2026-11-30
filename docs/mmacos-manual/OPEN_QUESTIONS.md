@@ -91,9 +91,12 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   version of this entry gave 0.015 and 0.059 / 0.30: those were a rebuilt copy, not the committed deck.)
   **DONE 2026-11-29: the telescope is redone as round 3, `e2e6m_r3`, with a page of its own after
   `e2e6m_r2`** (fold tied, each mirror alone, one polish; a new layout; f/16.66, 0.0003 waves, round 1's
-  later stages rerun on it).  The round-1 page keeps its 2026-10-30 listing as a record and its text says
-  so; that listing still shows the clearance table `design_report` no longer prints.  Open: whether the
-  round-1 page should stay at all, and round 2's page, which still stands on round 1's telescope.
+  later stages rerun on it).  **Ruled 2026-11-30 (Dave: the manual is an efficient, easy-to-understand
+  exposition of the example, the shape left to CCL):** the round-1 page is removed, since its stage no
+  longer runs; the `e2e6m_r3` page is the example's one page (the flow, the telescope stage run live, and
+  the table of every later stage, read from the template's reports) and comes before round 2's.  Round 1's
+  folder keeps the stage runners and has no page.  Open: round 2's page still stands on round 1's
+  telescope (moving it is a rerun of that round).
 - **Part I: the thread's telescope (`e2e` stage 1) has moved a little on the same branch; chapters 1 to 8
   need a re-pin when it merges** (found 2026-11-29: `regen ch01_telescope` refused, nothing written).  The
   design is sound and slightly different: focal length 71.98 m against the pinned 72.14 (f/17.995 against
@@ -114,7 +117,8 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
 - **Part II: `tg_psi_dm96_oap`'s layout figure (`<tag>_vlayout.png`) mislabels its colors.**  Its title reads
   "reference arm red, test arm (DM) blue, camera leg green"; the lens rig's figure (run 2026-10-23, bench stages)
   draws both arms red.  The figure-producers-rot class; the page's caption says so.
-- **Part II: `e2e6m`'s telescope stage no longer reproduces its committed report.**  Run unchanged on a copy
+- **Part II: `e2e6m`'s telescope stage no longer reproduces its committed report.**  (Closed 2026-11-30 by
+  the entry above: the page is removed and the telescope redone in `e2e6m_r3`.)  Run unchanged on a copy
   2026-10-23 (layout search, s1_telescope, s2_segmentation; 1095 s): the same all-sphere layout and S0 (0.8594
   waves), then S1 inner 0.3512 (committed 0.0200), S2 worst 0.0702 (0.0355), dense 7x7 raw max 0.1059 [FAIL]
   (0.0502 [PASS]), EFL 70.579 m f/11.76 (152.327 m f/25.39).  The template's files are unchanged since

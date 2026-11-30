@@ -227,12 +227,6 @@ p2_doublet_worstcal	0.076
 p2_doublet_worstpar	0.267
 p2_doublet_vefl	250.32
 p2_e2e2_dk	3.03e-01
-p2_e2e6m_s0	0.8594
-p2_e2e6m_s1	0.3512
-p2_e2e6m_s2	0.0702
-p2_e2e6m_dense	0.1059
-p2_e2e6m_fno	11.76
-p2_e2e6m_segs	19
 p2_e2e6m_r2_shroud	7.451
 p2_e2e6m_r2_nelt	37
 p2_e2e6m_r2_pass	983
@@ -244,6 +238,12 @@ p2_e2e6m_r3_fno	16.66
 p2_e2e6m_r3_dense	0.0003
 p2_e2e6m_r3_shroud	7.324
 p2_e2e6m_r3_det	0.127
+p2_e2e6m_r3_mono	9.48e-12
+p2_e2e6m_r3_mono1	3.64e-10
+p2_e2e6m_r3_seg	8.33e-07
+p2_e2e6m_r3_imager	0.0006
+p2_e2e6m_r3_model	0.0061
+p2_e2e6m_r3_corr	1.92e-06
 p2_e5_pie_clipped	120
 p2_e5_pie_kept	86
 p2_e5_pie_src	12128

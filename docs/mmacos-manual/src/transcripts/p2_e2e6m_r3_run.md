@@ -49,3 +49,41 @@
     [7] design report -> s1_design_report.txt
 
     S1 DONE in <t> min
+    mmacos: path set from <work>
+
+    ==== e2e6m round 3: round 1's later stages on the round-3 telescope ====
+    quantity                                        round 1        round 3
+    S1  focal ratio                                   25.39          16.66
+    S1  f/# gate                                       FAIL           PASS
+    S1  dense map, -tilt max (waves)                 0.0473         0.0003
+    S1  shroud (m)                                    7.450          7.324
+    S1  bodies clear                                    4/4            4/4
+    S2  rays through the bare segments                  985            985
+    S2  rays through the apertures                      983            983
+    S2  one-segment poke gate                          PASS           PASS
+    S3  f/# fed to the back end                       25.39          16.66
+    S3  collimated pupil (m)                         0.0473         0.0473
+    S3  rays through the full train                 983/985        983/985
+    S3  shroud, full train (m)                        7.451          7.332
+    S3b dark zone mean, segmented                 8.700e-07      8.331e-07
+    S3b dark zone mean, monolithic                3.640e-10      9.480e-12
+    S3b gap cost (ratio of the means)               2389.80       87880.13
+    S3c imager rms WFE (waves)                       0.0042         0.0006
+    S3c imager Strehl                                0.9993         1.0000
+    S3c shroud, both legs (m)                         7.451          7.332
+    S4  segment Jacobian condition                2.162e+06      2.114e+06
+    S5  engine vs model, controlled DOFs            0.00614        0.00609
+    S5  uncorrected contrast, start               8.601e-07      8.236e-07
+    S5  uncorrected contrast, end                 2.078e-06      2.036e-06
+    S5  corrected contrast, end                   1.990e-06      1.918e-06
+    S3b apodizer ladder, worst vs 3x bar              39.96          37.79
+
+    gates printed [PASS] / [FAIL]                   round 1        round 3
+    s1_report.txt                                     5 / 1          7 / 0
+    s2_report.txt                                     1 / 0          1 / 0
+    s3_seg_report.txt                                 3 / 0          3 / 0
+    s3_coro_report.txt                                0 / 0          0 / 0
+    s3_imager_report.txt                              6 / 0          6 / 0
+    s4_report.txt                                     0 / 0          0 / 0
+    s5_report.txt                                     1 / 1          1 / 1
+    s3b_report.txt                                    0 / 1          0 / 1

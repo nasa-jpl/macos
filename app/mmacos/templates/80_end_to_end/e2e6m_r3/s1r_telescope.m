@@ -277,7 +277,6 @@ function OUT = s1r_telescope(over)
     L = say_(L, '\nS1 DONE in %.1f min', toc(t0)/60);
     txt = strjoin(L, newline);
     fid = fopen([tag '_report.txt'],'w');  fprintf(fid,'%s\n',txt);  fclose(fid);
-    fprintf('%s\n', txt);
 
     OUT = struct('P',P, 'wfe0_waves',wfe0, 'layout',lay, 'confocal',ci, ...
                  'polish',r2, 'wfe_start_waves',wfe_c, ...
