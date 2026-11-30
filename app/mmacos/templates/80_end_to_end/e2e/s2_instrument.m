@@ -29,7 +29,10 @@
 %        ([4g], Dave 2026-07-18): pass 1 solves at the starting shift,
 %        maps +-3' and finds the centroid of the <0.02-waves region;
 %        if the chief is off it by >0.15', pass 2 re-solves there.
-%    [5] clearance + M1 hole re-check;
+%        [4h] then places the detector (M1 hole re-check, focal-plane
+%        alignment) and closes with a light-damped polish on it, so the
+%        reported figures are those of the deck;
+%    [5] clearance;
 %    [6] standard views + WFE field map at +-3' (0.02 contour, science
 %        patch, chief + centroid markers) + FP curvature map;
 %    [7] deliverables (s2_instrument.in/.mat) + standalone reload;
@@ -333,6 +336,39 @@ else
 end
 end   % fc_pass
 
+%% -- [4h] the detector placed, then a closing polish on it ------------
+% (2026-11-30)  Every solve above scored the wavefront on the detector
+% as it stood, and balanced focus over the field.  The alignment here
+% refocuses on the field center.  Until this date it was the LAST step
+% ([5]): the report's figures were those of the state before it, and the
+% deck's corners paid for the refocus (0.049 waves reported, 0.089 in
+% the deck, on the exit pupil).  So the detector is placed here and the
+% figures re-balance ON it: the field corrector M4 alone, then every
+% figured mirror, at LIGHT damping.  At the solver's default damping M4
+% -- the one mirror that can flatten the field -- hardly moves; allowed
+% to, it took the worst corner from 0.077 to 0.048 waves with a figure
+% change under a micron.  The detector is NOT aligned again afterwards.
+% (M1 hole: same SM-shadow floor as s1 [5], Dave 2026-07-19.)
+r_hole = max([m1_hole_radius_(t, P.hole_margin), P.hole_min_r_m], ...
+             [], 'omitnan');
+if isfinite(r_hole), t.set_hole('M1', r_hole); end
+fa  = t.align_focal_plane('grid', 5, 'span_arcmin', min(0.5, h2/2));
+d5a = wfe_field_diag(t, F2s, 'quiet', true);
+r5w = zern_jacobian_solve(t, weak, 'modes', imodes, 'type', P.ztype, ...
+        'fields', F2s, 'iters', 2, 'lambda_rel', 1e-4);
+cset = polishset;                 % M1 joins when it carries the same modes
+if isequal(sort(imodes), sort(P.modes)), cset = [pm(1) polishset]; end
+r5c = zern_jacobian_solve(t, cset, 'modes', imodes, 'type', P.ztype, ...
+        'fields', F2s, 'iters', 4, 'lambda_rel', 3e-4);
+d4e = wfe_field_diag(t, F2s, 'quiet', true);  % the state the deck carries
+wfe_ff = max(d4e.rms_raw);  wfe_ft = max(d4e.rms_tilt);
+cmax = arrayfun(@(k) coef_max_(t, k), pm);     % ... and its coefficients
+[dx1, ~] = distortion_(t, F2s);                % ... and its distortion
+fprintf(['\n[4h] detector placed, closing polish on it (M4, then elts %s): ', ...
+         'worst %.4f -> %.4f -tilt waves (%.4f raw) -> %s\n'], ...
+        mat2str(cset), max(d5a.rms_tilt), wfe_ft, wfe_ff, ...
+        ternary(wfe_ft < P.dl_waves, 'DIFFRACTION-LIMITED', 'residual'));
+
 %% -- [4f] field-center scan (is the patch centered on the sweet spot?) -
 % Score the SOLVED system on the same +-2' patch recentered at a ladder
 % of +y shifts -- the independent check that the [4g] centroid pointing
@@ -351,12 +387,8 @@ for q = 1:numel(scan_dy)
             ternary(all(scan_w(q,2) <= scan_w(:,2)), '   <-- best', ''));
 end
 
-%% -- [5] clearance + M1 hole re-check ---------------------------------
-% same SM-shadow floor as s1 [5] (Dave 2026-07-19)
-r_hole = max([m1_hole_radius_(t, P.hole_margin), P.hole_min_r_m], ...
-             [], 'omitnan');
-if isfinite(r_hole), t.set_hole('M1', r_hole); end
-fa = t.align_focal_plane('grid', 5, 'span_arcmin', min(0.5, h2/2));
+%% -- [5] clearance (the M1 hole and the detector were set in [4h]) ------
+t.build('', 'init', false);       % the design at its own field, as loaded
 rep = t.check_clipping('noload', true, 'quiet', true);
 bad = {rep(~[rep.ok]).name};
 fprintf('\n[5] M1 hole r = %.3f m; true FP: tilt %.3f deg, sag %+.1f..%+.1f um\n', ...
@@ -426,6 +458,8 @@ add = { ...
          mat2str(arrayfun(@(k) e_now(t,k).Kc, relay), 4))
  sprintf('   joint solve: CALIB M2/M3/M5/M6 (11 pts) + SVD M4 + polish M2..M6 + M1 common mode (%dx%d grid)', ...
          P.inst.nfield_svd, P.inst.nfield_svd)
+ sprintf('   then the detector placed and a closing polish on it: %.4f -> %.4f -tilt waves', ...
+         max(d5a.rms_tilt), wfe_ft)
  sprintf('   field-zone lMon (m): %s  (s1: %s)', mat2str(lz,3), mat2str(s1.lz,3))
  sprintf('   baseline +-%g'': %.3f -tilt -> after joint solve %.4f raw / %.4f -tilt waves (%s)', ...
          h2, max(d0.rms_tilt), wfe_ff, wfe_ft, ...
@@ -447,7 +481,8 @@ fprintf(fid, '%s%s', rpt.text, addtxt);  fclose(fid);
 fprintf('    report: s2_report.txt\n');
 
 save(matfile, 'P', 'r3', 'r4', 'r4b', 'lz', 'fa', 'rpt', 'pm', 'relay', ...
-     'r4w', 'r4c', 'r_hole', 'd0', 'd4', 'd4e', 'dx0', 'dx1', '-append');
+     'r4w', 'r4c', 'r_hole', 'd0', 'd4', 'd4e', 'dx0', 'dx1', ...
+     'r5w', 'r5c', 'd5a', '-append');
 fprintf('\nStage 2 complete.  Next: s3_segmentation.m.\n');
 
 % ---- helpers --------------------------------------------------------

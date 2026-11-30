@@ -49,6 +49,12 @@ function out = zern_jacobian_solve(t, elts, opts)
 %     'weights'  1xK per-field weights (default ones)
 %     'iters'    outer linearize-solve-apply passes (default 2)
 %     'svd_rel'  relative singular-value cutoff (default 1e-4)
+%     'lambda_rel'  Tikhonov damping, relative to the largest singular
+%                value (default 3e-3).  The default holds back a weak
+%                but useful direction: a field corrector near an image
+%                flattens the field only at about 1e-4 (the end-to-end
+%                example's relay stage, 2026-11-30).
+%     'alphas'   line-search step fractions (default [1 0.5 0.25 0.1])
 %     'dstep'    poke size in metres of surface coefficient (default
 %                LAM/4 equivalent: 1.25e-7)
 %     'quiet'    suppress prints (default false)

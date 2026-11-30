@@ -504,6 +504,18 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   Ruled out: the image hold (same stage-1 conics with it off), a restart of the joint solve (stalls at once).  The
   joint solve's first pass stops after 53 iterations at 0.09 waves and the field center then settles at 2.8' against
   0.26'.  `e2e2/s2_fold.m` and `e2e2/relay_followon` use the same solver and have NOT been rerun.
+  **Stage-2 recipe changed the same day (section [4h] of `s2_instrument.m`), two faults in the script itself:**
+  (1) it scored and reported BEFORE its last step refocused the detector on the field center, so the report was not
+  the deck (0.049 reported, 0.089 in the deck); (2) `zern_jacobian_solve`'s default damping (`lambda_rel` 3e-3) holds
+  back M4, the field corrector, the one mirror that flattens the field.  Now: place the detector, then a closing polish
+  on it (M4 alone at 1e-4, then every figured mirror at 3e-4, four passes), then score.  Deck: 0.034 center / 0.037
+  worst corner, the script's own figure 0.0370 (they agree); every field point Strehl 0.95 or better.  **Still weaker
+  than the main tree's deck at the center (0.003), and about 1.5x on the field average.**  Eight more passes reach
+  0.023 / 0.031 and then stop; lighter damping takes no step.  Also ruled out, each by a full stage run: the field-center
+  rule (center fixed at 0.26': 0.046 / 0.077) and the stage-1 conics (this stage 2 on the main tree's stage-1
+  telescope: 0.054 / 0.076).  What is left is the joint CALIB solve on the pupil merit, which stops near 0.09 waves
+  where the old flow reached 0.026 on its own merit; in stage 2 it runs UNHELD (the chief ray is lost in M1's hole, so
+  `hold_image` stands down with a warning).  One scorer for every such comparison: exit pupil, tilt out, 5x5 grid.
 - **Templates**: every field balance that frees radii or rigid-body moves passes `'hold_image',true`
   (`tma_conic_recipe`, `tma_offaxis`, `tma_3plus1`, `tma_freeform`, `rc_unobscured`, `wf2_freeform`); the READMEs carry
   the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**

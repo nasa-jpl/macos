@@ -112,6 +112,10 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   for the deck the main tree makes, which reproduces these chapters' pins exactly.  The loss is field
   curvature.  Part I stays as pinned until the stage-2 recipe is settled on the pupil merit; the pins
   describe what the main tree produces, not what this branch produces.
+  Same day, the stage-2 script was changed (it scored before its last step moved the detector, and the
+  solver's damping held back the field corrector): the deck is now 0.034 at the center and 0.037 at the
+  worst corner, and the script's reported figure is the deck's.  Better at the corner than the pinned
+  design, weaker at the center.  Still not pinned.
 - **Part II: `tma_onaxis`'s README table predates the engine it runs on** (1' bias: 0.0074 waves in the README,
   0.0059 live; the whole sweep lower by about a fifth, same shape).  The page prints the live sweep.
   **RESOLVED 2026-10-26 (Dave: the live numbers are the ones to show):** the README's table carries the live
