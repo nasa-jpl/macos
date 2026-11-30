@@ -86,13 +86,14 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   pupil's sphere (32deea49, 7f0884c9, e56faf0e), the stage's staged solve of three mirrors at once from the
   spheres ends at 5.33 waves, f/169.5 and a detector tilt of 81.7 deg; the same stage on the branch's base
   (9f77de6f) still prints the page's numbers.  The page is left as committed; a regeneration is refused by
-  the listing gate.  The telescope deck the later stages use is sound: read on the exit pupil it is 0.015
-  waves at the center and 0.059 rms / 0.30 PV at the worst corner.  The cure is the one `freeform_unobscured`
-  and `sz_tma` got (fold found, each mirror alone, one polish): tried in scratch on this layout it gives
-  0.0058 waves worst (PV 0.025) with M2's fold at 4.24 deg in place of 5.90, but one body is then no longer
-  clear and the focal ratio is f/9.65 against the stage's 12 to 20, so the layout search has to be redone
-  with the fold tied, and stages 2 to 5 after it.  The listing also still shows the clearance table that
-  `design_report` no longer prints.  Not done.
+  the listing gate.  Round 1's committed deck is sound but out of band: read on the exit pupil it is 0.007
+  waves at the center and 0.044 rms / 0.18 PV at the worst point of the field, at f/25.6.  (An earlier
+  version of this entry gave 0.015 and 0.059 / 0.30: those were a rebuilt copy, not the committed deck.)
+  **DONE 2026-11-29: the telescope is redone as round 3, `e2e6m_r3`, with a page of its own after
+  `e2e6m_r2`** (fold tied, each mirror alone, one polish; a new layout; f/16.66, 0.0003 waves, round 1's
+  later stages rerun on it).  The round-1 page keeps its 2026-10-30 listing as a record and its text says
+  so; that listing still shows the clearance table `design_report` no longer prints.  Open: whether the
+  round-1 page should stay at all, and round 2's page, which still stands on round 1's telescope.
 - **Part I: the thread's telescope (`e2e` stage 1) has moved a little on the same branch; chapters 1 to 8
   need a re-pin when it merges** (found 2026-11-29: `regen ch01_telescope` refused, nothing written).  The
   design is sound and slightly different: focal length 71.98 m against the pinned 72.14 (f/17.995 against

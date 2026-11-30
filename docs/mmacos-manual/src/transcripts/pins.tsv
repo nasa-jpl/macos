@@ -236,6 +236,14 @@ p2_e2e6m_segs	19
 p2_e2e6m_r2_shroud	7.451
 p2_e2e6m_r2_nelt	37
 p2_e2e6m_r2_pass	983
+p2_e2e6m_r3_fold	5.7498
+p2_e2e6m_r3_start	0.00004
+p2_e2e6m_r3_worst0	0.0841
+p2_e2e6m_r3_worst	0.0002
+p2_e2e6m_r3_fno	16.66
+p2_e2e6m_r3_dense	0.0003
+p2_e2e6m_r3_shroud	7.324
+p2_e2e6m_r3_det	0.127
 p2_e5_pie_clipped	120
 p2_e5_pie_kept	86
 p2_e5_pie_src	12128

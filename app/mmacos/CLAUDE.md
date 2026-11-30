@@ -584,16 +584,41 @@ smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template
 - **Still open**: the July verdict "the basis is the wall" was reached on the focal-plane read and the uncorrected
   folds and no longer stands as written; `align_focal_plane` calls a curved field's foci "near-collinear" (its test
   is planarity, sv2 against sv3; wording only).
-- **OPEN, a regression of this branch: `e2e6m/s1_telescope.m` no longer reproduces its design** (found 2026-11-29 by
-  regenerating its manual page). Its staged solve (three mirrors at once from the spheres, folds -5.6 / 5.9 / 8.0)
-  ends at 5.33 waves, f/169.5, detector tilt 81.7 deg on this branch; on the base 9f77de6f it prints the committed
-  0.0702 waves, f/11.76, 0.835 deg. Today's fixes do not move it (same numbers on e1f6d52b). The committed deck
-  `s1_telescope.in` is sound on the pupil read: 0.015 waves center, 0.059 rms / 0.30 PV at the worst corner of
-  +-0.35 arcmin. The new recipe in scratch on that layout: fold as shipped -> 1.24 waves of linear astigmatism and a
-  polish that stalls at 0.49 waves; M2's fold found (4.24 deg) -> 0.0058 waves worst, PV 0.025, detector tilt 0.03 deg,
-  BUT 3 of 4 bodies clear and f/9.65 against the stage's 12 to 20. So the port is a new layout search with the fold
-  tied, then stages 2 to 5. Not started; Dave's call. No test runs this stage: the fast group and the whole suite
-  were green on e56faf0e with it broken. The manual page is left as committed (OPEN_QUESTIONS.md has the entry).
+- **`e2e6m/s1_telescope.m` no longer reproduces its design on this branch; the telescope is redone as round 3,
+  `templates/80_end_to_end/e2e6m_r3`** (found and redone 2026-11-29). Round 1's staged solve (three mirrors at once
+  from the spheres, folds -5.6 / 5.9 / 8.0) ends at 5.33 waves, f/169.5, detector tilt 81.7 deg here; on the base
+  9f77de6f it prints 0.0702 waves, f/11.76. Round 1's COMMITTED deck `e2e6m/s1_telescope.in` is sound but out of band:
+  on the pupil read 0.007 waves at the center, 0.044 rms / 0.18 PV worst over +-0.35 arcmin, EFL 153.6 m, f/25.6
+  (its report says f/25.39 against the gate of 12 to 20). **Correction:** commit c05983bc's message and the first
+  version of this entry gave that deck as "0.015 center, 0.059 rms / 0.30 PV"; those were a REBUILT copy at f/11.76,
+  not the committed deck.
+  - Round 3: layout R 38.4 / 3.8 / 4.0 m, T 17.5 / 14.5 m, folds -5.6 / 5.7 / 5.7498 (M3's tied), then the
+    three-step recipe. f/16.66, 0.0003 waves dense max over +-0.35 arcmin (0.001 on the 0.50 arcmin ring), shroud
+    7.324 m, 4 of 4 bodies clear, detector 0.127 m clear at its real size, reload 1185/1185. `s1r_layout_search` is
+    two-stage on purpose: on base spheres the beam at M3 and the image is a blur tens of cm wide, so only the f/#,
+    the M1+M2 envelope and M2's clearance are judged there; survivors are figured (`confocal_start`) and every body
+    judged on the figured design.
+  - **`design/src/linear_astig_fold.m`**: the tied fold from first order alone (radii, spacings, the other folds;
+    sum_k (1+m_k) tan t_k prod_{j>k} m_j = 0, virtual object negative). Matches `confocal_fold` to about 0.01 deg on
+    8 cases (list in its header), so a search ties the fold for every candidate at no cost and the engine confirms
+    it in one reading. Gate: `tConfocalStart/test_the_first_order_fold_is_the_fold_the_engine_finds`.
+  - **`check_clipping` skips every leg that LEAVES a `Return` surface**, for every body: construction for the
+    wavefront read, not light. With the exit pupil farther from the image than the last mirror, that leg runs back
+    through the mirror and it read "body-in-beam at M3". Gate: the 6 m case in `tApertureFrame`.
+  - Round 1's later stages run on it through `s1r_later_stages` (S2 to S5, S3b, S3c): every gate that passed in
+    round 1 passes; the two that failed there fail the same way. Monolithic dark zone 3.64e-10 -> 9.48e-12,
+    segmented 8.70e-07 -> 8.33e-07, imager 0.0042 -> 0.0006 waves. Two round-1 runner defects mended on the way:
+    `s3_backend.m` declared `fold_` twice (a parse error on R2026a), and `s5_timeseries.m` masked the nominal map by
+    `W ~= 0` (zero is not no ray: 6 valid pixels of 40306 read exactly 0 on this telescope); it reads the harvest's
+    `per_field_mask_2d` now.
+  - **Memory:** model-1024 stages take about 12 GB in one MATLAB; the apodizer ladder on top of a loaded engine was
+    OOM-killed at 14 GB and ran in a session of its own. The whole suite at `-j 2` under a 12 GB cap is killed at the
+    PROPER coronagraph group (two 1024 shards): run that group and `tEn*` serially.
+  - Standing check: `tE2e6mR3` (fast group) reads the COMMITTED round-3 deck. No test ran round 1's stage, which is
+    how it broke unseen.
+  - NOT done: round 2 (`e2e6m_r2`, 240 files) and the fixtures of `tEpDomeGate` / `tDwDx` still stand on round 1's
+    telescope, so round 1's files stay as they are. `check_clipping` still cannot flag a detector in a foreign beam
+    (its body is its image footprint); the round-3 stage and search charge the detector its real half-diagonal.
 - **The manual's Part I thread needs a re-pin when this branch merges** (found 2026-11-29: the listing gate refused
   `ch01_telescope`). `e2e/s1_telescope.m` on this branch gives a sound, slightly different telescope: 71.98 m against
   the pinned 72.14 m, M3's conic -0.821 against -0.972, 2 arcmin ring 0.067 against 0.069 waves, detector tilt 1.10
