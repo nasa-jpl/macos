@@ -9,8 +9,10 @@ from pathlib import Path
 # sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 # PYMACOS_SRC points the suite at another build's src/ (a side-tree .so for a
 # red leg -- pymacos/CLAUDE.md, "Side-tree build"); default: this tree's src/.
-sys.path.insert(0, os.environ.get('PYMACOS_SRC',
-                                  str(Path(".").absolute().parent / 'src')))
+# SRC is that folder: a test that starts a child Python gives the child SRC, never
+# its own guess, or a side-tree run would test this tree's library in the child.
+SRC = os.environ.get('PYMACOS_SRC', str(Path(".").absolute().parent / 'src'))
+sys.path.insert(0, SRC)
 
 import pymacos.macos as pymacos
 import pymacos.pymacosf90 as pymacosf90

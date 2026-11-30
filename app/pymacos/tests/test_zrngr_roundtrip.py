@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from context import pymacos as m
-from context import rx_path
+from context import SRC, rx_path
 
 HERE = Path(__file__).resolve().parent
 MODEL, NPASS = 256, 32168
@@ -85,7 +85,7 @@ def test_overflow_deck_completes_and_counts_in_a_subprocess(staged):
         "_, _, _, ok, p = m.getRayInfo(int(nr))\n"
         "print('NPASS', int(np.count_nonzero(np.asarray(ok)[1:] & np.asarray(p)[1:])), flush=True)\n"
         "print('NOVF', m.grid_idx_ovf(), flush=True)\n"
-    ) % (str(HERE.parent / 'src'), MODEL, FILES[1])
+    ) % (SRC, MODEL, FILES[1])
     r = subprocess.run([sys.executable, '-c', code], cwd=staged, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, 'the overflow deck must not kill the host:\n' + r.stdout[-2000:] + r.stderr[-2000:]
     assert int(re.search(r'NPASS (\d+)', r.stdout).group(1)) == NPASS
