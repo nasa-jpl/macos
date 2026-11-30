@@ -10,13 +10,17 @@
 # or invoked standalone (pointing at a pre-built macos tree via MACOS_BUILD_DIR).
 #
 # Key options:
-#   MACOS_BUILD_DIR   Pre-built macos CMake tree (standalone mode only)
+#   MACOS_BUILD_DIR   Pre-built macos CMake tree (standalone mode only).
+#                     Default: this repository's own build tree, two levels
+#                     up: build_release_gfortran with gfortran, else
+#                     build_release.
 #   MATLAB_DIR        Override auto-detected MATLAB root
 #   BUILD_MMACOS      ON/OFF gate (default ON)
 #   RX_INPUT          .in file used by the smoke CTest
 #
 # Typical standalone usage (Linux):
-#   cmake -B build -DMACOS_BUILD_DIR=~/dev/macos/build_release_giza
+#   cmake -B build                  # links <repo>/build_release[_gfortran]
+#   cmake -B build -DMACOS_BUILD_DIR=/path/to/another/macos/build
 #   cmake --build build
 #   ctest --test-dir build -R smoke
 #
@@ -55,7 +59,15 @@ if(NOT TARGET smacos)
   set(MACOS_BUILD_DIR "" CACHE PATH
       "Path to pre-built macos CMake tree (standalone mode)")
   if(MACOS_BUILD_DIR STREQUAL "")
-    set(MACOS_BUILD_DIR "$ENV{HOME}/dev/macos/build_release_giza")
+    # this repository's own build tree, matched to the compiler as the
+    # build scripts name them (BUILD.md); app/mmacos is two levels down.
+    # (Until 2026-11 the default was a retired tree under one home folder.)
+    get_filename_component(_macos_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+    if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+      set(MACOS_BUILD_DIR "${_macos_root}/build_release_gfortran")
+    else()
+      set(MACOS_BUILD_DIR "${_macos_root}/build_release")
+    endif()
   endif()
 
   if(WIN32)
