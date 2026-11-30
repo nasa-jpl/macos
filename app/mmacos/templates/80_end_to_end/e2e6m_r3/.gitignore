@@ -1,0 +1,10 @@
+# Products round 1 also keeps out of git (figures other than the
+# telescope's three, the per-channel sensitivity pages, run logs).
+*.png
+!s1_fpmap.png
+!s1_layout.png
+!s1_shroud.png
+s4_pages/
+s4_pages_index.txt
+run*.log
+flat256.txt

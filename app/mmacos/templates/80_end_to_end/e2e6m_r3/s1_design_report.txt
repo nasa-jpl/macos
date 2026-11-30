@@ -1,0 +1,32 @@
+==================== DESIGN REPORT ====================
+ family TMA | D = 6.000 m | lambda = 0.5 um | 6 elements
+   M1         R =   38.4000 m  K =  +0.00000  Vpt=[  0.000   0.000   0.000]
+   M2         R =    3.8000 m  K =  +0.00000  Vpt=[  0.000  -3.399 -17.167]
+   M3         R =    4.0000 m  K =  +0.00000  Vpt=[  0.000  -3.450  -2.667]
+   FP_return  Return     (flat)        Vpt=[  0.000  -3.266  -3.552]
+   ExitPupil  R =    1.3778 m  K =  +0.00000  Vpt=[ -0.000  -2.987  -4.901]
+   FP         FocalPlane (flat)        Vpt=[  0.000  -3.266  -3.552]
+ -- first order --
+   plate-scale EFL at the field point 99.96 m (system EFL 99.96 m) | f/# at M1 3.20 | f/# at FP 16.66
+   plate scale 484.6 um/arcsec | lambda/D 17.19 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +0.0' |    field       raw     -tilt    Strehl
+          center     0.000     0.000     1.000
+      0.25' ring     0.000     0.000     1.000
+      0.35' ring     0.000     0.000     1.000
+      0.50' ring     0.001     0.001     1.000
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 0.000 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed -0.000 mm; field-curvature
+   sag -0.1 to +0.1 um (rms 0.1 um); best-focus blur 1.60e-08 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   1.378 m from the image, at [ -0.000  -2.987  -4.901] (elt 5)
+ -- packaging / clearance --
+   shroud 1.22 x D | train length 17.38 m
+   clearance: every body CLEAR of every beam (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   5.6 deg (spread 8.8 deg across the beam)
+   M2         AOI   5.7 deg (spread 9.8 deg across the beam)
+   M3         AOI   5.7 deg (spread 2.6 deg across the beam)
+=======================================================

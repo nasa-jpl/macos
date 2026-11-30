@@ -198,6 +198,16 @@ function B = control_basis_(ox, P, dofs)
     assert(~isempty(ic), 's5: no centre field in the harvest');
     B.Wnom = ox.per_field_w_nom_2d{ic};
     B.mnom = finite_(B.Wnom);
+    % The rows belong to the harvest's VALID-RAY mask, not to the nonzero
+    % pixels of the map: under the chief-ray reference a valid pixel can
+    % read exactly 0 ("zero is not no ray": the rule is in the
+    % sensitivities folder's per-field index helper),
+    % and a well corrected telescope has such pixels.  The round-3
+    % telescope has 6 of 40306, and this stage stopped on them
+    % (2026-11-29).  A harvest that predates the mask field keeps the map.
+    if isfield(ox, 'per_field_mask_2d') && ~isempty(ox.per_field_mask_2d)
+        B.mnom = logical(ox.per_field_mask_2d{ic});
+    end
     A0     = ox.per_field_dwdx{ic};
     assert(nnz(B.mnom) == size(A0,1), ...
         's5: nominal mask (%d px) does not match the Jacobian rows (%d)', ...
