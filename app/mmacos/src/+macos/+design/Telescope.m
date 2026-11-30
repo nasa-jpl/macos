@@ -2375,6 +2375,16 @@ classdef Telescope < handle
                     own(k, [k-2, k-1]) = true;
                 end
             end
+            % A leg that LEAVES a Return surface is not light at all.  The
+            % image return sends each ray back along the way it came, to the
+            % exit-pupil sphere, and from there to the detector: a
+            % construction for the wavefront read.  When the exit pupil lies
+            % farther from the image than the last mirror does, that leg
+            % runs back THROUGH the last mirror (its own beam, retraced) and
+            % the mirror was charged with it: the 6 m round-3 telescope read
+            % "body-in-beam at M3" once its pupil was placed (2026-11-29).
+            % Such legs are skipped for every body.
+            isRet = strcmp({e.kind}, 'Return');
             for pass = 1:2
                 isy = (pass == 1);
                 if isy, bb = byz; else, bb = bxz; end
@@ -2382,6 +2392,7 @@ classdef Telescope < handle
                     npr = bb.nper(r);
                     for i = 1:npr-1
                         ea = bb.elt(i,r);  eb = bb.elt(i+1,r);
+                        if ea >= 1 && ea <= nE && isRet(ea), continue; end   % construction, not light
                         A = obj.fan_pt_(bb, i,   r, isy, ctr, nE);
                         B = obj.fan_pt_(bb, i+1, r, isy, ctr, nE);
                         AB = B - A;

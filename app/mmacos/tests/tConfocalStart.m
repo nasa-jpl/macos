@@ -115,6 +115,51 @@ classdef tConfocalStart < matlab.unittest.TestCase
             tc.verifyLessThan(r(2), 0.65*r(1), 'the longer mirror leaves the flatter field');
         end
 
+        function test_the_first_order_fold_is_the_fold_the_engine_finds(tc)
+            % linear_astig_fold ties a fold from the base radii, the
+            % spacings and the other folds alone (no trace), so a layout
+            % search can afford it for every candidate.  It has to be the
+            % fold the engine finds.  Two layouts with the two cases of the
+            % last mirror: a REAL object at M3 (this class's layout: M3 a
+            % radius past the intermediate image) and a VIRTUAL one (the
+            % 6 m end-to-end layout: M3 inside the converging beam, its
+            % magnification of the other sign).
+            %   (a) the formula's fold for M2 here is the engine's 7.063 deg
+            %       (the test above finds that from two degrees away);
+            %   (b) at the formula's fold the engine reads no linear
+            %       astigmatism, on both layouts;
+            %   (c) not vacuous: two degrees off that fold it reads waves;
+            %   (d) the first-order focal length is the figured design's.
+            lam = tc.Lam;  a = tc.args_();
+            lay = tc.layout_([-7.2 0 -4]);
+            [t2, li] = linear_astig_fold(lay, 2);
+            tc.verifyEqual(t2, 7.063, 'AbsTol', 0.02, 'M2''s fold, real object at M3');
+            tc.verifyEqual(li.m(3), 1, 'AbsTol', 0.01, 'M3 images 1:1, a real object');
+            lay.tilt_deg(2) = t2;
+            [~, c] = confocal_start(lay, a{:});
+            tc.verifyLessThan(abs(mean(c.linear_astig_m))/lam, 0.05, ...
+                'the engine reads linear astigmatism at the formula''s fold (real object)');
+
+            l6 = struct('D',6.0, 'wavelength',lam, 'R',[38.4 3.8 4.0], 'spacing',[17.5 14.5], ...
+                        'tilt_deg',[-5.6 5.7 0], 'convex',[false true false]);
+            [t3, l6i] = linear_astig_fold(l6, 3);
+            tc.verifyLessThan(l6i.m(3), 0, 'M3 sits inside the converging beam: a virtual object');
+            f6 = [a, {'field_arcmin', 0.35}];
+            l6.tilt_deg(3) = t3;
+            [T6, c6] = confocal_start(l6, f6{:});
+            tc.verifyLessThan(abs(mean(c6.linear_astig_m))/lam, 0.02, ...
+                'the engine reads linear astigmatism at the formula''s fold (virtual object)');
+            l6.tilt_deg(3) = t3 + 2;
+            [~, c6b] = confocal_start(l6, f6{:});
+            tc.verifyGreaterThan(abs(mean(c6b.linear_astig_m))/lam, 0.1, ...
+                'two degrees off the tied fold must show (measured 0.140 waves): this check is vacuous otherwise');
+            T6.build('', 'init', false);
+            nE = numel(T6.spec.elt);  macos.trace(nE);
+            fo = macos.first_order_properties(nE);
+            tc.verifyEqual(fo.efl_baseunits, l6i.efl_m, 'RelTol', 0.005, ...
+                'the figured design keeps the base spheres'' first-order focal length');
+        end
+
         function test_a_layout_that_cannot_be_figured_this_way_is_refused_by_name(tc)
             a = tc.args_();
             lay = tc.layout_([-7.2 8.46 12]);  lay.convex = [true true false];

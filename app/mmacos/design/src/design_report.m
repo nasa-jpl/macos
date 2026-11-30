@@ -195,9 +195,12 @@ function rep = design_report(t, opts)
     % own table used to print here, above the report, and until
     % 2026-11-29 it flagged the detector against its own pupil-retrace
     % legs ("CLIP") two lines before this report said every body was
-    % clear.  check_clipping now leaves those legs out for that detector
-    % only, so the detector is no longer dropped from the verdict by
-    % name here.
+    % clear.  check_clipping now leaves those legs out for that detector,
+    % and every leg that LEAVES a Return surface out for every body (a
+    % construction for the wavefront read, not light: with the exit pupil
+    % beyond the last mirror such a leg runs back through that mirror),
+    % so the detector is no longer dropped from the verdict by name here.
+    % The note printed below keeps its wording: listings pin it.
     cc  = t.check_clipping('noload', true, 'quiet', true);
     obs = {cc([cc.obstructs] > 0).name};
     note = '';

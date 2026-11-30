@@ -325,6 +325,31 @@ classdef tApertureFrame < matlab.unittest.TestCase
                 'design_report prints the clearance check''s table above its own verdict');
             tc.verifyEmpty(strfind(txt, 'CLIP'), 'design_report prints a CLIP flag');
             tc.verifyEqual(rep.clear_ok, all([r1.obstructs] == 0));
+
+            % The same for a mirror, when the exit pupil lies farther from
+            % the image than the last mirror does: the leg from the image
+            % return to the pupil sphere then runs back through that
+            % mirror, and it was charged with its own beam retraced (the
+            % 6 m round-3 layout, on its base spheres here).
+            t6 = macos.design.Telescope('family','TMA', ...
+                'aperture_diameter_m',6.0, 'model_size',tc.ModelSize, ...
+                'wavelength_m',500e-9, 'grid_npts',21);
+            t6.set_base_sphere(true);
+            t6.add_mirror('M1','radius_m',38.4,'spacing_after_m',17.5,'tilt_deg',-5.6);
+            t6.add_mirror('M2','radius_m',3.8,'spacing_after_m',14.5, ...
+                          'tilt_deg',5.7,'convex',true);
+            t6.add_mirror('M3','radius_m',4.0,'spacing_after','derive','tilt_deg',5.75);
+            t6.add_focal_plane('FP');
+            t6.build();
+            q0 = t6.check_clipping('noload', true, 'quiet', true);
+            t6.add_pupil(numel(t6.spec.elt));
+            q1 = t6.check_clipping('noload', true, 'quiet', true);
+            e6 = t6.spec.elt;
+            tc.assumeGreaterThan(norm(e6(5).Vpt - e6(6).Vpt), norm(e6(3).Vpt - e6(6).Vpt), ...
+                'fixture: the exit pupil is not farther from the image than M3 is');
+            b6 = ismember({q1.kind}, {'Reflector','FocalPlane'});
+            tc.verifyEqual([q1(b6).obstructs], [q0.obstructs], ...
+                'a mirror''s count changed when the pupil pair was added (its own beam, retraced)');
         end
     end
 end
