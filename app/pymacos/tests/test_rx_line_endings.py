@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from context import rx_path
+from context import child_env, rx_path
 
 HERE = Path(__file__).resolve().parent
 
@@ -32,7 +32,7 @@ def test_three_line_endings_one_answer(tmp_path):
     ) % (str(HERE.parent / 'src'), decks)
     tmpd = tmp_path / 'tmpdir'
     tmpd.mkdir()
-    env = dict(os.environ, TMPDIR=str(tmpd))
+    env = child_env(TMPDIR=str(tmpd))
     r = subprocess.run([sys.executable, '-c', code], cwd=HERE, env=env, capture_output=True, text=True, timeout=300)
     out = r.stdout + r.stderr
     assert r.returncode == 0, out

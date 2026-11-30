@@ -14,7 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from context import rx_path
+from context import child_env, rx_path
 
 HERE = Path(__file__).resolve().parent
 
@@ -33,7 +33,7 @@ def test_refusals_name_the_key_and_the_process_lives():
         "        print('CAUGHT', k, flush=True)\n"
         "m.load(%r); print('GOOD', m.num_elt(), flush=True)\n"
     ) % (str(HERE.parent / 'src'), bad, good)
-    r = subprocess.run([sys.executable, '-c', code], cwd=HERE, capture_output=True, text=True, timeout=300)
+    r = subprocess.run([sys.executable, '-c', code], cwd=HERE, env=child_env(), capture_output=True, text=True, timeout=300)
     out = r.stdout + r.stderr
     assert r.returncode == 0, 'a refused load must not kill the process (pre-fix: the engine aborts)\n' + out
     assert 'CAUGHT 1' in out and 'CAUGHT 2' in out, out

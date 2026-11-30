@@ -10,7 +10,10 @@ Each leg is a fresh Python process, because the setting is read once per process
 take the console away.  Legs:
   negative control   console on, the handle closed under the engine: an ifx engine dies.
                      gfortran's runtime ignores the failed write, so a gfortran engine survives;
-                     the leg asserts whichever applies to the library under test.
+                     the leg asserts whichever applies to the library under test.  On Windows an
+                     ifx engine died in 6 runs of 12 and finished the trace in the other 6
+                     (L. Marchen, reported 2026-11-30), so there the leg accepts either, and
+                     requires only that a process which died did not also report survival.
   off                the same with MACOS_CONSOLE=off: the process survives and traces, whether
                      the handle was closed after the engine's init or before it (closed before,
                      a gfortran engine faulted until unit 6 was closed ahead of its reopening)
@@ -79,7 +82,10 @@ def console_on_or_skip():
 def test_negative_control_a_closed_console_kills_an_ifx_host():
     r = run(None, close_fd=True)
     rt = fortran_runtime()
-    if rt == 'ifx':
+    if rt == 'ifx' and sys.platform == 'win32':       # dies in about half the runs there
+        died = r.returncode != 0
+        assert died != ('SURVIVED nElt' in r.stderr), (r.returncode, r.stderr[-1500:])
+    elif rt == 'ifx':
         assert r.returncode != 0 and 'SURVIVED' not in r.stderr, (r.returncode, r.stderr[-500:])
     elif rt == 'gfortran':                           # its runtime ignores the failed write
         assert r.returncode == 0 and 'SURVIVED nElt' in r.stderr, (r.returncode, r.stderr[-1500:])

@@ -292,6 +292,17 @@ after the CLOSE of unit 77 also failed); reproduced on Linux by `os.close(1)` un
   descriptor 1 with the console on: an ifx engine must die, a gfortran engine must survive (the
   test reads which runtime the library is linked to).  The off leg runs with the descriptor
   closed after init and before it.
+- **On Windows the setting is the cure and the compiler option alone is not** (L. Marchen, reported
+  2026-11-30; ifx 2025.3.2, Python 3.14, branch at 4e23d93b).  Batch A (398 tests) under pytest's
+  default capture: with the console on, 3 runs of 3 crashed, each at the same test after 170
+  results, `error during write, unit 6, file CONOUT$` (before the option: 4 of 6, at varying
+  places, "unit -1"); with `MACOS_CONSOLE=off`, 0 of 3.  So `app/pymacos/tests/conftest.py` sets
+  `MACOS_CONSOLE=off` on win32 (a caller's own value is kept), tests that start a child to read
+  the engine's printed text give it `context.child_env()` (the environment without the setting;
+  the child writes to a pipe), and `test_messages`' capfd leg is skipped wherever the console is
+  not on.  The negative control is NOT repeatable on Windows (the child died in 6 runs of 12), so
+  on win32 it accepts either outcome.  The pymacos README's Windows notes tell a notebook user
+  the same.
 
 ## The engine's message buffer: emsg_mod + messages_count / _get / _clear (PLAN_CONSOLIDATION 1.2 (ee), 2026-10-22)
 The engine's notes, warnings and refusals are Fortran unit-6 text, and unit 6 does not reach file

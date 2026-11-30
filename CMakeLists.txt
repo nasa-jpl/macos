@@ -120,6 +120,10 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "IntelLLVM")
       # The Windows main-thread stack is small (python.exe reserves ~2.9 MB,
       # a linked exe 1 MB); at model 1024 the engine's stack arrays overflow
       # it (pymacos intensity(): 0xC00000FD).  Linux/macOS default to 8 MB.
+      # Cost, measured: 17 % on a loop of model-256 ray traces on Windows
+      # (6.92 s to 8.08 s for 301 traces, L. Marchen 2026-11); under 1 % for
+      # the same option on Linux ifx.  /heap-arrays:<kB> (only arrays above
+      # that size) is the untried middle ground.
       set(BASE_FFLAGS "${BASE_FFLAGS} /heap-arrays")
       set(CMAKE_Fortran_FLAGS_RELEASE "/O2 /fp:strict /Qmkl")
       set(CMAKE_Fortran_FLAGS_DEBUG   "/Od /debug:full /traceback /check:bounds")
