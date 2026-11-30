@@ -12,14 +12,15 @@
 # Key options:
 #   MACOS_BUILD_DIR   Pre-built macos CMake tree (standalone mode only).
 #                     Default: this repository's own build tree, two levels
-#                     up: build_release_gfortran with gfortran, else
-#                     build_release.
+#                     up.  The first of these that holds the smacos library:
+#                     build_release_gfortran (gfortran) or build_release
+#                     (any other compiler), then build.
 #   MATLAB_DIR        Override auto-detected MATLAB root
 #   BUILD_MMACOS      ON/OFF gate (default ON)
 #   RX_INPUT          .in file used by the smoke CTest
 #
 # Typical standalone usage (Linux):
-#   cmake -B build                  # links <repo>/build_release[_gfortran]
+#   cmake -B build                  # links <repo>/build_release[_gfortran], else <repo>/build
 #   cmake -B build -DMACOS_BUILD_DIR=/path/to/another/macos/build
 #   cmake --build build
 #   ctest --test-dir build -R smoke
@@ -62,12 +63,22 @@ if(NOT TARGET smacos)
     # this repository's own build tree, matched to the compiler as the
     # build scripts name them (BUILD.md); app/mmacos is two levels down.
     # (Until 2026-11 the default was a retired tree under one home folder.)
+    # The first candidate that holds the library is taken; "build" is the
+    # plain `cmake -B build` at the repository root (the Windows habit).
     get_filename_component(_macos_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
     if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
-      set(MACOS_BUILD_DIR "${_macos_root}/build_release_gfortran")
+      set(_macos_candidates "${_macos_root}/build_release_gfortran" "${_macos_root}/build")
     else()
-      set(MACOS_BUILD_DIR "${_macos_root}/build_release")
+      set(_macos_candidates "${_macos_root}/build_release" "${_macos_root}/build")
     endif()
+    list(GET _macos_candidates 0 MACOS_BUILD_DIR)        # named in the error if none has it
+    foreach(_cand IN LISTS _macos_candidates)
+      if(EXISTS "${_cand}/lib/smacos.lib" OR EXISTS "${_cand}/lib/libsmacos.a")
+        set(MACOS_BUILD_DIR "${_cand}")
+        break()
+      endif()
+    endforeach()
+    set(_macos_defaulted TRUE)
   endif()
 
   if(WIN32)
@@ -77,9 +88,14 @@ if(NOT TARGET smacos)
   endif()
 
   if(NOT EXISTS "${_smacos_lib}")
+    set(_looked "")
+    if(_macos_defaulted)
+      string(REPLACE ";" ", " _looked "${_macos_candidates}")
+      set(_looked " Looked in: ${_looked}.")
+    endif()
     message(FATAL_ERROR
       "mmacos: MACOS_BUILD_DIR='${MACOS_BUILD_DIR}' does not contain "
-      "lib/smacos.lib (Windows) or lib/libsmacos.a (Linux). "
+      "lib/smacos.lib (Windows) or lib/libsmacos.a (Linux).${_looked} "
       "Build macos first or set -DMACOS_BUILD_DIR=<path>.")
   endif()
 
