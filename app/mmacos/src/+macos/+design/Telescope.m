@@ -2179,6 +2179,39 @@ classdef Telescope < handle
             rms = obj.fit_rms_(W, M, what);
         end
 
+        function tok = wavefront_open(obj)
+        %WAVEFRONT_OPEN  Ready the design for WAVEFRONT_LOADED: a design
+        %   that carries no exit-pupil pair (and is not afocal) gets one,
+        %   as WAVEFRONT gives it for one read, and keeps it until
+        %   WAVEFRONT_CLOSE(TOK) takes it off again.  The pair goes ahead of
+        %   the FocalPlane, so no mirror's element number moves.
+        %
+        %   For a solver that changes the deck IN THE ENGINE between reads
+        %   (design/src/zern_jacobian_solve pokes one Zernike coefficient
+        %   at a time): WAVEFRONT re-emits the design before it reads, which
+        %   would undo the poke.
+        %
+        %   See also WAVEFRONT_LOADED, WAVEFRONT_CLOSE, WAVEFRONT.
+            tok = obj.pupil_on_();
+        end
+
+        function [W, M] = wavefront_loaded(obj)
+        %WAVEFRONT_LOADED  The wavefront of the deck AS IT STANDS IN THE
+        %   ENGINE, at the field it was built for: the same read as
+        %   WAVEFRONT (exit pupil's sphere, FEX centred on the chief ray at
+        %   the focal plane; an afocal design at its terminal Reference),
+        %   with no re-emit.  W in metres, M the valid-ray mask; fit
+        %   piston, tilt or focus out with WAVEFRONT_RMS.  Needs the
+        %   exit-pupil pair: call WAVEFRONT_OPEN first.
+            [W, M] = obj.pupil_opd_();
+        end
+
+        function wavefront_close(obj, tok)
+        %WAVEFRONT_CLOSE  Take off the exit-pupil pair WAVEFRONT_OPEN added
+        %   (nothing, when the design had its own) and re-emit the design.
+            obj.pupil_off_(tok, true);
+        end
+
         function fig = view_field_map(obj, scan, opts)
         %VIEW_FIELD_MAP  Map of RMS WFE over the 2-D field -- the design-report
         %   field view.  SCAN is a realize_apertures (or compatible) result

@@ -184,7 +184,7 @@ if isempty(cams)
     % Offner: the spheres ARE the design -- no ROC/conic solve (a solve
     % here would un-Offner the concentricity).  Measure only.
     t.align_focal_plane('grid', 3, 'span_arcmin', h2/2);
-    macos.trace(numel(t.spec.elt));  wfe_pt = rms_waves(macos.opd(), LAM);
+    [~, ~, wp] = t.wavefront();  wfe_pt = wp/LAM;    % exit pupil, tilt out
     r3 = struct('wfe_before', wfe_pt*LAM, 'wfe_after', wfe_pt*LAM);
     fprintf('\n[3] Offner relay held (concentric spheres by design): bias point %.4f waves\n', ...
             wfe_pt);
@@ -194,7 +194,7 @@ t.optimize('fields_arcmin', [], 'elts', cams, ...
 t.align_focal_plane('grid', 3, 'span_arcmin', h2/2);
 r3 = t.optimize('fields_arcmin', [], 'elts', cams, ...
                 'dofs', [0 0 0 0 0 0 1 1], 'max_iters', P.max_iters);
-macos.trace(numel(t.spec.elt));  wfe_pt = rms_waves(macos.opd(), LAM);
+[~, ~, wp] = t.wavefront();  wfe_pt = wp/LAM;        % exit pupil, tilt out
 fprintf('\n[3] M5/M6 conic+ROC @ bias point (FP aligned, correctors held): %.4f -> %.4f waves\n', ...
         max(r3.wfe_before)/LAM, wfe_pt);
 end
@@ -534,10 +534,4 @@ function r = m1_hole_radius_(t, margin)
     if ~isempty(hit), r = margin * max(hit); end
 end
 
-function w = rms_waves(W, lam)
-    % the pupil is the engine's opd_mask, not W ~= 0: under the chief-ray
-    % reference a valid ray at the chief's path reads exactly 0 ((uuu)/(vvv))
-    v = W(macos.opd_mask() & isfinite(W) & abs(W) < 1e30);
-    if isempty(v), w = NaN; else, w = std(v)/lam; end
-end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

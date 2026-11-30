@@ -103,6 +103,15 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   f/18.035; the request is 72.00), M3's conic -0.821 against -0.972, center 0.001 waves against 0.005, the
   2' ring 0.067 against 0.069, detector tilt 1.10 deg against 0.002.  Every later chapter consumes this
   stage's deck, so the whole thread reruns.  Not done.
+  **Corrected 2026-11-30: "sound and slightly different" held for stage 1 only.**  The whole thread was rerun
+  on the branch (nine drivers, all completed) and NOT pinned: stage 2 ended at 0.28 waves over the +-2' field
+  against the pinned 0.023.  Cause: `zern_jacobian_solve` still minimised the focal-plane reading and undid
+  the pupil-merit solve before it.  With the solver on the pupil (fixed the same day) stage 2 is back under
+  the script's diffraction-limit bar but weaker than the pinned design: on one scorer (exit pupil, tilt
+  removed, 5x5 over +-2') 0.010 waves at the center and 0.089 at the worst corner, against 0.003 and 0.042
+  for the deck the main tree makes, which reproduces these chapters' pins exactly.  The loss is field
+  curvature.  Part I stays as pinned until the stage-2 recipe is settled on the pupil merit; the pins
+  describe what the main tree produces, not what this branch produces.
 - **Part II: `tma_onaxis`'s README table predates the engine it runs on** (1' bias: 0.0074 waves in the README,
   0.0059 live; the whole sweep lower by about a fifth, same shape).  The page prints the live sweep.
   **RESOLVED 2026-10-26 (Dave: the live numbers are the ones to show):** the README's table carries the live

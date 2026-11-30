@@ -6,8 +6,16 @@ function out = zern_jacobian_solve(t, elts, opts)
 %   instead of CALIB's finite-difference Levenberg-Marquardt:
 %
 %     1. poke each (mirror, mode) once, trace the field set, and build
-%        the OPD Jacobian J = dW/dc (dW/dZern is nearly linear -- these
-%        are figure departures, not geometry);
+%        the wavefront Jacobian J = dW/dc (dW/dZern is nearly linear --
+%        these are figure departures, not geometry).  W is the wavefront
+%        on the EXIT PUPIL's reference sphere, centred on each field's
+%        chief ray (Telescope.wavefront_loaded) -- the quantity
+%        wfe_field_diag scores and CALIB minimises.  Until 2026-11-30 it
+%        was the path difference at the focal plane, which is not the
+%        wavefront (focus and astigmatism with the sign turned, coma
+%        doubled): a polish on it undid a CALIB solve on the pupil (the
+%        end-to-end example's relay stage, 0.09 waves in and 0.28 out).
+%        A design with no exit pupil is given one for the solve;
 %     2. project per-field PISTON + TIP/TILT out of both the residual
 %        and the Jacobian columns (tilt is DISTORTION/pointing, not
 %        blur -- and a mirror-tilt Zernike is a pure gauge for a
@@ -21,7 +29,8 @@ function out = zern_jacobian_solve(t, elts, opts)
 %     4. apply, re-emit, re-evaluate; iterate (default 2 passes -- the
 %        residual nonlinearity is small).
 %
-%   One Jacobian costs (1 + nElts*nModes) traces per field -- roughly
+%   One Jacobian costs (1 + nElts*nModes) reads per field (two traces
+%   and a pupil find each) -- roughly
 %   what ONE CALIB iteration pays in finite differences; the whole solve
 %   is typically ~100x cheaper than a 200-iteration CALIB run.
 %
@@ -94,6 +103,8 @@ function out = zern_jacobian_solve(t, elts, opts)
         end
         t.set_freeform(k, modes, seed, 'type', opts.type, 'lmon', lmon(j));
     end
+    tok = t.wavefront_open();          % the exit-pupil pair, for the solve
+    done = onCleanup(@() close_(t, tok));
     t.build('','init',false);
 
     wfe = zeros(opts.iters+1, K);
@@ -114,7 +125,7 @@ function out = zern_jacobian_solve(t, elts, opts)
                 for m = 1:nm
                     c = c + 1;
                     poke_(k, modes(m), base(m) + opts.dstep);
-                    Wp = opd_at_(ii);
+                    Wp = opd_at_(ii, W0);
                     Jf(:,c) = (Wp - W0) / opts.dstep;
                     poke_(k, modes(m), base(m));
                 end
@@ -196,26 +207,27 @@ function out = zern_jacobian_solve(t, elts, opts)
 
     % ---- helpers --------------------------------------------------------
     function [W, P, ii] = opd_()
-        nE = numel(t.spec.elt);
-        s = macos.trace(nE);
-        Wm = macos.opd();
+        % the wavefront on the exit pupil's sphere at the loaded field.
+        % The pupil is the engine's valid-ray mask, not W ~= 0: a valid
+        % ray at the chief ray's path reads exactly zero.
+        [Wm, Mm] = t.wavefront_loaded();
         v = Wm(:);
-        ii = find(isfinite(v) & v ~= 0 & abs(v) < 1e30);
+        ii = find(Mm(:));
+        if isempty(ii), error('zern_jacobian_solve: no rays'); end
         W = v(ii);
         % piston + tip/tilt projector over the lit samples (pupil coords
         % from the OPD grid indices -- adequate for projection)
         [ry, rx] = ind2sub(size(Wm), ii);
         A = [ones(numel(ii),1), rx - mean(rx), ry - mean(ry)];
         P = eye(numel(ii)) - A*((A.'*A)\A.');
-        %#ok<NASGU>
-        if s.nRays == 0, error('zern_jacobian_solve: no rays'); end
     end
-    function W = opd_at_(ii)
-        nE = numel(t.spec.elt);
-        macos.trace(nE);
-        Wm = macos.opd();  v = Wm(:);
-        W = v(ii);
-        W(~isfinite(W) | abs(W) > 1e30) = 0;
+    function W = opd_at_(ii, W0)
+        % the poked wavefront at the base read's rays; a ray the poke
+        % loses keeps its base value (no difference, not minus the base)
+        [Wm, Mm] = t.wavefront_loaded();
+        W = Wm(ii);
+        lost = ~Mm(ii);
+        W(lost) = W0(lost);
     end
     function c = coef_(t_, k, modes_)
         ff = t_.spec.elt(k).freeform;
@@ -224,6 +236,9 @@ function out = zern_jacobian_solve(t, elts, opts)
             kk2 = find(ff.modes == modes_(i2), 1);
             if ~isempty(kk2), c(i2) = ff.coef(kk2); end
         end
+    end
+    function close_(t_, tok_)
+        t_.wavefront_close(tok_);
     end
     function poke_(k, mode, val)
         macos.set_elt_zrn_coef(k, mode, val);   % absolute write, in-place

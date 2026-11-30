@@ -491,8 +491,19 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   says so; `tAsphHook`'s fixture warns too (f/1.50 to f/1.64).
 - **`design/src` read the focal plane as well** until this date: `wfe_field_diag` (its rungs over-weighted),
   `design_report`'s Strehl (its header said exit-pupil-referenced), `tma_conic_recipe`'s axial figure.  All three now
-  go through `t.wavefront`.  **`zern_jacobian_solve` still takes its merit at the focal plane** (end-to-end templates
-  and one test use it): not changed, to be done with the end-to-end templates.
+  go through `t.wavefront`.  **`zern_jacobian_solve` was left on the focal plane until 2026-11-30, and that broke the
+  `e2e` thread's stage 2 on this branch**: its CALIB solve (pupil merit) left 0.09 waves, the solver's polish (focal
+  plane) took it to 0.28, where the main tree ends diffraction-limited.  No test runs that stage; the manual's Part I
+  rerun found it.  Now the solver reads `t.wavefront_loaded()` (public, with `wavefront_open` / `wavefront_close`: the
+  pupil read of the deck AS LOADED, for a solver that pokes the engine between reads; `t.wavefront` re-emits and
+  would undo the poke), and `s1_telescope.m` / `s2_instrument.m` score with `t.wavefront()` (stage 1 had chosen its
+  field bias by the focal-plane figure).  Gate: `tE2eRmsWaves`, `tDesignTelescope/test_zern_jacobian_solve_corrects_injected`.
+  **Still open: the `e2e` stage-2 design is weaker than the main tree's on one scorer** (exit pupil, tilt out, 5x5
+  over +-2', waves at 500 nm): 0.003 center / 0.042 worst corner on the main tree, 0.010 / 0.089 here with the fix
+  (0.005 / 0.233 as pushed at 1970ff2a).  Field curvature: the focus term at the corners is 2.7 times the baseline's.
+  Ruled out: the image hold (same stage-1 conics with it off), a restart of the joint solve (stalls at once).  The
+  joint solve's first pass stops after 53 iterations at 0.09 waves and the field center then settles at 2.8' against
+  0.26'.  `e2e2/s2_fold.m` and `e2e2/relay_followon` use the same solver and have NOT been rerun.
 - **Templates**: every field balance that frees radii or rigid-body moves passes `'hold_image',true`
   (`tma_conic_recipe`, `tma_offaxis`, `tma_3plus1`, `tma_freeform`, `rc_unobscured`, `wf2_freeform`); the READMEs carry
   the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**
