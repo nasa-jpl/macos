@@ -143,8 +143,9 @@ A pointer directory: see its README.
 |---|---|
 | [`e2e/`](80_end_to_end/e2e) | the complete end-to-end worked example |
 | [`e2e2/`](80_end_to_end/e2e2) | the improved TMA design flow |
-| [`e2e6m/`](80_end_to_end/e2e6m) | the 6 m unobscured coronagraph end-to-end example |
+| [`e2e6m/`](80_end_to_end/e2e6m) | the 6 m unobscured coronagraph example, round 1: the stage runners and the first telescope (f/25.4); start from `e2e6m_r3` |
 | [`e2e6m_r2/`](80_end_to_end/e2e6m_r2) | e2e6m round 2, R1: the DM-bearing coronagraph back end |
+| [`e2e6m_r3/`](80_end_to_end/e2e6m_r3) | the 6 m unobscured coronagraph example as it runs today: the telescope in band (f/16.7) and every later stage on it |
 
 ### `90_polarization/` — polarization
 

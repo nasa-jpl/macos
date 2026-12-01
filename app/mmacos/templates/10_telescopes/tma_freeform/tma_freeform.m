@@ -56,20 +56,22 @@ t.add_mirror('M1','radius_m',M1_RADIUS_M,'spacing_after_m',M1_SPACING_M);
 t.add_mirror('M2','radius_m',M2_RADIUS_M,'spacing_after_m',M2_SPACING_M);
 t.add_mirror('M3','radius_m',M3_RADIUS_M,'spacing_after','derive');
 t.build();  nE = numel(t.spec.elt);             % elts exist only after resolve
-macos.trace(nE);
 fprintf('\n[1] coaxial Korsch TMA seeded: on-axis %.4f waves (%d elts)\n', ...
-        rms_waves(macos.opd(), LAM), nE);
+        wf_waves(t, LAM), nE);
 
 %% -- Stage 2 -- unobscured off-axis section --------------------------
 d = t.set_offaxis('all');
-t.build('','init',false);  macos.trace(nE);
+t.build('','init',false);
 fprintf('[2] unobscured off-axis: decenter %.2f m (%.2f D); eccentric-pupil WFE %.1f waves\n', ...
-        d, d/D, rms_waves(macos.opd(), LAM));
+        d, d/D, wf_waves(t, LAM));
 
 %% -- Stage 3 -- refigure the 3 conics to the 3-mirror LIMIT ----------
 t.optimize('fields_arcmin', [], 'dofs', [0 0 0 0 0 0 1 1], 'max_iters', 80);   % axial refigure
 t.set_offaxis('none');
-r0 = t.optimize('fields_arcmin', opt_fov, 'dofs', [1 1 0 0 1 0 1 1], 'max_iters', 150);
+% 'hold_image': the pupil merit alone may trade the plate scale for wavefront
+% when radii or rigid-body moves are free (see Telescope.optimize, 2026-11-27).
+r0 = t.optimize('fields_arcmin', opt_fov, 'dofs', [1 1 0 0 1 0 1 1], 'max_iters', 150, ...
+                'hold_image', true);
 t.set_offaxis('none');
 w_conic = r0.wfe_after / LAM;                    % per-field (on-axis + opt_fov)
 fprintf('[3] 3-conic + rigid optimize: worst-field %.4f waves (3-mirror limit)\n', max(w_conic));
@@ -137,8 +139,11 @@ fprintf(' dependent control a 2-mirror cannot (cf. wf2_freeform: ~1x over a wide
 fprintf('====================================================================\n');
 
 % ---- helpers --------------------------------------------------------
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v) / lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

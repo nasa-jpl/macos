@@ -1,0 +1,33 @@
+==================== e2e6m S3b -- the APLC coronagraph
+metric: dark-zone contrast, Strehl-normalised to the BARE
+        on-axis peak of the SAME train; annulus 3-15 lambda/D
+        at 500 nm, at the CORONAGRAPH exit pupil (elt ExitPupil),
+        occulter 2.8 lambda/D, Lyot 0.9 of the geometric pupil,
+        model 1024, nGridpts 255
+
+---- seg (19-segment primary) ----
+    diffraction deck 36 elements; chief vs geometric 9.16e-16; PSF CENTRED
+    FEX radii: FPM 1.110104 m, ExitPupil 0.400819 m
+    lambda/D at the FPA 4.028 px | bare on-axis peak 4.7728e+01
+    apodizer throughput 0.123 (prolate Lambda0 1.0000)
+    APLC dark zone 3-15 lambda/D: mean 8.331e-07, median 3.979e-08, floor 5.036e-13
+    on-axis suppression 6.164e+03 | net throughput 0.100
+
+---- mono (monolithic primary) ----
+    diffraction deck 18 elements; chief vs geometric 9.16e-16; PSF CENTRED
+    FEX radii: FPM 1.110104 m, ExitPupil 0.400819 m
+    lambda/D at the FPA 4.025 px | bare on-axis peak 5.9798e+01
+    apodizer throughput 0.123 (prolate Lambda0 1.0000)
+    APLC dark zone 3-15 lambda/D: mean 9.480e-12, median 1.640e-13, floor 2.387e-17
+    on-axis suppression 2.466e+09 | net throughput 0.100
+
+---- what the segment gaps cost ----
+    dark-zone mean   segmented 8.331e-07   monolithic 9.480e-12   ratio 87880.13x
+    dark-zone median segmented 3.979e-08   monolithic 1.640e-13   ratio 242660.79x
+    on-axis suppr    segmented 6.164e+03   monolithic 2.466e+09
+    SAME mask on both trains -- the apodizer is the clear-pupil
+    prolate either way, so the ratio is the gaps and nothing else.
+
+    contrast comparison figure: /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s3_contrast.png
+
+S3b DONE in 4.4 min

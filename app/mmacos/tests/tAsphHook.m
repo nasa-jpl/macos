@@ -57,8 +57,17 @@ classdef tAsphHook < matlab.unittest.TestCase
             tc.verifyTrue(r1.converged, 'the asphere solve must converge');
             tc.verifyTrue(all(r1.wfe_after < r0.wfe_after), sprintf('aspheres must lower the WFE at every field: %s vs %s', ...
                 mat2str(r1.wfe_after, 3), mat2str(r0.wfe_after, 3)));
-            tc.verifyLessThan(max(r1.wfe_after), (2/3)*max(r0.wfe_after), ...
-                sprintf('the worst field must improve by more than a third (every ray counted: [496 407 467] nm vs the clipped pin [55 117 308]); got %s', mat2str(r1.wfe_after*1e9, 4)));
+            % RE-PINNED 2026-11-27: the merit is the wavefront on the exit pupil's reference sphere (it was the path
+            % to the focal plane, which counts coma twice and spherical aberration three times; there the pin was
+            % "the worst field improves by more than a third", [496 407 467] nm conic-only).  On the wavefront the
+            % conic-only solve gives [214.5 199.0 474.7] nm and h^4 + h^6 on M1 and M3 give [196.4 148.2 434.7] nm:
+            % the terms take a quarter off the 30' field and 8 % off the worst one, whose error is mostly not theirs
+            % to remove.  Both figures agree with Telescope.wavefront() read field by field (to 1 %).
+            tc.verifyLessThan(min(r1.wfe_after ./ r0.wfe_after), 0.8, ...
+                sprintf('the aspheres must take a fifth off at least one field (measured: a quarter off the 30'' field); got %s vs %s nm', ...
+                mat2str(r1.wfe_after*1e9, 4), mat2str(r0.wfe_after*1e9, 4)));
+            tc.verifyLessThan(max(r1.wfe_after), 0.95*max(r0.wfe_after), ...
+                sprintf('the worst field must improve by more than 5 %% (measured 8 %%: 474.7 to 434.7 nm); got %s', mat2str(r1.wfe_after*1e9, 4)));
             a1 = tel.spec.elt(1).asph;  a3 = tel.spec.elt(3).asph;
             tc.verifyEqual(numel(a1), 2);  tc.verifyTrue(any(a1 ~= 0) && any(a3 ~= 0), 'solved coefficients must be read back');
             tc.verifyEqual(a1, macos.get_elt_asph(1, 2), 'AbsTol', 0, 'spec must equal the engine''s AsphCoef');

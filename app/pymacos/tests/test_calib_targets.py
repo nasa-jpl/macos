@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from context import pymacos as m
-from context import rx_path
+from context import SRC, rx_path
 
 HERE = Path(__file__).resolve().parent
 SEED = 5e-3
@@ -27,7 +27,7 @@ def test_wfe_zmode_converges_on_the_named_mode_in_a_subprocess():
         "    m.init(128); m.load(%r)\n"
         "    m.calib_set_target('WFE_ZMODE', wf_zern_modes=[md]); r = m.calib()\n"
         "    print('MODE%%d %%d %%.6e' %% (md, int(bool(r['converged'])), m.get_elt_asph(1, 4)[0]), flush=True)\n"
-    ) % (str(HERE.parent / 'src'), str(rx_path('Rx_AsphCalib.in')))
+    ) % (SRC, str(rx_path('Rx_AsphCalib.in')))
     r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=900)
     assert r.returncode == 0, 'WFE_ZMODE must not kill the host:\n' + r.stdout[-2000:] + r.stderr[-2000:]
     c11, a11 = re.search(r'MODE11 (\d) (\S+)', r.stdout).groups()

@@ -10,13 +10,18 @@
 # or invoked standalone (pointing at a pre-built macos tree via MACOS_BUILD_DIR).
 #
 # Key options:
-#   MACOS_BUILD_DIR   Pre-built macos CMake tree (standalone mode only)
+#   MACOS_BUILD_DIR   Pre-built macos CMake tree (standalone mode only).
+#                     Default: this repository's own build tree, two levels
+#                     up.  The first of these that holds the smacos library:
+#                     build_release_gfortran (gfortran) or build_release
+#                     (any other compiler), then build.
 #   MATLAB_DIR        Override auto-detected MATLAB root
 #   BUILD_MMACOS      ON/OFF gate (default ON)
 #   RX_INPUT          .in file used by the smoke CTest
 #
 # Typical standalone usage (Linux):
-#   cmake -B build -DMACOS_BUILD_DIR=~/dev/macos/build_release_giza
+#   cmake -B build                  # links <repo>/build_release[_gfortran], else <repo>/build
+#   cmake -B build -DMACOS_BUILD_DIR=/path/to/another/macos/build
 #   cmake --build build
 #   ctest --test-dir build -R smoke
 #
@@ -41,6 +46,11 @@ endif()
 # ---------------------------------------------------------------------------
 # Build gate
 # ---------------------------------------------------------------------------
+# file(WRITE) only when the content changes (cmake/macos_write_if_changed.cmake)
+if(NOT COMMAND macos_write_if_changed)
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/macos_write_if_changed.cmake")
+endif()
+
 option(BUILD_MMACOS "Build the mmacos MATLAB MEX interface" ON)
 if(NOT BUILD_MMACOS)
   message(STATUS "mmacos: BUILD_MMACOS=OFF -- skipping")
@@ -55,7 +65,25 @@ if(NOT TARGET smacos)
   set(MACOS_BUILD_DIR "" CACHE PATH
       "Path to pre-built macos CMake tree (standalone mode)")
   if(MACOS_BUILD_DIR STREQUAL "")
-    set(MACOS_BUILD_DIR "$ENV{HOME}/dev/macos/build_release_giza")
+    # this repository's own build tree, matched to the compiler as the
+    # build scripts name them (BUILD.md); app/mmacos is two levels down.
+    # (Until 2026-11 the default was a retired tree under one home folder.)
+    # The first candidate that holds the library is taken; "build" is the
+    # plain `cmake -B build` at the repository root (the Windows habit).
+    get_filename_component(_macos_root "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+    if(CMAKE_Fortran_COMPILER_ID STREQUAL "GNU")
+      set(_macos_candidates "${_macos_root}/build_release_gfortran" "${_macos_root}/build")
+    else()
+      set(_macos_candidates "${_macos_root}/build_release" "${_macos_root}/build")
+    endif()
+    list(GET _macos_candidates 0 MACOS_BUILD_DIR)        # named in the error if none has it
+    foreach(_cand IN LISTS _macos_candidates)
+      if(EXISTS "${_cand}/lib/smacos.lib" OR EXISTS "${_cand}/lib/libsmacos.a")
+        set(MACOS_BUILD_DIR "${_cand}")
+        break()
+      endif()
+    endforeach()
+    set(_macos_defaulted TRUE)
   endif()
 
   if(WIN32)
@@ -65,9 +93,14 @@ if(NOT TARGET smacos)
   endif()
 
   if(NOT EXISTS "${_smacos_lib}")
+    set(_looked "")
+    if(_macos_defaulted)
+      string(REPLACE ";" ", " _looked "${_macos_candidates}")
+      set(_looked " Looked in: ${_looked}.")
+    endif()
     message(FATAL_ERROR
       "mmacos: MACOS_BUILD_DIR='${MACOS_BUILD_DIR}' does not contain "
-      "lib/smacos.lib (Windows) or lib/libsmacos.a (Linux). "
+      "lib/smacos.lib (Windows) or lib/libsmacos.a (Linux).${_looked} "
       "Build macos first or set -DMACOS_BUILD_DIR=<path>.")
   endif()
 
@@ -188,13 +221,30 @@ if(WIN32)
   # slsqplib included: libsmacos references slsqp_ symbols, but the
   # slsqp_optmz.f objects live in their own static archive (CMake target
   # slsqplib), same as the mmacos Makefile's explicit $(SLSQP_LIB) link.
-  foreach(_lib npsol.lib lapacklib.lib blaslib.lib fitslib.lib slsqplib.lib)
+  set(_mmacos_support_libs npsol.lib lapacklib.lib blaslib.lib)
+  # In an integrated build fitslib and slsqplib are targets: a file test
+  # would add them only from the second configure on (they are not built
+  # yet at the first) and change the link line.
+  if(NOT TARGET fitslib)
+    list(APPEND _mmacos_support_libs fitslib.lib)
+  endif()
+  if(NOT TARGET slsqplib)
+    list(APPEND _mmacos_support_libs slsqplib.lib)
+  endif()
+  foreach(_lib IN LISTS _mmacos_support_libs)
     if(EXISTS "${_smacos_lib_dir}/${_lib}")
       list(APPEND NPSOL_MMACOS_LIBS "${_smacos_lib_dir}/${_lib}")
     endif()
   endforeach()
 else()
-  foreach(_lib libnpsol.a liblapacklib.a libblaslib.a libfitslib.a libslsqplib.a)
+  set(_mmacos_support_libs libnpsol.a liblapacklib.a libblaslib.a)
+  if(NOT TARGET fitslib)
+    list(APPEND _mmacos_support_libs libfitslib.a)
+  endif()
+  if(NOT TARGET slsqplib)
+    list(APPEND _mmacos_support_libs libslsqplib.a)
+  endif()
+  foreach(_lib IN LISTS _mmacos_support_libs)
     if(EXISTS "${_smacos_lib_dir}/${_lib}")
       list(APPEND NPSOL_MMACOS_LIBS "${_smacos_lib_dir}/${_lib}")
     endif()
@@ -213,7 +263,7 @@ endif()
 # Write a tiny Fortran stub file -- FKPROCS_ must be first in .text
 # so the linker places a single ret at RVA 0x1000, matching the
 # layout of the working GMI.mexw64 that MATLAB R2025b accepts.
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/mmacos_stub.F"
+macos_write_if_changed("${CMAKE_CURRENT_BINARY_DIR}/mmacos_stub.F"
 "      subroutine fkprocs()\n"
 "      return\n"
 "      end\n"
@@ -277,7 +327,7 @@ endif()
 # mexFunction needs a C gateway since Fortran passes args by reference.
 # ==============================================================================
 if(WIN32)
-  file(WRITE "${CMAKE_BINARY_DIR}/mmacos_win_stubs.c"
+  macos_write_if_changed("${CMAKE_BINARY_DIR}/mmacos_win_stubs.c"
 "#include <stddef.h>\n"
 "#include <string.h>\n"
 "#include <mex.h>\n"
@@ -400,6 +450,7 @@ if(WIN32)
   target_link_libraries(mmacos PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_MMACOS_LIBS}
       ${MATLAB_LIBS}
       gdi32.lib
@@ -414,6 +465,7 @@ elseif(APPLE)
   target_link_libraries(mmacos PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_MMACOS_LIBS}
       ${MATLAB_LIBS}
       -lm
@@ -429,6 +481,7 @@ else()
   target_link_libraries(mmacos PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_MMACOS_LIBS}
       ${MATLAB_LIBS}
       -lm

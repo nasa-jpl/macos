@@ -41,18 +41,23 @@ run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s2_instrument.m')
 ```
 
 The stage reloads the stage-1 design, appends the relay, and solves the telescope and the relay
-together (the conics of M2 and M3 keep refining as the field widens). It then fits the best detector
-plane through a grid of measured field foci and finds the science-field center itself: one solve at
-a starting guess, a ±3′ map of the wavefront error, the chief ray moved to the centroid of the region
-under 0.02 waves, and one solve again there. Its report is the Section 1 report with an addendum:
+together (the figures of M2 and M3 keep refining as the field widens). It finds the science-field
+center itself: one solve at a starting guess, a ±3′ map of the wavefront error, the chief ray moved
+to the centroid of the region under 0.02 waves, and one solve again there. Last, it fits the best
+detector plane through a grid of measured field foci and polishes the figures once more on that
+detector, so that the report describes the design as it is saved. Its report is the Section 1 report
+with an addendum:
 
 <!-- transcript: ch02_report -->
 
 The ladder is in waves at 500 nm, with tilt removed, about the adopted field center (`bias` at the
 top of the field table). Every ring through 2′ is under the Maréchal bar of 0.071 waves, with room to
 spare: compare the 2′ row, and its Strehl ratio, with the Section 1 report's, where the telescope
-alone was just inside the bar. The last line of the addendum is what the relay does not fix:
-the distortion at the detector, which the M4 field-corrector solve leaves where it found it.
+alone was just inside the bar. The rings are nearly equal, the center included: the relay's field is
+curved across the ring's width, and the closing polish balances that curvature over the whole field
+and does not favor the center. The last line of the addendum is the distortion at the detector at
+three points of the stage: after the joint solve, after the M4 field-corrector solve (which stands
+down when the distortion is already under its bar), and after the closing polish.
 
 ![](media/ch02_views.png)
 

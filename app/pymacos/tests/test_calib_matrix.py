@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from context import pymacos as m
-from context import rx_path
+from context import child_env, rx_path
 
 HERE = Path(__file__).resolve().parent
 FIX = {'rigid': 'Rx_CalibRigid.in', 'zernike': 'Rx_CalibZern.in',
@@ -114,7 +114,7 @@ def test_a_trial_that_loses_the_chief_ray_does_not_kill_the_host():
         "print('TILT %%.6e' %% math.acos(-p[2] / np.linalg.norm(p)), flush=True)\n"
     ) % (os.environ.get('PYMACOS_SRC', str(HERE.parent / 'src')),   # the side-tree .so too
          str(rx_path(FIX['rigid'])))
-    r = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=900)
+    r = subprocess.run([sys.executable, '-c', code], env=child_env(), capture_output=True, text=True, timeout=900)
     assert r.returncode == 0, 'the host must survive (pre-fix: MACOS_OPS STOPPED):\n' + r.stdout[-2000:] + r.stderr[-2000:]
     tilt = float(re.search(r'TILT (\S+)', r.stdout).group(1))
     # Whether a trial loses the chief is a property of the LM path, not of the fixture: Linux loses it at 5 mrad

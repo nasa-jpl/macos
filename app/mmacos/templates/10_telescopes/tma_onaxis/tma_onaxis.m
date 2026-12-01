@@ -76,7 +76,7 @@ for i = 1:nb
     ti.set_field_bias(bias);
     ti.optimize('fields_arcmin', linspace(0,FOV_ARCMIN,3), ...
                 'dofs', [0 0 0 0 0 0 0 1], 'max_iters', 120);
-    macos.trace(numel(ti.spec.elt));  wfe(i) = rms_waves(macos.opd(), LAM);
+    wfe(i) = wf_waves(ti, LAM);
     rep = ti.check_clipping('noload', true, 'quiet', true);
     clr(i) = rep(end).ok;                                  % FP is the last optic
     fprintf('      %8.1f       %10.4f       %s\n', bias, wfe(i), ...
@@ -100,7 +100,7 @@ t3 = build_tma_(R, t, D, LAM, MODEL);
 t3.set_field_bias(bias);
 r4 = t3.optimize('fields_arcmin', linspace(0,FOV_ARCMIN,3), ...
                  'dofs', [0 0 0 0 0 0 0 1], 'max_iters', 150);
-nE = numel(t3.spec.elt);  macos.trace(nE);  wfe_f = rms_waves(macos.opd(), LAM);
+nE = numel(t3.spec.elt);  wfe_f = wf_waves(t3, LAM);
 fprintf('[4] design @ bias %g'': %.0f -> %.4f waves -> %s  (K=[%.4f %.4f %.4f])\n', ...
         bias, max(r4.wfe_before)/LAM, wfe_f, ...
         ternary(wfe_f<DIFFRACTION_LIMIT,'DIFFRACTION-LIMITED','residual'), ...
@@ -145,8 +145,11 @@ function t = build_tma_(R, t_sp, D, LAM, MODEL)
     t.add_focal_plane('FP');
     t.build();
 end
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v) / lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

@@ -121,8 +121,10 @@ pf = pupil_find(rx, field_grid);            % modifies the loaded Rx like FEX
 ```
 
 `run_pupil_id.m` drives both bundled test telescopes — `tma_onaxis`
-(fully-lit pupil) and `sz_tma` (tilted-Zernike M1, so the zone map
-auto-skips) — and prints a consolidated table across cases.
+(fully-lit pupil) and `sz_tma` (three folded sphere+Zernike mirrors) —
+and prints a consolidated table across cases. (The zone map skips
+itself, with a message, on a deck whose pupil is not fully lit; the
+`sz_tma` deck before 2026-11-29 was one.)
 
 ## Knobs (name-value)
 

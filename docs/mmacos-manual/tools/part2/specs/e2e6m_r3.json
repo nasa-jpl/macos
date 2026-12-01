@@ -1,0 +1,113 @@
+{
+ "section": "80_end_to_end",
+ "entry": "s1r_telescope(); s1r_later_stages('compare_only', true);",
+ "siblings": [
+  "e2e6m"
+ ],
+ "knobs": {
+  "file": "e2e6m_r3_params.m",
+  "from": "^    % ---- S1: the 0th-order unobscured layout",
+  "to": "^    P\\.bk\\.f_oap1"
+ },
+ "figure": "s1_shroud.png",
+ "run": {
+  "from": "=+ e2e6m round 3, S1 -- the 6 m",
+  "to": "s3b_report\\.txt\\s+\\d+ / \\d+\\s+\\d+ / \\d+"
+ },
+ "pins": [
+  {
+   "name": "fold",
+   "pattern": "M3's fold for no astigmatism linear in field: (\\S+) deg",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "start",
+   "pattern": "each mirror alone\\s+: \\S+ -> (\\S+) waves on axis",
+   "rule": "printed",
+   "format": "%.5f"
+  },
+  {
+   "name": "worst0",
+   "pattern": "field polish \\S+ : worst (\\S+) -> ",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "worst",
+   "pattern": "field polish \\S+ : worst \\S+ -> (\\S+),",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "fno",
+   "pattern": "EFL \\S+ m -> f/(\\S+)  \\[",
+   "rule": "printed",
+   "format": "%.2f"
+  },
+  {
+   "name": "dense",
+   "pattern": "-tilt max (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "shroud",
+   "pattern": "\\n\\s+shroud (\\S+) m diameter",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "det",
+   "pattern": "half-diagonal \\S+ m -> (\\S+) m clear",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "mono",
+   "pattern": "S3b dark zone mean, monolithic\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.2e"
+  },
+  {
+   "name": "mono1",
+   "pattern": "S3b dark zone mean, monolithic\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.2e"
+  },
+  {
+   "name": "seg",
+   "pattern": "S3b dark zone mean, segmented\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.2e"
+  },
+  {
+   "name": "imager",
+   "pattern": "S3c imager rms WFE \\(waves\\)\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "model",
+   "pattern": "S5  engine vs model, controlled DOFs\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "corr",
+   "pattern": "S5  corrected contrast, end\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.2e"
+  }
+ ],
+ "caption": "The launch-shroud fit the round-3 telescope stage draws (`s1_shroud.png`): end-on, every body's radial extent about the incoming-beam axis against the 8.0 m deployed shroud (black); in elevation, the train with the entry corridor shaded (the sunshade keep-out, not gated).",
+ "number": "M3's fold is tied so that the layout carries no astigmatism linear in field (%pin:p2_e2e6m_r3_fold% degrees, the first-order value confirmed by the engine). Each mirror figured alone leaves %pin:p2_e2e6m_r3_start% waves on axis and %pin:p2_e2e6m_r3_worst0% waves at the worst field point, and one polish over the field ends at %pin:p2_e2e6m_r3_worst% waves. The focal ratio is the base spheres' first order, f/%pin:p2_e2e6m_r3_fno%, inside the 12 to 20 band. The dense 7 x 7 map reads %pin:p2_e2e6m_r3_dense% waves at worst, the shroud %pin:p2_e2e6m_r3_shroud% m against the 8 m gate, and the detector, given its real size, stands %pin:p2_e2e6m_r3_det% m clear of every beam. In the table, the column `round 1` is the same stage run on the earlier telescope, which came out at f/25.39. The later stages pass every gate they passed there. What the better telescope buys is the coronagraph's floor with a monolithic primary: the dark-zone mean goes from %pin:p2_e2e6m_r3_mono1% to %pin:p2_e2e6m_r3_mono%. With the segmented primary the gaps set it, %pin:p2_e2e6m_r3_seg%. The imager reads %pin:p2_e2e6m_r3_imager% waves rms, the time series' engine run agrees with the linear model to a relative error of %pin:p2_e2e6m_r3_model% on the controlled degrees of freedom, and the corrected contrast ends at %pin:p2_e2e6m_r3_corr%. Two gates fail, as they did on the earlier telescope: the time series' check over all six degrees of freedom and the apodizer ladder's bar.",
+ "prompt": "Using templates/80_end_to_end/e2e6m_r3, run s1r_layout_search and tell me which candidates meet every gate and why the others fail; then run s1r_later_stages and tell me which later-stage numbers move with the telescope.",
+ "masks": [
+  {
+   "pattern": "DONE in [0-9.]+ min",
+   "with": "DONE in <t> min"
+  }
+ ],
+ "run_note": "The telescope stage, on a copy that carries round 1's folder beside it, then the table of the later stages. The table is read from the reports in the template's folder: the later stages themselves take about 45 minutes and 16 GB and are not rerun for the page, nor is the layout search (about 15 minutes) that picked the layout. Round 1's folder, `e2e6m`, holds the stage runners and has no page of its own."
+}

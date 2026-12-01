@@ -434,6 +434,237 @@ existing `+macos` surface; it does NOT touch Fortran.
   `lambda_over_D_pixels` / `radial_contrast` / `dark_zone_metrics`), so
   `tCoroContrast` no longer needs a PathFixture at all.
 
+### Every wavefront of `Telescope` is read at the exit pupil (2026-11-27, Dave: "Do it now")
+Until this date the class traced to its LAST element, the focal plane, for every wavefront figure
+(`realize_apertures`, both metrics; `optimize_aspheres`) and gave CALIB that element as its merit unless
+`add_pupil` had been called (`optimize`; `optimize_freeform` always).  The engine's OPD at an element is the path
+to each ray's landing point; at the focal plane that is `W - rho dW/drho` for a wavefront `W`: tilt gone, focus
+and astigmatism with the sign turned, coma doubled, spherical tripled.  Measured: `tma_onaxis` 0.0059 waves there
+(its README's figure) against 0.0034 on the sphere; a unit of M1's conic +2,729 waves of rho^4 against the sag's
+-883 (`tWavefrontAtPupil`, the -3).  Dave's ruling of 2026-09-08 (the wavefront is read at the pupil) had reached
+the sensitivities only.  Now:
+- **One reader, `pupil_opd_`**: stop at the deck's ApStop, trace to the detector, `fex(1)` (sphere centred on THIS
+  field's chief), trace to `nElt-1`, OPD.  Public faces: `t.wavefront('field',f,'remove','piston'|'tilt'|'focus')`
+  and `t.wavefront_rms(W, M, what)`.  `'tilt'` (least squares) is the default figure and the scan's `'global'`
+  metric; `'piston'` is what CALIB's OptFEX merit minimises; `'focus'` is the scan's `'refsphere'`.
+- **A design with no pupil gets one for the read or the solve and is handed back as it came** (`pupil_on_` /
+  `pupil_off_`: `add_pupil`, then the two Returns removed; nElt, the emitted deck and `res.var_elts` are the
+  caller's).  A design that carries its own pupil is read on it.  An afocal design (`add_exit_reference`) is read
+  at its terminal Reference as before: every afocal path is untouched.
+- **All three optimizers' merit is the pupil** (`OptWFElt = nElt-1`, `OptFEX= Yes`); the focal-plane merit is gone.
+  Solves land on different designs and every pinned figure moves: `tAsphHook` and `tCalibStop` were re-pinned on
+  measurement (their comments carry the old and the new numbers).
+- **Two engine fixes this needed** (`src/notes/pupil_fex_stop.md`, `src/notes/calib.md`): FEX on a pupil beyond
+  the image, and beam rows at a detector past the merit element.
+- **A script that does `macos.trace(numel(t.spec.elt)); macos.opd()` is still reading the focal plane.**  The
+  template drivers did (tma_onaxis's bias sweep among them); use `t.wavefront()`.  READMEs, manual pages and pins
+  made before this date quote focal-plane figures until each is regenerated.
+- `macos.set_elt_psi` (any element setter) after a trace needs `macos.modify()` before the next trace sees it;
+  `macos.fex` does not.
+Gate: `tWavefrontAtPupil` (8 tests; twenty-six deliberate breaks in three rounds, each caught).
+
+### The pupil merit does not hold the image: `hold_image`, `image_points`, and what every solve now reports (2026-11-27)
+Found the same day, rerunning the telescope templates on the pupil merit.
+- **The merit is taken about each field's OWN chief ray (OptFEX).  It says nothing of where the image is, nor of the
+  plate scale.**  Conics on a coaxial design cannot steer the image; tilts, decenters, radii and freeform modes can.
+  - `sz_tma` (all-sphere start, 180 mm spot): the on-axis Zernike solve reached 0.07 waves with the image 5 m across
+    the detector, chief ray 62.6 deg off its normal; the field stages lost whole fields; `calib_run failed`.
+  - `tma_offaxis`, built at f/20.0, left its field balance at f/27.6 with "0.024 waves" (0.045 with the image held;
+    the focal-plane merit had given 0.044 at f/21.0).  A better number at a drifted focal ratio is not a better design.
+- **The read itself was checked against the rays**: a reference-sphere wavefront computed in MATLAB from the rays'
+  positions, directions and path lengths at the detector gave 0.0684 waves against the engine's 0.0684.
+- **The old focal-plane merit was worse, silently**: `sz_tma`'s "0.0054 waves, diffraction-limited" on-axis design
+  had a ray spot of 16,950 um rms (Airy radius 26 um).  Check a solved design by its SPOT against the Airy radius and
+  by the chief ray's angle to the detector normal, not by one wavefront number.
+- **`t.image_points(F)`** (public): each field's chief-ray landing on the detector, 3 x K, the design's field restored.
+- **`'hold_image'`** on `optimize` and `optimize_freeform` (off when first built, ON since 2026-11-28, below): targets = `image_points` of the
+  design entering the solve, passed as `beam_pos_fov`.  Needs an off-axis field to hold the plate scale.  Not with
+  `beam_pos_fov` (error).  For a STAGED solve from a far start take the targets once from the start layout and pass
+  them as `beam_pos_fov` at every stage (`sz_tma`, `freeform_unobscured`): targets retaken from a half-solved design
+  were worse (8 to 27 waves against 1.7 to 5.8).
+- **`beam_dir` is not a hold for a multi-field solve**: one direction for every field is a telecentric image; the
+  field stages got worse (150 to 200 waves).
+- **Every `optimize` / `optimize_freeform` result now carries** `chief_shift_m`, `chief_turn_deg`,
+  `chief_off_normal_deg`, `fnum_before`, `fnum_after` (the beam's own cone at the detector), with warnings
+  `macos:design:Telescope:imageMoved` (turn > 5 deg) and `...:focalRatioMoved` (> 5 %).  One extra build and two
+  traces per solve.  An axial-only solve with radii free still drifts (tma_3plus1 stage 3: f/30.6 to f/33.7) and
+  says so; `tAsphHook`'s fixture warns too (f/1.50 to f/1.64).
+- **`design/src` read the focal plane as well** until this date: `wfe_field_diag` (its rungs over-weighted),
+  `design_report`'s Strehl (its header said exit-pupil-referenced), `tma_conic_recipe`'s axial figure.  All three now
+  go through `t.wavefront`.  **`zern_jacobian_solve` was left on the focal plane until 2026-11-30, and that broke the
+  `e2e` thread's stage 2 on this branch**: its CALIB solve (pupil merit) left 0.09 waves, the solver's polish (focal
+  plane) took it to 0.28, where the main tree ends diffraction-limited.  No test runs that stage; the manual's Part I
+  rerun found it.  Now the solver reads `t.wavefront_loaded()` (public, with `wavefront_open` / `wavefront_close`: the
+  pupil read of the deck AS LOADED, for a solver that pokes the engine between reads; `t.wavefront` re-emits and
+  would undo the poke), and `s1_telescope.m` / `s2_instrument.m` score with `t.wavefront()` (stage 1 had chosen its
+  field bias by the focal-plane figure).  Gate: `tE2eRmsWaves`, `tDesignTelescope/test_zern_jacobian_solve_corrects_injected`.
+  **Still open: the `e2e` stage-2 design is weaker than the main tree's on one scorer** (exit pupil, tilt out, 5x5
+  over +-2', waves at 500 nm): 0.003 center / 0.042 worst corner on the main tree, 0.010 / 0.089 here with the fix
+  (0.005 / 0.233 as pushed at 1970ff2a).  Field curvature: the focus term at the corners is 2.7 times the baseline's.
+  Ruled out: the image hold (same stage-1 conics with it off), a restart of the joint solve (stalls at once).  The
+  joint solve's first pass stops after 53 iterations at 0.09 waves and the field center then settles at 2.8' against
+  0.26'.  **`e2e2` on this branch (2026-11-30, in a scratch mirror of the tree):** `s2_fold.m` and `s3_score.m` run
+  from the committed stage-1 products and the design barely moves (conics in the fifth digit; stage-2 score 20.380 ->
+  19.328 nm +LStilt, 30.001 -> 29.740 nm centroid; the same PASS / FAIL lines).  Its design report's field table now
+  agrees with the example's own scorer: 0.042 waves tilt-removed at the center (21 nm) where the committed report,
+  read at the focal plane, says 0.650.  `relay_followon` is a parked study that does not run as shipped (it looks
+  for the stage products in its own folder): not rerun.  **`e2e2/s1_axial.m` does not run on `mr_merge` either**: its
+  first gate holds `seidel_seed` to the fixture's conics (max |dK| 0.30 against 1e-6), which `tE2E2Axial` stopped
+  doing on 2026-10-03 when the seed was rewritten; same numbers on both trees, so not this branch.
+  **Stage-2 recipe changed the same day (section [4h] of `s2_instrument.m`), two faults in the script itself:**
+  (1) it scored and reported BEFORE its last step refocused the detector on the field center, so the report was not
+  the deck (0.049 reported, 0.089 in the deck); (2) `zern_jacobian_solve`'s default damping (`lambda_rel` 3e-3) holds
+  back M4, the field corrector, the one mirror that flattens the field.  Now: place the detector, then a closing polish
+  on it (M4 alone at 1e-4, then every figured mirror at 3e-4, four passes), then score.  Deck: 0.034 center / 0.037
+  worst corner, the script's own figure 0.0370 (they agree); every field point Strehl 0.95 or better.  **Still weaker
+  than the main tree's deck at the center (0.003), and about 1.5x on the field average.**  Eight more passes reach
+  0.023 / 0.031 and then stop; lighter damping takes no step.  Also ruled out, each by a full stage run: the field-center
+  rule (center fixed at 0.26': 0.046 / 0.077) and the stage-1 conics (this stage 2 on the main tree's stage-1
+  telescope: 0.054 / 0.076).  What is left is the joint CALIB solve on the pupil merit, which stops near 0.09 waves
+  where the old flow reached 0.026 on its own merit; in stage 2 it runs UNHELD (the chief ray is lost in M1's hole, so
+  `hold_image` stands down with a warning).  One scorer for every such comparison: exit pupil, tilt out, 5x5 grid.
+  Later the same day: engaging the hold (M1's hole left out during the solves) does not help (0.056 / 0.058, the
+  joint solve still stops at 0.085), nor does weighting the field center 16x or 64x in the closing polish (0.034 ->
+  0.031, then no step).  The script's report and its field-map figure now describe the SAVED design (the distortion
+  line gives three stations; the figure had drawn the [4g] map taken before the detector was placed).  The manual's
+  Part I is re-pinned on this design (docs/mmacos-manual/OPEN_QUESTIONS.md).
+- **Templates**: every field balance that frees radii or rigid-body moves passes `'hold_image',true`
+  (`tma_conic_recipe`, `tma_offaxis`, `tma_3plus1`, `tma_freeform`, `rc_unobscured`, `wf2_freeform`); the READMEs carry
+  the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**
+  (0.29 waves and 0.16 waves at the field center); their earlier headline figures are withdrawn in their READMEs.
+  (Both redone since: 2026-11-28 and 2026-11-29, the confocal-start section below.)
+  The manual's Part II and the end-to-end templates still quote focal-plane figures.
+- **2026-11-28, Dave: "Default should be on as a legitimate constraint."  `hold_image` is ON unless set false.**
+  - Not applied, when not said: a solve given its own `beam_pos_fov` (those hold it); a solve for the detector
+    (`fpa_dofs`: a target fixed in space pins its piston); an afocal design or one not ending on a FocalPlane; a
+    field whose chief ray is lost (a warning, the solve runs unheld).  `res.image_held` says what was done.
+  - **Its own weight, `(lambda / (0.001 h))^2`** (h = the fields' image extent, not less than the image of one arc
+    minute): a 0.1 % plate-scale change weighs like one wave.  At the engine's weight of 1 a micron on the detector
+    weighs like a micron of wavefront, which holds DISTORTION and costs wavefront: `tAsphHook`'s f/1.7 conic solve
+    ended at [328 214 498] nm against [216 199 474] nm at the hold's weight (0.012 there) and [214 199 475] nm free,
+    the focal ratio f/1.720 to f/1.724 in all three.  `beam_wt` said by the caller is used; rows the caller gives
+    himself keep 1.  `res.beam_wt` says what was used.
+  - **The plate scale is reported from the image points, `res.plate_scale_change`**, and where this class held an
+    off-axis image point the warning is on that (`plateScaleMoved`, over 0.5 %), not on the cone's focal ratio: on
+    an eccentric section, and on a design far from corrected, the largest ray angle is not the plate scale
+    (tma_3plus1's section read f/30.6 to f/33.3 through a solve that held its image points; sz_tma's all-sphere
+    start reads f/1.09).
+  - **One field cannot hold the plate scale.**  An axial-only solve with radii free is held in pointing only;
+    tma_3plus1's axial refigure left FP2 anywhere from f/33.7 to f/65.7 depending on the path the solve took.  That
+    template now refigures over the patch's own fields (worst 0.0029 waves, relayed pupil 0.076 mm of astigmatism).
+  - Two tests about other things switch the hold off and say why: `tBeamDirHook` (its leak check and control) and
+    `tCalibStop` (a pinned LM trajectory).  READMEs carry the figures of 2026-11-28 (held, own weight).
+- Do not edit ANY tracked file (a README included) while `run_mmacos_tests.sh` runs: its clean-tree guard fails the
+  class (tAsphHook returned 1 with 3 of 3 passing).
+
+### A sphere+Zernike design starts mirror by mirror, and its linear astigmatism goes in the folds (2026-11-28, Dave: "see if you can do a good job with freeform_unobscured")
+`templates/10_telescopes/freeform_unobscured` ended at 0.16 waves on axis and 0.8 to 7.2 waves over a 1 arcmin field. It is
+now diffraction limited over that field (0.043 waves at the center, 0.059 rms / 0.27 PV at 1 arcmin, 500 nm, 8 m) with a
+smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template's README has the tables):
+- **`design/src/confocal_start.m`**: each mirror is figured ALONE for a sharp axial image (M1 for its focus, M2 for the
+  intermediate image, M3 for the final one). One mirror and one field per solve: seconds, 0.0001 waves on axis, millimeter
+  coefficients. All three at once from the spheres stalls (0.16 waves; M1 alone in the FULL layout stalls at 110 waves).
+  While mirror k is figured the mirrors after it are flat folds inside its converging beam (the builder wants three mirrors;
+  a mirror's frame depends only on what is before it). Every mirror must leave a real image, else it is refused by name.
+- **Normalization radius = the zone the beams use** (`field_zone_lmon`), measured on the stage where the mirrors before are
+  already figured: on the all-sphere layout M3's rays spread over 0.70 m, the true beam is 0.07 m. The template had 4 m on
+  every mirror (a coefficient of -272 m on M3); the end-to-end templates already used the zone.
+- **What is left after a confocal start is astigmatism LINEAR in field, and it belongs to the folds.** 11.5 waves per arcmin
+  here, in proportion to the tangent of M3's fold, its sign turning with the fold; with it fitted out 0.04 waves are left.
+  M1/M2 at -7.2/8.46 deg are the two-mirror pair that cancels; a 1:1 third mirror adds its own. The freeforms can only trade
+  it for a tilted image: three field solves reached 2.2 waves per arcmin with the detector 33 deg off the chief ray.
+  **`design/src/confocal_fold.m`** finds the fold that removes it (a secant over confocal starts; `info.linear_astig_m` is
+  the odd-in-field part of the astigmatism coefficient, x field in the 45 deg term, y field in the 0 deg term).
+- **The fold's direction is a packaging choice**: M3 folded +4 deg or more sends it outward (envelope 2.0 D to 2.7 D), -3 to
+  -6 deg brings it in beside M1 (1.51 D). The shipped folds are -7.2 / 7.06 / -4.
+- **Then ONE polish over the field**, three mirrors together, the image held at the hold's own weight (the template held it
+  at full stiffness, which forbade M3 any field work): 0.56 -> 0.059 waves worst. What limits the field now is field
+  curvature and quadratic astigmatism (a focus sag of +-265 um over +-1 arcmin), not the freeform basis.
+- **Two warnings silenced inside `confocal_start` only, with the reason beside each**: the conic seed's near-singular matrix
+  for a flat stand-in (the seed is unused: base spheres), and `focalRatioMoved` for a single-mirror solve from a sphere (the
+  cone of a beam hundreds of waves out is not a focal ratio).
+- **Gate**: `tests/tConfocalStart.m` (4 tests, 40 s): sharp per-mirror images, zone radii, millimeter coefficients; the
+  linear astigmatism read the same along x and y, 11.5 waves, in the ratio tan 12 / tan 6 at half the fold, sign turned at
+  -12; the fold found from two degrees away (7.063) and the field under 0.35 waves before any polish; refusals by name.
+  Twelve deliberate breaks, each caught (the search's stopping rule only after the test was started farther away).
+- **`sz_tma` redone the same way (2026-11-29, Dave: "do the same for sz_tma")**: same spheres for M1 and M2, 1 um,
+  +-2 arcmin. With the fold found (7.0645 deg) and the polish, M3 at its old 3 m leaves 0.12 waves at 2 arcmin: field
+  curvature and quadratic astigmatism, which the LAST MIRROR'S RADIUS sets (it images 1:1, a radius past the
+  intermediate image). M3 at 4.5 m: 0.062; at 6 m (shipped, M2 to M3 31 m): 0.026 center, 0.035 rms / 0.16 PV at the
+  edge, envelope 1.57 D (bodies counted, see below; 1.55 D was the on-axis beam), sag +-0.32 mm. With focus and astigmatism fitted out every radius is under 0.008 waves. The
+  fold that removes the linear term does not move with the radius (7.0665, 7.0650, 7.0645). Was 0.29 / 5.84 waves.
+  `tConfocalStart` holds the start's half of it (0.52 -> 0.31 waves at 2 arcmin, 3 m -> 6 m). `sz_tma.in` regenerated
+  (1185 of 1185 rays on reload); `run_pupil_id('sz_tma')` reads that deck.
+- **A realized aperture's centre is an offset in the element's OWN aperture frame; read it through
+  `Telescope.aperture_center(k)`** (2026-11-29, Dave: "Fix the layout viewer and the design report table"). The frame
+  fix of 2026-10-29 changed what `spec.elt.ap` / `ap_rect` mean and two readers went on taking the pair as global x,y:
+  - the layout viewer (`draw_plane_`) drew every mirror off the global axis AT the axis, metres from its rays (sz_tma's
+    M2, M3 and detector; right for an eccentric section of an on-axis parent, whose vertices sit on the axis, which is
+    why it went unseen);
+  - `packaging_report` counted such a body as its radius alone, so the envelope fell back to the on-axis beam. It now
+    takes the farthest rim point (the detector's corners). sz_tma 1.55 D -> 1.57 D (the detector's corner); the
+    M3-radius rows 1.52 / 1.53 / 1.57 D. `freeform_unobscured` sets no apertures: 1.51 D is its beams, unchanged.
+  Pinned-axis sections read the same as before (their offsets were already global y).
+- **`check_clipping` does not charge a detector with its own pupil-retrace legs** (same day): after `add_pupil` the two
+  Return surfaces sit just before the detector and their legs start on its image, so the table said "CLIP" (clearance
+  -6e-7 m, 159 crossings) on a clear design. Skipped for that detector only (kinds Return, Return, FocalPlane in a row).
+  `design_report` now calls the check quiet and no longer drops the detector by name. Its `aoi_report` table still
+  prints above the report.
+- **Found, not fixed: `check_clipping` cannot flag a detector that sits in another beam.** A body is its on-axis beam
+  footprint, and a detector's is its image, microns across: the coaxial three-mirror layout's detector, inside the
+  M2 -> M3 beam, reads 0 crossings. Only its clearance figure shows it. (The realized `ap_rect` is the true size.)
+- Gate: `tests/tApertureFrame.m`, three tests added (9 in all, 12 s): a surface does not move in the drawing when its
+  aperture is set; a body reaches at least as far from the axis as its own beam; the verdict on every body is the same
+  before and after `add_pupil`, and `design_report` prints no table. Three deliberate breaks, each caught.
+- **Still open**: the July verdict "the basis is the wall" was reached on the focal-plane read and the uncorrected
+  folds and no longer stands as written; `align_focal_plane` calls a curved field's foci "near-collinear" (its test
+  is planarity, sv2 against sv3; wording only).
+- **`e2e6m/s1_telescope.m` no longer reproduces its design on this branch; the telescope is redone as round 3,
+  `templates/80_end_to_end/e2e6m_r3`** (found and redone 2026-11-29). Round 1's staged solve (three mirrors at once
+  from the spheres, folds -5.6 / 5.9 / 8.0) ends at 5.33 waves, f/169.5, detector tilt 81.7 deg here; on the base
+  9f77de6f it prints 0.0702 waves, f/11.76. Round 1's COMMITTED deck `e2e6m/s1_telescope.in` is sound but out of band:
+  on the pupil read 0.007 waves at the center, 0.044 rms / 0.18 PV worst over +-0.35 arcmin, EFL 153.6 m, f/25.6
+  (its report says f/25.39 against the gate of 12 to 20). **Correction:** commit c05983bc's message and the first
+  version of this entry gave that deck as "0.015 center, 0.059 rms / 0.30 PV"; those were a REBUILT copy at f/11.76,
+  not the committed deck.
+  - Round 3: layout R 38.4 / 3.8 / 4.0 m, T 17.5 / 14.5 m, folds -5.6 / 5.7 / 5.7498 (M3's tied), then the
+    three-step recipe. f/16.66, 0.0003 waves dense max over +-0.35 arcmin (0.001 on the 0.50 arcmin ring), shroud
+    7.324 m, 4 of 4 bodies clear, detector 0.127 m clear at its real size, reload 1185/1185. `s1r_layout_search` is
+    two-stage on purpose: on base spheres the beam at M3 and the image is a blur tens of cm wide, so only the f/#,
+    the M1+M2 envelope and M2's clearance are judged there; survivors are figured (`confocal_start`) and every body
+    judged on the figured design.
+  - **`design/src/linear_astig_fold.m`**: the tied fold from first order alone (radii, spacings, the other folds;
+    sum_k (1+m_k) tan t_k prod_{j>k} m_j = 0, virtual object negative). Matches `confocal_fold` to about 0.01 deg on
+    8 cases (list in its header), so a search ties the fold for every candidate at no cost and the engine confirms
+    it in one reading. Gate: `tConfocalStart/test_the_first_order_fold_is_the_fold_the_engine_finds`.
+  - **`check_clipping` skips every leg that LEAVES a `Return` surface**, for every body: construction for the
+    wavefront read, not light. With the exit pupil farther from the image than the last mirror, that leg runs back
+    through the mirror and it read "body-in-beam at M3". Gate: the 6 m case in `tApertureFrame`.
+  - Round 1's later stages run on it through `s1r_later_stages` (S2 to S5, S3b, S3c): every gate that passed in
+    round 1 passes; the two that failed there fail the same way. Monolithic dark zone 3.64e-10 -> 9.48e-12,
+    segmented 8.70e-07 -> 8.33e-07, imager 0.0042 -> 0.0006 waves. Two round-1 runner defects mended on the way:
+    `s3_backend.m` declared `fold_` twice (a parse error on R2026a), and `s5_timeseries.m` masked the nominal map by
+    `W ~= 0` (zero is not no ray: 6 valid pixels of 40306 read exactly 0 on this telescope); it reads the harvest's
+    `per_field_mask_2d` now.
+  - **Memory:** model-1024 stages take about 12 GB in one MATLAB; the apodizer ladder on top of a loaded engine was
+    OOM-killed at 14 GB and ran in a session of its own. The whole suite at `-j 2` under a 12 GB cap is killed at the
+    PROPER coronagraph group (two 1024 shards): run that group and `tEn*` serially.
+  - Manual (Dave 2026-11-30, shape left to CCL): `e2e6m_r3` is the 6 m example's ONE page (telescope run live +
+    the later-stage table via `s1r_later_stages('compare_only',true)`, read from the committed reports), ahead of
+    round 2's; round 1's page is removed, its folder keeps the runners. The README's text before its first
+    heading IS the page's introduction: keep it an exposition of the example, history below.
+  - Standing check: `tE2e6mR3` (fast group) reads the COMMITTED round-3 deck. No test ran round 1's stage, which is
+    how it broke unseen.
+  - NOT done: round 2 (`e2e6m_r2`, 240 files) and the fixtures of `tEpDomeGate` / `tDwDx` still stand on round 1's
+    telescope, so round 1's files stay as they are. `check_clipping` still cannot flag a detector in a foreign beam
+    (its body is its image footprint); the round-3 stage and search charge the detector its real half-diagonal.
+- **The manual's Part I thread needs a re-pin when this branch merges** (found 2026-11-29: the listing gate refused
+  `ch01_telescope`). `e2e/s1_telescope.m` on this branch gives a sound, slightly different telescope: 71.98 m against
+  the pinned 72.14 m, M3's conic -0.821 against -0.972, 2 arcmin ring 0.067 against 0.069 waves, detector tilt 1.10
+  against 0.002 deg. Chapters 2 to 8 consume its deck. Lesson: after a change to a design-layer default or merit, run
+  the manual's gate (`regen_mmacos_transcripts.py <driver>`, no `--repin`: it writes nothing when a listing moved) on
+  the end-to-end drivers; the test suite does not run those templates.
+
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit
 on the M2→M3 beam).  `Telescope.diagram()` = cheap marginal-beam side

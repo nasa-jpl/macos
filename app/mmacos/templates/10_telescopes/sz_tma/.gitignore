@@ -1,0 +1,3 @@
+# Outputs of sz_tma.m other than the deck (sz_tma.in is tracked).
+*.png
+*_report.txt

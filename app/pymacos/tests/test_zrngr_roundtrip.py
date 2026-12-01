@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from context import pymacos as m
-from context import rx_path
+from context import SRC, rx_path
 
 HERE = Path(__file__).resolve().parent
 MODEL, NPASS = 256, 32168
@@ -42,8 +42,10 @@ FILES = ('Rx_ZrnGrRoundTrip.in', 'Rx_ZrnGrOverflow.in', 'tst_zrngr_grid.txt')
 def staged(tmp_path, monkeypatch):
     # a SHORT directory: the engine refuses path + name over 128 characters, and macOS's pytest
     # tmp_path is ~100 characters before the file name (CCMac's Mac gate 2026-10-19)
+    # Windows has no /tmp: use the system temp dir there (~40 characters)
     import tempfile
-    tmp_path = __import__('pathlib').Path(tempfile.mkdtemp(prefix='zrngr_', dir='/tmp'))
+    short = None if sys.platform == 'win32' else '/tmp'
+    tmp_path = __import__('pathlib').Path(tempfile.mkdtemp(prefix='zrngr_', dir=short))
     for f in FILES:
         shutil.copy(rx_path(f), tmp_path / f)
     monkeypatch.chdir(tmp_path)
@@ -83,7 +85,7 @@ def test_overflow_deck_completes_and_counts_in_a_subprocess(staged):
         "_, _, _, ok, p = m.getRayInfo(int(nr))\n"
         "print('NPASS', int(np.count_nonzero(np.asarray(ok)[1:] & np.asarray(p)[1:])), flush=True)\n"
         "print('NOVF', m.grid_idx_ovf(), flush=True)\n"
-    ) % (str(HERE.parent / 'src'), MODEL, FILES[1])
+    ) % (SRC, MODEL, FILES[1])
     r = subprocess.run([sys.executable, '-c', code], cwd=staged, capture_output=True, text=True, timeout=600)
     assert r.returncode == 0, 'the overflow deck must not kill the host:\n' + r.stdout[-2000:] + r.stderr[-2000:]
     assert int(re.search(r'NPASS (\d+)', r.stdout).group(1)) == NPASS
