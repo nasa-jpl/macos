@@ -523,6 +523,11 @@ Found the same day, rerunning the telescope templates on the pupil merit.
   telescope: 0.054 / 0.076).  What is left is the joint CALIB solve on the pupil merit, which stops near 0.09 waves
   where the old flow reached 0.026 on its own merit; in stage 2 it runs UNHELD (the chief ray is lost in M1's hole, so
   `hold_image` stands down with a warning).  One scorer for every such comparison: exit pupil, tilt out, 5x5 grid.
+  Later the same day: engaging the hold (M1's hole left out during the solves) does not help (0.056 / 0.058, the
+  joint solve still stops at 0.085), nor does weighting the field center 16x or 64x in the closing polish (0.034 ->
+  0.031, then no step).  The script's report and its field-map figure now describe the SAVED design (the distortion
+  line gives three stations; the figure had drawn the [4g] map taken before the detector was placed).  The manual's
+  Part I is re-pinned on this design (docs/mmacos-manual/OPEN_QUESTIONS.md).
 - **Templates**: every field balance that frees radii or rigid-body moves passes `'hold_image',true`
   (`tma_conic_recipe`, `tma_offaxis`, `tma_3plus1`, `tma_freeform`, `rc_unobscured`, `wf2_freeform`); the READMEs carry
   the figures of 2026-11-27.  **`sz_tma` and `freeform_unobscured` are NOT diffraction-limited on the right merit**

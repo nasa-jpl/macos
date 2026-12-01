@@ -363,7 +363,7 @@ r5c = zern_jacobian_solve(t, cset, 'modes', imodes, 'type', P.ztype, ...
 d4e = wfe_field_diag(t, F2s, 'quiet', true);  % the state the deck carries
 wfe_ff = max(d4e.rms_raw);  wfe_ft = max(d4e.rms_tilt);
 cmax = arrayfun(@(k) coef_max_(t, k), pm);     % ... and its coefficients
-[dx1, ~] = distortion_(t, F2s);                % ... and its distortion
+[dx2, ~] = distortion_(t, F2s);                % ... and its distortion
 fprintf(['\n[4h] detector placed, closing polish on it (M4, then elts %s): ', ...
          'worst %.4f -> %.4f -tilt waves (%.4f raw) -> %s\n'], ...
         mat2str(cset), max(d5a.rms_tilt), wfe_ft, wfe_ff, ...
@@ -405,20 +405,25 @@ try
     fprintf('\n[6] standard views: s2_views.png\n');
 catch ME, fprintf('\n[6] view_std skipped (%s)\n', ME.message); end
 try
-    % +-3' map (Dave: widen past the science patch) reusing the [4g]
-    % measurement; overlays = the 0.02-waves contour, the +-2' science
-    % patch, the chief (+) and the good-region centroid (o)
-    scan = struct('fields', thw, 'wfe', dw.rms_raw(:));
+    % +-3' map (Dave: widen past the science patch) OF THE SAVED DESIGN:
+    % mapped again here, because the [4g] map is the one the field center
+    % was chosen on, taken before [4h] placed the detector and polished
+    % (until 2026-11-30 this figure drew that earlier map).  Overlays =
+    % the 0.02-waves contour, the +-2' science patch, the chief (+) and
+    % the centroid of this map's good region (o), when it has one.
+    dwf = wfe_field_diag(t, Fw, 'quiet', true);
+    mrf = dwf.rms_raw(:) < P.inst.field_center_thresh;
+    scan = struct('fields', thw, 'wfe', dwf.rms_raw(:));
     f1 = t.view_field_map(scan, 'kind', 'contour');
     ax = f1.CurrentAxes;  hold(ax, 'on');
     nm = P.inst.map_n;  aax = linspace(-h3, h3, nm);
-    contour(ax, aax, aax, reshape(dw.rms_raw(:), nm, nm), ...
+    contour(ax, aax, aax, reshape(dwf.rms_raw(:), nm, nm), ...
             [1 1]*P.inst.field_center_thresh, 'k--', 'LineWidth', 1.2);
     rectangle('Parent', ax, 'Position', [-h2 -h2 2*h2 2*h2], ...
               'EdgeColor', 'w', 'LineStyle', ':', 'LineWidth', 1.1);
     plot(ax, 0, 0, 'w+', 'MarkerSize', 10, 'LineWidth', 1.5);
-    if any(mr)
-        plot(ax, dx_c, dy_c, 'wo', 'MarkerSize', 8, 'LineWidth', 1.5);
+    if any(mrf)
+        plot(ax, mean(thw(mrf,1)), mean(thw(mrf,2)), 'wo', 'MarkerSize', 8, 'LineWidth', 1.5);
     end
     saveas(f1, fullfile(exdir, 's2_wfe_field.png'));  close(f1);
     fg = figure('Visible','off');
@@ -471,8 +476,8 @@ add = { ...
          char(P.inst.field_center), s1.bias, P.inst.field_dy_arcmin, bias2, ...
          P.inst.field_center_thresh, dx_c, dy_c)
  sprintf('     %s', strtrim(sprintf('%+.2f/%.3f/%.3f  ', [scan_dy; scan_w.'])))
- sprintf('   distortion (M4 reflective field-corrector solve): %.1f -> %.1f um rms at the detector', ...
-         dx0*1e6, dx1*1e6)
+ sprintf(['   distortion at the detector, um rms: %.1f after the joint solve -> %.1f after the M4 ', ...
+          'field-corrector solve -> %.1f after the closing polish'], dx0*1e6, dx1*1e6, dx2*1e6)
  '======================================================='};
 addtxt = sprintf('%s\n', add{:});
 fprintf('%s', addtxt);
@@ -481,7 +486,7 @@ fprintf(fid, '%s%s', rpt.text, addtxt);  fclose(fid);
 fprintf('    report: s2_report.txt\n');
 
 save(matfile, 'P', 'r3', 'r4', 'r4b', 'lz', 'fa', 'rpt', 'pm', 'relay', ...
-     'r4w', 'r4c', 'r_hole', 'd0', 'd4', 'd4e', 'dx0', 'dx1', ...
+     'r4w', 'r4c', 'r_hole', 'd0', 'd4', 'd4e', 'dx0', 'dx1', 'dx2', ...
      'r5w', 'r5c', 'd5a', '-append');
 fprintf('\nStage 2 complete.  Next: s3_segmentation.m.\n');
 

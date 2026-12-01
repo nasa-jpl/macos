@@ -1,10 +1,10 @@
     ==== run_met: <thread>/e2e_pie.in ====
     [0] e2e_pie: 7 segments (Pie tiling), 17 elements; 11950/12128 rays pass
 
-    [1] as-built truss: 48 beams (6 launchers/segment + aft ring on elt 9), 6 fiducials at r=0.1963 on elt 8
-        trace parity: 11950/12128 rays pass (bare 11950/12128), rmsWFE 4.197e-09 (bare 4.197e-09)
+    [1] as-built truss: 48 beams (6 launchers/segment + aft ring on elt 9), 6 fiducials at r=0.1964 on elt 8
+        trace parity: 11950/12128 rays pass (bare 11950/12128), rmsWFE 8.392e-08 (bare 8.392e-08)
         aft-beam hole clearance (effective hole r=0.232 (design override)):
-          crossing radii [0.1798 0.226 0.1807 0.182 0.226 0.1763] -> min margin 0.005971 (CLEAR)
+          crossing radii [0.1798 0.226 0.1807 0.182 0.226 0.1763] -> min margin 0.005969 (CLEAR)
 
     [2] dedx 72x54 (SI);  dldx 48x54 engine-FD vs analytic: < 1e-05 max rel  PASS
 
@@ -19,8 +19,8 @@
         as-built WEM (per unit gauge noise, suite ratios held;
         prior split: < 1e-12 nm tilt / 0.2173 nm non-tilt):
           config        WEM_full  WEM_tilt WEM_ntilt  floor_ntilt
-          MET only        15.322     0.000    15.322       0.1159
-          edge+MET         3.943     0.000     3.943       0.0926
+          MET only        15.321     0.000    15.321       0.1160
+          edge+MET         3.947     0.000     3.947       0.0926
         observability: H 120x54, sv(H*sqrt(X)) 7.185e-10 .. < 1e-15 (cond 3.24e+06)
         products: dxde 54x72, dxdl 54x48, dwde 59750x72, dwdl 59750x48
 
@@ -31,17 +31,17 @@
 
     [4b] configuration comparison (WEM per unit gauge noise):
           config         | MET_full MET_tilt   MET_nt | e+M_full e+M_tilt   e+M_nt |    flr_nt  min_sep
-          as-built       |   15.322    0.000   15.322 |    3.943    0.000    3.943 |    0.0926 
-          optimized      |    3.877    0.000    3.877 |    1.782    0.000    1.782 |    0.0922 
-          corner_pairs   |    4.102    0.000    4.102 |    1.799    0.000    1.799 |    0.0922  0.01502
+          as-built       |   15.321    0.000   15.321 |    3.947    0.000    3.947 |    0.0926 
+          optimized      |    3.878    0.000    3.878 |    1.785    0.000    1.785 |    0.0922 
+          corner_pairs   |    4.102    0.000    4.102 |    1.802    0.000    1.802 |    0.0922  0.01502
 
     [5] Monte-Carlo (200 draws): 0.020 nm rms  (analytic 0.020) [2.0%]
     metric chart (w_post / w_prior):
         prior         1
         edge only     0.4348
         MET only      0.1357
-        edge+MET      0.09435
-        edge+MET opt  0.09252
+        edge+MET      0.09436
+        edge+MET opt  0.09253
 
     [6] figures: <thread>/e2e_pie_met_layout.png, <thread>/e2e_pie_metopt_layout.png, <thread>/e2e_pie_met_view_rx.png, <thread>/e2e_pie_met_metric.png
     preset saved: <thread>/e2e_pie_met_preset.mat (reusable as-built for future Pie builds)

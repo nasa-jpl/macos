@@ -115,7 +115,16 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   Same day, the stage-2 script was changed (it scored before its last step moved the detector, and the
   solver's damping held back the field corrector): the deck is now 0.034 at the center and 0.037 at the
   worst corner, and the script's reported figure is the deck's.  Better at the corner than the pinned
-  design, weaker at the center.  Still not pinned.
+  design, weaker at the center.
+  **RE-PINNED 2026-11-30 on that design** (nine drivers, `--repin`, the listings read before the commit).
+  What a reader of Part I now sees against the pins of 2026-11-18: the instrument's rings nearly equal
+  (0.028 to 0.037 waves, the center 0.034 where it was 0.007); the adopted field center 2.8' off axis
+  (0.26'); distortion 56 um rms (208); the coronagraph behind it at 0.050 waves at its detector (0.010);
+  the loop chapters unchanged to three digits (corrected 11.82 nm, Strehl 0.978).  Chapter 6's grid-poke
+  linearity figure moved from 0.26 to 0.69 and is not explained beyond what the page already says.
+  Open: the field center is weaker than `mr_merge`'s design; a different relay recipe, as round 3 was
+  for the 6 m telescope, is the next step, and a re-pin follows it.  Chapter 8e still reads the
+  library's committed stage 9 to 11 products, which stand on the older telescope.
 - **Part II: `tma_onaxis`'s README table predates the engine it runs on** (1' bias: 0.0074 waves in the README,
   0.0059 live; the whole sweep lower by about a fifth, same shape).  The page prints the live sweep.
   **RESOLVED 2026-10-26 (Dave: the live numbers are the ones to show):** the README's table carries the live

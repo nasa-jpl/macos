@@ -1,31 +1,31 @@
-ch01_efl_m	72.14 m
-ch01_fno	f/18.04
+ch01_efl_m	71.98 m
+ch01_fno	f/18.00
 ch01_lamD_mas	25.78 mas
 ch01_bias_arcmin	2'
 ch01_hole_r_m	0.232 m
 ch01_rays_pass	1168
 ch01_rays	1185
 ch02_nelt	11
-ch02_efl_m	72.71 m
-ch02_fno	f/18.18
+ch02_efl_m	72.04 m
+ch02_fno	f/18.01
 ch02_rays_pass	1168
 ch02_rays	1185
-ch02_ctb_fno	f/17.87
-ch02_ctb_fno_u	f/17.69
-ch02_ctb_fno_v	f/18.47
-ch02_ctb_bias	0.26′
+ch02_ctb_fno	f/18.03
+ch02_ctb_fno_u	f/18.00
+ch02_ctb_fno_v	f/18.00
+ch02_ctb_bias	2.80′
 ch02_ctb_asbuilt	104
-ch02_ctb_foap1	0.382 m
-ch02_ctb_simg	465.1 mm
+ch02_ctb_foap1	0.385 m
+ch02_ctb_simg	470.0 mm
 ch02_ctb_pass	1168
 ch02_ctb_rays	1185
-ch02_ctb_ell_a	20.7
-ch02_ctb_ell_b	19.8
-ch02_ctb_wfe	0.0103 waves
+ch02_ctb_ell_a	20.5
+ch02_ctb_ell_b	20.5
+ch02_ctb_wfe	0.0495 waves
 ch02_ctb_edge	0.21″
-ch02_ctb_w2_edge	0.15
-ch02_ctb_w1_edge	0.001 mm
-ch02_ctb_w2_10	44%
+ch02_ctb_w2_edge	0.14
+ch02_ctb_w1_edge	0.4 µm
+ch02_ctb_w2_10	42%
 ch02_ctb_mag	187
 ch02_ctb_np1	1168
 ch02_fold_reach	6.7 m
@@ -33,16 +33,16 @@ ch02_fold_gate	5.0 m
 ch02_fold_f0_m	0.30 m
 ch02_fold_f0_aoi	4°
 ch02_fold_rays	1168
-ch02_fold_wfe	0.0102 waves
+ch02_fold_wfe	0.0495 waves
 ch02_fold_wfe_dev	< 0.0002 waves
-ch02_fold_walk10	4.70 mm
+ch02_fold_walk10	4.51 mm
 ch02_fold_walk_dev	< 1 %
 ch02_fold_aoi_max	5°
 ch02_fold_zmax	0.90 m
-ch02_fold_margin	0.234 m
-ch02_fold_clear	149 mm
+ch02_fold_margin	0.232 m
+ch02_fold_clear	151 mm
 ch02_fold_own	31 mm
-ch02_fold_fm	-22 mm
+ch02_fold_fm	-44 mm
 ch02_fold_len	7.19 m
 ch02_fold_tel_len	6.58 m
 ch02_bench_chief_agree	< 1e-09
@@ -73,37 +73,37 @@ ch04_rows	59750
 ch04_dwdx_cols	90
 ch04_dwdz_cols	56
 ch04_dwdz_rank	56
-ch04_dwdz_cond	5.368e+00
+ch04_dwdz_cond	5.369e+00
 ch04_dwdgrid_cols	42
 ch04_dwdgrid_rank	42
-ch04_dwdgrid_cond	1.398e+00
+ch04_dwdgrid_cond	2.732e+00
 ch05_dldx_rel	< 1e-05
 ch05_tilt_prior	< 1e-12
 ch05_h_svmin	< 1e-15
 ch05_beams	48
 ch05_edge_rows	72
 ch05_dofs	54
-ch05_hole_margin	0.005971
-ch05_asbuilt_met	15.322
-ch05_asbuilt_emet	3.943
-ch05_optimized_met	3.877
-ch05_optimized_emet	1.782
+ch05_hole_margin	0.005969
+ch05_asbuilt_met	15.321
+ch05_asbuilt_emet	3.947
+ch05_optimized_met	3.878
+ch05_optimized_emet	1.785
 ch05_mc_draws	200
 ch05_mc_nm	0.020
 ch05_mc_analytic_nm	0.020
 ch06_x_pokes	54
-ch06_x_w	2.83e-03
+ch06_x_w	2.84e-03
 ch06_x_l	< 1e-05
 ch06_x_e	< 1e-06
-ch06_z_w	9.61e-04
+ch06_z_w	6.12e-04
 ch06_g_pokes	42
-ch06_g_w	2.63e-01
-ch06_a_corr_390	44.02
-ch06_a_corr_400	0.843
-ch06_a_corr_500	11.81
-ch06_b_corr_390	45.35
-ch06_b_corr_400	23.64
-ch06_b_corr_500	30.15
+ch06_g_w	6.89e-01
+ch06_a_corr_390	44.03
+ch06_a_corr_400	0.8971
+ch06_a_corr_500	11.82
+ch06_b_corr_390	45.07
+ch06_b_corr_400	24.26
+ch06_b_corr_500	31.39
 ch06_ref_chief_rms	188.9
 ch06_ref_chief_mean	178.4
 ch06_ref_mean_mean	< 1e-09
