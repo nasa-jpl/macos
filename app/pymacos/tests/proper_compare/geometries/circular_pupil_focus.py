@@ -2,9 +2,8 @@
 Single-source-of-truth geometry: circular unobstructed pupil at the
 entrance, single ideal lens, focal plane.
 
-Both PROPER and macos render their version of this problem from the
-constants here, so the comparison test cannot drift apart on
-geometry parameters.
+PROPER renders this problem from the constants here
+(tests/proper_compare/test_psf.py).
 """
 from dataclasses import dataclass
 
@@ -51,17 +50,3 @@ def proper_run(geom: CircularPupilFocus):
     intensity = (abs(psf_field) ** 2 if psf_field.dtype.kind == "c"
                  else psf_field)
     return intensity, sampling
-
-
-def macos_rx_text(geom: CircularPupilFocus) -> str:
-    """Generate a minimal macos .in prescription for this geometry.
-
-    Returned as a string so the test can write it to session_dir's
-    temp .in file. NOTE: this is a stub — needs to be filled in with
-    a valid Source + Reflector/Lens + FocalPlane block once the test
-    is wired up against pymacos's load() expectations.
-    """
-    raise NotImplementedError(
-        "macos_rx_text(): fill in once the source/lens/detector "
-        "prescription convention is settled."
-    )

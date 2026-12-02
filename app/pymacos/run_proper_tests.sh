@@ -106,10 +106,10 @@ if [[ $do_nsweep -eq 1 ]]; then
     sn=$?
 fi
 
-# (test_psf.py is a leftover skip; include for completeness but its
-# status doesn't gate the overall run.)
+# (test_psf.py is a PROPER-only sanity check; its status doesn't gate
+# the overall run.)
 echo
-echo "=== Auxiliary (test_psf -- mostly skipped) ==="
+echo "=== Auxiliary (test_psf -- PROPER-only sanity check) ==="
 pytest proper_compare/test_psf.py "${pytest_args[@]}" || true
 set -e
 
