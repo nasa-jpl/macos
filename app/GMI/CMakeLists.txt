@@ -173,13 +173,24 @@ if(WIN32)
   # their own static archive (CMake target slsqplib) -- link it after
   # smacos so the reference resolves, same as the GMI Makefile's
   # explicit $(SLSQP_LIB) addition.
-  foreach(_lib npsol.lib lapacklib.lib blaslib.lib slsqplib.lib)
+  set(_gmi_support_libs npsol.lib lapacklib.lib blaslib.lib)
+  # In an integrated build slsqplib is a target: a file test would add it
+  # only from the second configure on (it is not built yet at the first)
+  # and change the link line.
+  if(NOT TARGET slsqplib)
+    list(APPEND _gmi_support_libs slsqplib.lib)
+  endif()
+  foreach(_lib IN LISTS _gmi_support_libs)
     if(EXISTS "${_smacos_lib_dir}/${_lib}")
       list(APPEND NPSOL_GMI_LIBS "${_smacos_lib_dir}/${_lib}")
     endif()
   endforeach()
 else()
-  foreach(_lib libnpsol.a liblapacklib.a libblaslib.a libslsqplib.a)
+  set(_gmi_support_libs libnpsol.a liblapacklib.a libblaslib.a)
+  if(NOT TARGET slsqplib)
+    list(APPEND _gmi_support_libs libslsqplib.a)
+  endif()
+  foreach(_lib IN LISTS _gmi_support_libs)
     if(EXISTS "${_smacos_lib_dir}/${_lib}")
       list(APPEND NPSOL_GMI_LIBS "${_smacos_lib_dir}/${_lib}")
     endif()
@@ -349,6 +360,7 @@ if(WIN32)
   target_link_libraries(GMI PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_GMI_LIBS}
       ${MATLAB_LIBS}
       gdi32.lib
@@ -358,6 +370,7 @@ else()
   target_link_libraries(GMI PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_GMI_LIBS}
       ${MATLAB_LIBS}
       -lm
