@@ -10,7 +10,7 @@
 # Usage:
 #   make                                     # gfortran (default)
 #   make FC=ifx                              # ifx build
-#   make MACOS_BUILD_DIR=/path/to/macos/build_release_giza
+#   make MACOS_BUILD_DIR=/path/to/macos/build_release_gfortran
 #   make MATLAB_DIR=/usr/local/MATLAB/R2025b
 ##-----------------------------------------------------------------
 
