@@ -37,6 +37,10 @@ endif()
 
 project(SMACOS LANGUAGES Fortran C)
 
+# Registers the tests the interfaces add (mmacos' smoke), so that
+# `ctest --test-dir build` finds them from the top of the build tree.
+enable_testing()
+
 option(BUILD_MACOS       "Build the MACOS executable"          ON)
 option(BUILD_SMACOS      "Build the SMACOS static library"     ON)
 option(BUILD_SMACOS_LEAN "Build the SMACOS static library"     OFF)
