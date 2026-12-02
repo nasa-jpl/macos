@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from context import child_env, rx_path
+from context import SRC, child_env, rx_path
 
 HERE = Path(__file__).resolve().parent
 
@@ -29,7 +29,7 @@ def test_three_line_endings_one_answer(tmp_path):
         "for d in %r:\n"
         "    m.load(d); w = m.traceWavefront(m.num_elt())\n"
         "    print('WFE %%s %%.12e' %% (d[-7:], w[0]), flush=True)\n"
-    ) % (str(HERE.parent / 'src'), decks)
+    ) % (SRC, decks)
     tmpd = tmp_path / 'tmpdir'
     tmpd.mkdir()
     env = child_env(TMPDIR=str(tmpd))
