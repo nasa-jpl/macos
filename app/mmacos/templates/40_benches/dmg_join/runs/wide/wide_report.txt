@@ -38,4 +38,4 @@ read        read by the same point, by ray        : gain 1.00009; left over     
 read        read by the same points, between rays : gain 0.99994; left over       0.16 pm rms,       15.65 peak to valley (0.038 % rms)
 read        against the by-ray reading: the cells differ by 0.63 pm rms, 60.91 peak to valley; the fit between rays by 0.19 pm rms, 15.77 peak to valley
 read     drawn: wide_read.png
-written: /home/dcr/dev/MACOS_sandbox/mr_merge_review/gauge_cp/app/mmacos/templates/40_benches/dmg_join/runs/wide
+written: runs/wide

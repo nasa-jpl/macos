@@ -204,7 +204,9 @@ if any(strcmp(stages, 'read'))
 end
 if engine, clear back; end
 save(fullfile(outdir, [P.name '.mat']), '-struct', 'R');
-say('written: %s', outdir);
+shown = outdir;                                              % inside this folder: said from here, so a report names no one's disk
+if strncmp(outdir, [here filesep], numel(here) + 1), shown = outdir(numel(here) + 2:end); end
+say('written: %s', shown);
 end
 
 % =====================================================================
