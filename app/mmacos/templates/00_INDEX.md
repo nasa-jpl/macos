@@ -105,6 +105,7 @@ A line marked *(no README)* is read from the entry script's first comment.
 | [`bench_layout/`](40_benches/bench_layout) | Laying out and optimizing an optical bench |
 | [`cophi_dm96/`](40_benches/cophi_dm96) | COPHI, the heterodyne camera interferometer, as the fifth DM gauge |
 | [`dm_gauge_lib/`](40_benches/dm_gauge_lib) | the ONE copy of the DM-gauge scoring machinery |
+| [`dmg_join/`](40_benches/dmg_join) | a DM-gauge bench with a joined reference beam, from ONE parameter sheet: DM size and actuator count, incidence, f-numbers, camera sampling; builds, checks and reads it (`dmgj_run`) |
 | [`pdi_dm96/`](40_benches/pdi_dm96) | the point-diffraction DM surface gauges (P, PF), same DM truth |
 | [`tg_psi_dm96/`](40_benches/tg_psi_dm96) | the optimized-plate gauge for a Xinetics 96×96 DM |
 | [`tg_psi_dm96_oap/`](40_benches/tg_psi_dm96_oap) | the 96×96 Twyman–Green DM gauge, all-reflective (OAP) variant |
