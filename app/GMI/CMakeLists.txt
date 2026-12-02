@@ -220,7 +220,12 @@ set_target_properties(GMI PROPERTIES
 # 8. Compile definitions
 # ==============================================================================
 if(WIN32)
-  target_compile_definitions(GMI PRIVATE MSWIN)
+  # MX_COMPAT_32 = API 700: GMIG.F passes plain INTEGER (4-byte) sizes to
+  # mxCreateDoubleMatrix and the copy routines.  The default (API 800) names
+  # read 8-byte sizes, so the upper half is garbage and call_GMI fails with
+  # "Requested array exceeds the maximum possible variable size".  Same as
+  # mmacos and as GMI on Linux and Mac.
+  target_compile_definitions(GMI PRIVATE MSWIN MX_COMPAT_32)
 else()
   target_compile_definitions(GMI PRIVATE MX_COMPAT_32 LNXOS)
 endif()
@@ -270,40 +275,34 @@ void mexFunction(int nlhs, mxArray *plhs[],\n\
     MEXFUNCTION_(&nlhs, plhs, &nrhs, prhs);\n\
 }\n\
 \n\
-/* mexfilerequiredapiversion: R2025b version check                     */\n\
-__declspec(dllexport)\n\
-void mexfilerequiredapiversion(unsigned int *built_by_rel,\n\
-                               unsigned int *target_api_ver) {\n\
-    if (built_by_rel)   *built_by_rel   = 0x2025bU;\n\
-    if (target_api_ver) *target_api_ver = 0x08000000U;\n\
-}\n\
-\n\
-/* mexErrMsgTxt wrapper */\n\
-void MEXERRMSGTXT800_(const char *s, int slen) {\n\
-    char buf[4096]; int n=slen<4095?slen:4095;\n\
-    memcpy(buf,s,n); buf[n]=0; mexErrMsgTxt(buf);\n\
+/* mexErrMsgTxt wrapper - libmex exports mexerrmsgtxt_ (lowercase), as    */\n\
+/* for mmacos.  No mexfilerequiredapiversion: an API-700 (MX_COMPAT_32)   */\n\
+/* mex does not export one.                                               */\n\
+extern void mexerrmsgtxt_(const char*, int, size_t);\n\
+void MEXERRMSGTXT_(const char *s, int slen, size_t hidden) {\n\
+    mexerrmsgtxt_(s, slen, hidden);\n\
 }\n\
 "
   )
 
   add_library(gmi_stubs STATIC "${CMAKE_BINARY_DIR}/gmi_win_stubs.c")
   target_include_directories(gmi_stubs PRIVATE "${MATLAB_ROOT}/extern/include")
-  target_compile_definitions(gmi_stubs PRIVATE MSWIN)
+  target_compile_definitions(gmi_stubs PRIVATE MSWIN MX_COMPAT_32)
   target_link_libraries(GMI PRIVATE gmi_stubs)
 
-  # /ALTERNATENAME: alias UPPERCASE_800_ -> UPPERCASE800 (libmx exports)
-  # This resolves GMIG.F's _800_ calls without additional C wrappers.
+  # /ALTERNATENAME: alias UPPERCASE700_ -> UPPERCASE700 (libmx exports), as
+  # for mmacos.  mxGetPr has no number in its name under MX_COMPAT_32 and
+  # libmx exports it lowercase: MXGETPR_ -> mxgetpr_.
   target_link_options(GMI PRIVATE
       /Qoption,link,/EXPORT:mexFunction
-      /Qoption,link,/EXPORT:mexfilerequiredapiversion
-      /Qoption,link,/ALTERNATENAME:MXGETM800_=MXGETM800
-      /Qoption,link,/ALTERNATENAME:MXGETN800_=MXGETN800
-      /Qoption,link,/ALTERNATENAME:MXGETNUMBEROFELEMENTS800_=MXGETNUMBEROFELEMENTS800
-      /Qoption,link,/ALTERNATENAME:MXGETPR800_=MXGETPR800
-      /Qoption,link,/ALTERNATENAME:MXCOPYPTRTOREAL8800_=MXCOPYPTRTOREAL8800
-      /Qoption,link,/ALTERNATENAME:MXCOPYREAL8TOPTR800_=MXCOPYREAL8TOPTR800
-      /Qoption,link,/ALTERNATENAME:MXCREATEDOUBLEMATRIX800_=MXCREATEDOUBLEMATRIX800
-      /Qoption,link,/ALTERNATENAME:MXGETSTRING800_=MXGETSTRING800
+      /Qoption,link,/ALTERNATENAME:MXGETM700_=MXGETM700
+      /Qoption,link,/ALTERNATENAME:MXGETN700_=MXGETN700
+      /Qoption,link,/ALTERNATENAME:MXGETNUMBEROFELEMENTS700_=MXGETNUMBEROFELEMENTS700
+      /Qoption,link,/ALTERNATENAME:MXGETSTRING700_=MXGETSTRING700
+      /Qoption,link,/ALTERNATENAME:MXGETPR_=mxgetpr_
+      /Qoption,link,/ALTERNATENAME:MXCOPYPTRTOREAL8700_=MXCOPYPTRTOREAL8700
+      /Qoption,link,/ALTERNATENAME:MXCOPYREAL8TOPTR700_=MXCOPYREAL8TOPTR700
+      /Qoption,link,/ALTERNATENAME:MXCREATEDOUBLEMATRIX700_=MXCREATEDOUBLEMATRIX700
       /Qoption,link,/ALTERNATENAME:FKPROCS_=fkprocs_
   )
 
