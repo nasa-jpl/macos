@@ -47,6 +47,7 @@ P.relay.fno = 15;                % the objective's f-number at the TEST beam
 P.cam.pixel_um = 5.5;            % the camera's pixel, microns
 P.cam.pixels   = [2048 2048];    % its format, along +x and +y of the display
 P.cam.ppa      = 9;              % camera pixels per actuator wanted along +y (+x is shortened by cos(AOI)); sets the field lens
+P.cam.off_image_mm = 0;          % the camera this far BEYOND the DM's image (0: at the image; other values are for trying check i)
 
 % ---- the reference beam (local oscillator)
 P.ref.fill = 1.2;                % its radius at the join over the test beam's: it overfills

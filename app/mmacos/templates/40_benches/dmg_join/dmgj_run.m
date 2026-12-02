@@ -25,6 +25,12 @@ function R = dmgj_run(varargin)
 %               g  the reference read between its rays, from two ray grids (1 pm rms)
 %               h  what the fringes between the two beams show, at common points, beside what
 %                  the two files' arrays give cell by cell (reported)
+%               i  the camera is at the DM's image, by rays: the DM is tilted and no ray may
+%                  move on the camera.  From how far the rays near the axis do move, where the
+%                  image lies; gate: a ripple of one actuator's period reads no more than 1 %
+%                  low at the camera (it keeps cos(pi lam z / pitch^2) of its phase a distance
+%                  z from focus as the DM sees it).  The image's place by zone of the pupil,
+%                  axis to edge, is reported: singlets image the DM's edge nearer than its middle
 %     read    a poke and a working surface on the DM, each read three ways and scored against
 %             twice the DM's surface times cos(incidence) where each ray met the DM:
 %               cells   the test file's own cells (a cell is a ray, and a ray moves)
@@ -59,7 +65,8 @@ if any(strcmp(stages, 'build'))
         f.f_collimator, P.src.fno, f.f_objective, P.relay.fno, f.f_field, f.f_ref_collimator, P.ref.fno);
     say('build  beams: stop radius %.2f on the DM; test beam %.2f (overfill %.3g); reference beam %.2f (%.3g of the test beam); at the field lens %.2f, f/%.3g there', ...
         f.stop_radius, f.beam_test, P.overfill, f.beam_ref, P.ref.fill, f.beam_at_field_lens, f.fno_field_lens);
-    say('build  relay: afocal, scale %.5f (field lens / objective); DM to objective %.1f (its front focus); camera at the DM''s image', f.scale, f.dm_to_objective_reduced);
+    say('build  relay: afocal, scale %.5f (field lens / objective); DM to objective %.1f (its front focus); camera %s', f.scale, f.dm_to_objective_reduced, ...
+        tern_(P.cam.off_image_mm == 0, 'at the DM''s image (first order; check i tests it by rays)', sprintf('%.4g mm BEYOND the DM''s image (cam.off_image_mm)', P.cam.off_image_mm)));
     say('build  camera: %.3g micron pixels: %.2f pixels per actuator along +x (shortened by cos of the incidence) and %.2f along +y; the pupil is %.0f x %.0f of %d x %d pixels: %s', ...
         P.cam.pixel_um, f.pixels_per_actuator, f.pupil_pixels, P.cam.pixels, tern_(f.fits, 'the detector holds it', 'it does NOT fit the detector'));
     say('build  DM grid: %d x %d points at %.4g mm (%d per actuator); %d rays across each beam; model size %d', G.dm.n, G.dm.n, G.dm.dx, P.dm.grid_per_act, P.rays, P.model_size);
@@ -162,9 +169,13 @@ if any(strcmp(stages, 'check'))
                  'cells_pv_waves', max(cell_left) - min(cell_left), 'cells_rms_waves', std(cell_left));
     say('check h  between the two beams at the camera, tilt out: at common points %.4f wave peak to valley, %.4f rms (a tilt of %.3f fringes across the beam); the two files'' arrays taken cell by cell: %.4f peak to valley, %.4f rms (reported)', ...
         C.h.common_pv_waves, C.h.common_rms_waves, C.h.tilt_fringes, C.h.cells_pv_waves, C.h.cells_rms_waves);
+    % i  the camera at the DM's image
+    C.i = image_(G, P, f, Tb, Th, A, rpx);
+    say('check i  the camera at the DM''s image, by rays (the DM tilted %.0f microradians about each of its axes): the image lies %.4f mm %s the camera by the rays near the axis (%.4f and %.4f by the two tilts), %.2f mm as the DM sees it: a ripple of one actuator''s period reads %.4f %% low (1 %% asked: the camera within %.3f mm of the image); -> %s.  Reported: by zone of the pupil''s radius, axis to edge, the image''s place is %+.3f %+.3f %+.3f %+.3f %+.3f mm by one tilt and %+.3f %+.3f %+.3f %+.3f %+.3f by the other (+ is beyond the camera; every ray: %+.3f to %+.3f); in the outer zone the ripple reads %.3f %% low', ...
+        C.i.tilt_rad * 1e6, abs(C.i.image_offset_mm), tern_(C.i.image_offset_mm >= 0, 'beyond', 'before'), C.i.each_tilt_mm, abs(C.i.at_dm_mm), 100 * C.i.ripple_low, C.i.allowed_mm, word_(C.i.pass), C.i.zones_mm(1, :), C.i.zones_mm(2, :), C.i.over_pupil_mm, 100 * C.i.ripple_low_at_edge);
     R.check = C;
-    R.pass = C.a.pass && C.b.pass && C.c.pass && C.e.pass && C.f.pass && C.g.pass;
-    say('check    a, b, c, e, f, g: %s (d and h are reported only)', tern_(R.pass, 'all PASS', 'NOT all pass'));
+    R.pass = C.a.pass && C.b.pass && C.c.pass && C.e.pass && C.f.pass && C.g.pass && C.i.pass;
+    say('check    a, b, c, e, f, g, i: %s (d and h are reported only)', tern_(R.pass, 'all PASS', 'NOT all pass'));
     R.reference_at_test = struct('field', field, 'known', known, 'between_waves', between);
 end
 
@@ -238,6 +249,56 @@ if nargout > 1
     macos.ray_hist('off');
 end
 b = dmg_beam(cam, lam);
+end
+
+function I = image_(G, P, f, Tb, Th, A, rpx)
+% The camera at the DM's image, by rays: the classic test (bench_layout's stage C, the trim of tg96's detector).
+% The DM is tilted by a small angle about each of its own axes.  A ray that left one point of the DM then leaves it
+% in another direction; at the DM's image it lands where it did.  If the image lies z beyond the camera, a ray whose
+% direction along the camera changed by dt (direction cosines, no units) lands D = -z dt away (mm), so z = -D.dt / dt.dt.
+% The tilt also moves the point where a ray meets the DM (by microns, at the edge); that part of D is taken out with
+% check c's map of the DM onto the camera (A).  Gate: on the rays within 0.2 of the pupil's radius.
+alpha = 2e-5;
+E = [Tb.e1(:), Tb.e2(:)];
+vdm = G.bt.E(G.T.DM).vpt;  nrm = G.dm.normal(:);  ax = {G.dm.x(:), G.dm.y(:)};
+p0 = Th.P(:, :, G.T.DM + 1) - vdm;
+uv0 = [p0.' * ax{1}, p0.' * ax{2}];
+c0 = mean(Tb.xy(Tb.ok, :), 1);
+near = hypot(Tb.xy(:, 1) - c0(1), Tb.xy(:, 2) - c0(2)) <= 0.2 * rpx;
+rr = hypot(Tb.xy(:, 1) - c0(1), Tb.xy(:, 2) - c0(2)) / rpx;
+zc = zeros(1, 2);  lo = inf;  hi = -inf;  zones = nan(2, 5);
+for k = 1:2
+    turn = @(v) v + alpha * cross(ax{k}, v);                 % a small rotation about this axis
+    psi = turn(nrm);  psi = psi / norm(psi);
+    macos.load_rx(G.files.test);
+    macos.set_elt_psi(G.T.DM, psi);
+    macos.ray_hist('on');
+    t = macos.trace(G.T.Cam);
+    h = macos.ray_hist(t.nRays);
+    macos.ray_hist('off');
+    b = dmg_beam(G.T.Cam, P.lam);
+    p1 = h.P(:, :, G.T.DM + 1) - vdm;
+    uv1 = [p1.' * turn(ax{1}), p1.' * turn(ax{2})];          % the same point of the DM is the same (u, v) on the tilted DM
+    D = (b.pos - Tb.pos).' * E - (uv1 - uv0) * A(1:2, :);
+    dt = (b.dir - Tb.dir).' * E;
+    z = -sum(D .* dt, 2) ./ sum(dt.^2, 2);
+    use = Tb.ok(:) & b.ok(:);
+    assert(nnz(use & near) >= 5, 'dmgj_run: check i has %d rays near the axis: use more rays.', nnz(use & near));
+    zc(k) = median(z(use & near));
+    lo = min(lo, min(z(use)));  hi = max(hi, max(z(use)));
+    for j = 1:5                                              % the image's place by zone of the pupil's radius, axis to edge
+        in = use & rr > 0.2 * (j - 1) & rr <= 0.2 * j;
+        if any(in), zones(k, j) = median(z(in)); end
+    end
+end
+macos.load_rx(G.files.test);                                 % the DM as it was
+z0 = mean(zc);  zdm = z0 / f.scale^2;                        % afocal: the magnification is the scale everywhere
+arg = pi * P.lam * abs(zdm) / P.dm.pitch^2;
+low = 1;  if arg < pi / 2, low = 1 - cos(arg); end
+arge = pi * P.lam * max(abs(zones(:, 5))) / f.scale^2 / P.dm.pitch^2;
+lowe = 1;  if arge < pi / 2, lowe = 1 - cos(arge); end
+I = struct('tilt_rad', alpha, 'image_offset_mm', z0, 'each_tilt_mm', zc, 'at_dm_mm', zdm, 'ripple_low', low, ...
+           'allowed_mm', acos(0.99) * P.dm.pitch^2 / (pi * P.lam) * f.scale^2, 'over_pupil_mm', [lo hi], 'zones_mm', zones, 'ripple_low_at_edge', lowe, 'pass', low <= 0.01);
 end
 
 function F = frame_(uv, dm, M, A, B)

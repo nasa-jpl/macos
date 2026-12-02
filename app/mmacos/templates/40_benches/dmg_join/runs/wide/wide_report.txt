@@ -1,7 +1,7 @@
 === wide: a DM of 48 x 48 actuators at 2 mm (96 mm across), met at 30 degrees ===
 build  focal lengths: collimator 829.4 (f/8), objective 829.4 (f/8 at the test beam), field lens 16.17, reference collimator 995.3 (f/8)
 build  beams: stop radius 48.00 on the DM; test beam 51.84 (overfill 1.08); reference beam 62.21 (1.2 of the test beam); at the field lens 1.21, f/6.67 there
-build  relay: afocal, scale 0.01950 (field lens / objective); DM to objective 829.4 (its front focus); camera at the DM's image
+build  relay: afocal, scale 0.01950 (field lens / objective); DM to objective 829.4 (its front focus); camera at the DM's image (first order; check i tests it by rays)
 build  camera: 6.5 micron pixels: 5.20 pixels per actuator along +x (shortened by cos of the incidence) and 6.00 along +y; the pupil is 249 x 288 of 2048 x 2048 pixels: the detector holds it
 build  DM grid: 192 x 192 points at 0.5 mm (4 per actuator); 247 rays across each beam; model size 512
 build  the reference joins at the plane 'Join': its chief ray 1.1e-13 mm from the test beam's there and 0.0e+00 rad from its direction; the face it reflects from 8.5e-14 mm off the plate's far face
@@ -16,7 +16,8 @@ check e  the two files' chief rays pass within 4.3e-12 mm of each other on every
 check f  the reference beam reaches 100.0 % of the test beam's rays at the camera, counted by where the rays land (95 % asked)  -> pass
 check g  the reference read between its rays: traced on 197 rays across against 247, at the same 35841 points: 0.016 pm rms, 0.47 peak to valley (1 pm rms asked)  -> pass
 check h  between the two beams at the camera, tilt out: at common points 1.8597 wave peak to valley, 0.4498 rms (a tilt of 0.001 fringes across the beam); the two files' arrays taken cell by cell: 12.0485 peak to valley, 2.9357 rms (reported)
-check    a, b, c, e, f, g: all PASS (d and h are reported only)
+check i  the camera at the DM's image, by rays (the DM tilted 20 microradians about each of its axes): the image lies 0.0034 mm before the camera by the rays near the axis (-0.0039 and -0.0028 by the two tilts), 8.85 mm as the DM sees it: a ripple of one actuator's period reads 0.0010 % low (1 % asked: the camera within 0.108 mm of the image); -> pass.  Reported: by zone of the pupil's radius, axis to edge, the image's place is -0.004 -0.019 -0.042 -0.062 -0.076 mm by one tilt and -0.003 -0.017 -0.040 -0.060 -0.053 by the other (+ is beyond the camera; every ray: -0.107 to +0.001); in the outer zone the ripple reads 0.491 % low
+check    a, b, c, e, f, g, i: all PASS (d and h are reported only)
 read     the DM's grid on the DM, found by the poke: signs +1 and +1 against the builder's frame, indices as written (the engine's change follows it to 1.00000)
 read     a 10 nm poke of one actuator, flat DM: twice the surface times cos(incidence) is 0.423 nm rms, 16.587 peak to valley; the rays move 0.2 nm rms at the camera, 8.3 at most
 read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 0.000 pm rms, 0.00 peak to valley

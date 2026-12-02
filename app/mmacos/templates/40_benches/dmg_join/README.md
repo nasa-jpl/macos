@@ -61,7 +61,7 @@ report, a `.mat` of every number, the layout picture and the reading's picture.
 | Stage | Engine | What it does |
 |---|---|---|
 | `build` | no | lays out both beams, prints the first-order table, writes the files and the layout picture |
-| `check` | yes | eight lines, six with a gate (below) |
+| `check` | yes | nine lines, seven with a gate (below) |
 | `read` | yes | a poke and a working surface on the DM, each read three ways |
 
 | Check | Gate |
@@ -74,6 +74,7 @@ report, a `.mat` of every number, the layout picture and the reading's picture.
 | f. the reference covers the test beam at the camera, by where rays land | 95 % |
 | g. the reference read between its rays, from two ray grids (0.003 pm rms on the default bench) | 1 pm rms |
 | h. the fringes between the two beams: at common points, and cell by cell | reported |
+| i. the camera is at the DM's image, by rays: the DM is tilted and no ray may move on the camera | a ripple of one actuator's period reads no more than 1 % low |
 
 ## Why "at common points"
 
@@ -118,6 +119,27 @@ valley, check d). The steeper the camera beam, the worse the file's own cells re
 | read by the file's own cells | 0.072 % | 0.280 % | 1.394 % |
 | read at the same point, by ray | 0.069 % | 0.263 % | 0.217 % |
 
+## The camera is at the DM's image, and check i proves it
+
+The layout puts the camera at the DM's image to first order. Check i tests it by rays, as the earlier benches
+did (`bench_layout` stage C, the trim of tg96's detector): the DM is tilted 20 microradians about each of its
+axes, and at its image no ray moves on the camera. From how far the rays do move, the check finds where the
+image lies. Check c cannot see this: off the image the relay's scale is the same.
+
+| Bench | Image from the camera, rays near the axis | Allowed (a ripple of one actuator's period 1 % low) | Outer zone of the pupil | Ripple there |
+|---|---|---|---|---|
+| small | 0.036 mm beyond | 0.310 mm | 0.056 mm before | 0.03 % low |
+| default | 0.0001 mm before | 0.174 mm | 0.155 mm before | 0.79 % low |
+| wide | 0.003 mm before | 0.108 mm | 0.076 mm before | 0.49 % low |
+
+- The allowance is 0.045 pitch^2 / wavelength at the DM (71 mm for 1 mm at 632.8 nm) times the scale squared:
+  a small image is shallow in focus.
+- Singlets image the DM's edge nearer than its middle (the outer-zone column); the gate is on the rays near the axis.
+- The two tilts differ by the combiner plate's astigmatism, about 3 mm at the DM: 0.007 mm at the default camera,
+  0.073 mm on the small bench.
+- `cam.off_image_mm` moves the camera off the image, to try the check: `tDmgJoin` G5 measures the move to 5 %
+  and sees the check fail beyond the allowance.
+
 ## Limits
 
 - The lenses are plano singlets. At f/15 they leave 0.2 wave rms at the camera (check d); `lens.Kc_coll` and
@@ -133,5 +155,6 @@ valley, check d). The steeper the camera beam, the worse the file's own cells re
   shift squared, is 2.0 pm rms (112 peak to valley) under the default bench's working surface.
 - No fold after the combiner, no polarization, one wavelength.
 
-Tests: `tDmgJoin` (the sheet regenerates the bench; the small bench passes its checks) and `tDmgReader` (the three
+Tests: `tDmgJoin` (the sheet regenerates the bench; the small bench passes its checks; a camera off the DM's
+image is measured and refused) and `tDmgReader` (the three
 functions on made-up beams with known answers), both in the fast suite.

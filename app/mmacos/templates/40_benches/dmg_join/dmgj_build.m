@@ -12,7 +12,8 @@ function G = dmgj_build(P, outdir)
 %       past the objective's focus: an AFOCAL relay.  Its scale is the two focal lengths' ratio,
 %       the beam is collimated at the camera, and no lens is fast;
 %     - the field lens's focal length from the camera pixels wanted per actuator;
-%     - the camera at the DM's image;
+%     - the camera at the DM's image (dmgj_run's check i then proves it by rays: tilt the DM, and
+%       no ray moves on the camera);
 %     - the reference source back along the line that reflects, off the combiner's far face,
 %       onto the test beam's line.
 %   THE SHARED OPTICS ARE ONE RECORD.  The reference beam's file gets the test beam's elements
@@ -76,7 +77,7 @@ T.Obj = [c2.i_pow c2.i_flat];
 T.Focus = bt.add_reference(F2 - L2.t / n, 'Focus');          % the back focal distance, from the flat face
 c3 = bt.add_lens(L3.from_point, F3, L3.D, 'mode', 'collimate', 'n', n, 'Kc', L3.Kc, 'thickness', L3.t, 'name', 'L3');
 T.FL = [c3.i_flat c3.i_pow];
-T.Cam = bt.add_detector(F3, 'Camera');                       % the DM's image: one focal length behind the field lens
+T.Cam = bt.add_detector(F3 + P.cam.off_image_mm, 'Camera');  % the DM's image: one focal length behind the field lens
 
 % ---- the reference beam: back along the line that reflects off the plate's far face onto the test beam's
 p_exit = bt.E(T.BC(2)).vpt;

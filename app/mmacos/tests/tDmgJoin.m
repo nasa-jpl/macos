@@ -13,6 +13,9 @@ classdef tDmgJoin < matlab.unittest.TestCase
 %     G3  no engine: two files that differ in a shared element are told apart
 %     G4  through the engine, a 16 x 16 DM at model size 128: every check of the runner passes;
 %         a poke is read at the same camera point to a thousandth of its size
+%     G5  through the engine: the tilt test finds the DM's image.  With the camera put a known
+%         distance past the image, check i measures that distance (5 %) and, beyond what a
+%         ripple of one actuator's period allows, fails
     properties (Constant)
         ModelSize = 128
     end
@@ -100,8 +103,8 @@ classdef tDmgJoin < matlab.unittest.TestCase
             R = dmgj_run('outdir', dir_, 'name', 'mini', 'model_size', testCase.ModelSize, 'rays', 63, ...
                          'dm.nact', 16, 'dm.pitch', 2.0, 'cam.ppa', 30, 'read.work_nm', 5, ...
                          'src.fno', 60, 'relay.fno', 60, 'ref.fno', 60);        % slow lenses: on 63 rays a beam must be smooth to be read between rays to 1 pm
-            testCase.verifyTrue(R.pass, 'checks a, b, c, e, f, g');
-            for c = 'abcefg'
+            testCase.verifyTrue(R.pass, 'checks a, b, c, e, f, g, i');
+            for c = 'abcefgi'
                 testCase.verifyTrue(R.check.(c).pass, sprintf('check %s', c));
             end
             testCase.verifyEqual(R.check.c.pixels_per_actuator, R.first.pixels_per_actuator, 'RelTol', 0.01);
@@ -110,10 +113,29 @@ classdef tDmgJoin < matlab.unittest.TestCase
             testCase.verifyLessThan(p.byray.left_share, 0.02);
             testCase.verifyTrue(all(isfile(fullfile(dir_, {'mini_test.in', 'mini_ref.in', 'mini_dm.txt', 'mini_report.txt', 'mini.mat', 'mini_layout.png', 'mini_read.png'}))));
             report = fileread(fullfile(dir_, 'mini_report.txt'));
-            testCase.verifySubstring(report, 'check    a, b, c, e, f, g: all PASS');
+            testCase.verifySubstring(report, 'check    a, b, c, e, f, g, i: all PASS');
             testCase.verifySubstring(report, 'the session came with');
             md = macos.modes();
             testCase.verifyFalse(md.vecdif || md.pol);
+        end
+
+        function test_G5_a_camera_off_the_dms_image_is_measured_and_refused(testCase)
+            dir_ = fullfile(tempdir, sprintf('tDmgJoin_img_%d', feature('getpid')));
+            clean = onCleanup(@() rmdir(dir_, 's'));
+            mini = {'outdir', dir_, 'name', 'mini', 'model_size', testCase.ModelSize, 'rays', 63, 'dm.nact', 16, 'dm.pitch', 2.0, ...
+                    'cam.ppa', 30, 'src.fno', 60, 'relay.fno', 60, 'ref.fno', 60, 'stages', {'build', 'check'}};
+            R0 = dmgj_run(mini{:});
+            allowed = R0.check.i.allowed_mm;
+            testCase.verifyTrue(R0.check.i.pass);
+            testCase.verifyLessThan(abs(R0.check.i.image_offset_mm), 0.2 * allowed, 'the layout''s first-order image is the rays'' image');
+            for off = [0.5 -0.5 3 -3] * allowed
+                R = dmgj_run(mini{:}, 'cam.off_image_mm', off);
+                % the camera OFF beyond the image is the image -OFF beyond the camera
+                testCase.verifyEqual(R.check.i.image_offset_mm - R0.check.i.image_offset_mm, -off, 'RelTol', 0.05);
+                testCase.verifyEqual(R.check.i.pass, abs(off) < allowed, sprintf('%.3f mm off, %.3f allowed', off, allowed));
+                testCase.verifyEqual(R.pass, abs(off) < allowed, 'the run''s verdict follows check i');
+                testCase.verifyTrue(R.check.c.pass, 'check c does not see the camera off the image: the relay''s scale is the same there');
+            end
         end
     end
 end
