@@ -249,6 +249,15 @@ redistributables and the `os.add_dll_directory(...)` call already wired
 into `src/pymacos/__init__.py` (edit the path there if your Intel install
 is not under `C:\Program Files (x86)\Intel\oneAPI\2025.3`).
 
+**The engine's console output can end a Windows host.** When the host
+redirects or closes its output while the engine is loaded (pytest's
+output capture does; a notebook may), an engine line that cannot be
+written ends the process: `forrtl: severe (38): error during write,
+unit 6, file CONOUT$`. Set `MACOS_CONSOLE=off` (or a file name, for a
+log) before the first `init`; the message buffer (`macos.messages()`)
+keeps the lines either way. The test suite sets it for itself on
+Windows (`tests/conftest.py`).
+
 ## Tests
 
 ```bash

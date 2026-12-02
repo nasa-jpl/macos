@@ -99,6 +99,11 @@ a pty (readline needs a tty; the model-size prompt comes first) and writes RECOR
   value short) crashed both CLIs until TO's item 1 (`ReadCoefBlock`, macos 1d318ac)
   made it pad and warn; it moved to `tests/ZGD_test_files/tst_short_zerncoef.in` as a
   positive case the same day — the pattern for every must-fail deck a fix closes.
+- `tools/eof_gate.sh <no-readline macos>` — end of input at a prompt stops the program with
+  status 1 and one line (2026-11-20).  Separate from the pty suite, which runs readline builds;
+  the script's header has the build line.
+- `tools/console_gate.sh [gfortran|ifx]` — `MACOS_CONSOLE` at the compiler level: the engine's own
+  routine in a ten-line driver, every setting with the console open and already closed (ten legs).
 - `records/` — `<kind>_<compiler>_<sha>[+dirty].csv` + `.log`, `mustfail_*.csv`,
   `<kind>_<compiler>_latest.txt` (the last summary).  Committed: the records of
   tagged runs; the `.log` files are gitignored.

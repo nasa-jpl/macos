@@ -9,6 +9,7 @@ and messages() reads it.  Legs:
   * Linux: the buffer holds exactly the lines the engine printed (capfd) -- the two channels cannot drift.
 The pre-(ee) .so has no messages_count: every leg is red.
 """
+import os
 import sys
 
 import pytest
@@ -63,8 +64,9 @@ def test_the_buffer_counts_what_it_dropped():
     assert m.messages() == []
 
 
-@pytest.mark.skipif(sys.platform == 'darwin',
-                    reason='the parity leg reads the Fortran stdout through capfd, which sees none of it on macOS')
+@pytest.mark.skipif(sys.platform == 'darwin' or os.environ.get('MACOS_CONSOLE', 'on').lower() != 'on',
+                    reason='the parity leg reads the Fortran stdout through capfd, which sees none of it on macOS, '
+                           'nor anywhere with the console off or sent to a file (MACOS_CONSOLE; conftest sets off on Windows)')
 def test_the_buffer_holds_exactly_what_was_printed(capfd):
     m.init(128)
     m.messages()

@@ -45,6 +45,19 @@ def set_wavelength_no_args(func):
 #    return set_trace_wavelength
 
 
+def child_env(**extra) -> dict:
+    """The environment for a child Python whose engine output a test reads.
+
+    This process's environment without MACOS_CONSOLE: conftest.py turns the engine's console
+    off on Windows, and a child that inherited that would print nothing.  The child writes
+    to a pipe (subprocess's capture_output), which the engine can always write to.
+    """
+    env = dict(os.environ)
+    env.pop('MACOS_CONSOLE', None)
+    env.update(extra)
+    return env
+
+
 def rx_path(rx: Path, as_str: bool = False) -> Path | str:
     """Create abs. path to Rx and check if it exists
 

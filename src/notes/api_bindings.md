@@ -256,6 +256,54 @@ stdout is not visible to evalc).
 - The Zernike set / get family (`elt_srf_zrn_set` / `_get` / `_mode_set` beside `elt_srf_zrn_coef`)
   could be one set / get pair.
 
+## MACOS_CONSOLE: the engine's console output inside a host (emsg_mod, 2026-11-20)
+Every `WRITE(*,...)` in the engine writes to the process's console handle.  A host that closes
+or redirects that handle while the engine is loaded leaves the Fortran runtime with a write that
+fails, and the runtime ENDS THE PROCESS: `forrtl: severe (38): error during write, unit -1`.
+Seen at random under pytest's output capture on Windows (L. Marchen 2026-11-20, exit code 28
+after the CLOSE of unit 77 also failed); reproduced on Linux by `os.close(1)` under pymacos
+(exit code 38), and by writing to `/dev/full`.
+- `emsg_console_from_env` (emsg_mod.F90), called first thing in the api's `init`, reads
+  `MACOS_CONSOLE` ONCE per process: unset or `on` = the console; `off` = the null device
+  (`/dev/null`, else `NUL`); anything else = a file of that name, appended to.  It is an
+  environment setting, not an api routine, so no binding changed; set it before the first init.
+- It works by `OPEN(UNIT=6, ...)`, and **ifx sends `WRITE(*)` and `PRINT` to the console
+  whatever unit 6 is connected to unless compiled with `-assume noold_unit_star`** (measured,
+  ifx 2025.3.2: the default and `old_unit_star` both keep `*` on the console; `noold_unit_star`
+  makes `*` follow unit 6, and a CLOSE(6) returns it to the console).  The option is on the
+  engine's three ifx flag sets in the top-level CMakeLists.txt.  gfortran needs no option.  The
+  binding stubs (mmacos_mex.F, mmacos_gen.F, pymacos_f2py.f90) have no console writes; GMI.F has
+  three and is not covered.
+- The message buffer is unaffected: `emsg_put` keeps each line whether or not it is printed.
+- **gfortran differs in three ways** (gfortran 13.3 on Linux, and the same on gfortran 16.1 on
+  arm64 macOS, CCMac's gate, ten legs of ten; measured 2026-11-20 with this routine linked
+  into a small driver, `tests/cli/tools/console_gate.sh`; the gate fails four legs on the
+  routine as first written):
+  - its runtime does NOT end the process on a failed console write, so in a gfortran host
+    (the Mac, the mmacos mex) the setting quiets or logs the engine and protects nothing;
+  - `OPEN(UNIT=6, ...)` while the host has already closed descriptor 1 fails "Error closing file
+    in OPEN statement" and then faults (SIGSEGV).  Hence the `CLOSE(UNIT=6, IOSTAT=)` ahead of
+    the OPEN; ifx does not need it and does not mind it;
+  - an `OPEN(UNIT=6, FILE=<a file that cannot be opened>)` fails AFTER closing unit 6, and
+    `WRITE(*)` then goes to a new file `fort.6`.  Hence the target is opened first on a unit of
+    its own (`NEWUNIT`), and unit 6 is touched only if that worked.
+- Gates: `tests/cli/tools/console_gate.sh [gfortran|ifx]` (the routine alone, ten legs per
+  compiler) and `app/pymacos/tests/test_console.py` (through the api, fresh process per leg).  The negative control closes
+  descriptor 1 with the console on: an ifx engine must die, a gfortran engine must survive (the
+  test reads which runtime the library is linked to).  The off leg runs with the descriptor
+  closed after init and before it.
+- **On Windows the setting is the cure and the compiler option alone is not** (L. Marchen, reported
+  2026-11-30; ifx 2025.3.2, Python 3.14, branch at 4e23d93b).  Batch A (398 tests) under pytest's
+  default capture: with the console on, 3 runs of 3 crashed, each at the same test after 170
+  results, `error during write, unit 6, file CONOUT$` (before the option: 4 of 6, at varying
+  places, "unit -1"); with `MACOS_CONSOLE=off`, 0 of 3.  So `app/pymacos/tests/conftest.py` sets
+  `MACOS_CONSOLE=off` on win32 (a caller's own value is kept), tests that start a child to read
+  the engine's printed text give it `context.child_env()` (the environment without the setting;
+  the child writes to a pipe), and `test_messages`' capfd leg is skipped wherever the console is
+  not on.  The negative control is NOT repeatable on Windows (the child died in 6 runs of 12), so
+  on win32 it accepts either outcome.  The pymacos README's Windows notes tell a notebook user
+  the same.
+
 ## The engine's message buffer: emsg_mod + messages_count / _get / _clear (PLAN_CONSOLIDATION 1.2 (ee), 2026-10-22)
 The engine's notes, warnings and refusals are Fortran unit-6 text, and unit 6 does not reach file
 descriptor 1 across the FFI on macOS (CCMac's gates 4 and 6): a nested `matlab -batch` and pytest's

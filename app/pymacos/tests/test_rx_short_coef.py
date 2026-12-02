@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 from context import pymacos as m
-from context import rx_path
+from context import child_env, rx_path
 
 MODEL = 128
 HERE = Path(__file__).resolve().parent
@@ -33,7 +33,7 @@ def test_short_zerncoef_loads_in_a_subprocess():
         "m.init(%d); m.load(%r)\n"
         "print('COEF', *('%%.10e' %% c for c in m.elt_zrn_coef(1, [1, 2, 3, 4])))\n"
     ) % (str(HERE.parent / 'src'), MODEL, str(rx_path('Rx_ShortCoef.in')))
-    r = subprocess.run([sys.executable, '-c', code], cwd=HERE, capture_output=True, text=True, timeout=300)
+    r = subprocess.run([sys.executable, '-c', code], cwd=HERE, env=child_env(), capture_output=True, text=True, timeout=300)
     out = r.stdout + r.stderr
     assert r.returncode == 0, 'the short ZernCoef= deck must not kill the process (pre-fix: the engine aborts at load)\n' + out
     line = [l for l in out.splitlines() if l.startswith('COEF')]
