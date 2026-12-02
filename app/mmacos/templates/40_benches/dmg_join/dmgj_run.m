@@ -295,21 +295,22 @@ function figure_(r, A, file, name)
 % the working surface at the camera: the change at the same points; what cell-by-cell adds; what is left of the same-point reading
 m = r.maps;  [ii, jj] = ind2sub([m.N m.N], m.lin);
 box = [min(ii) max(ii) min(jj) max(jj)];
-fig = figure('Visible', 'off', 'Units', 'inches', 'Position', [0 0 17 5.2], 'PaperUnits', 'inches', 'PaperPosition', [0 0 17 5.2], 'PaperSize', [17 5.2], 'Color', 'w');
+fig = figure('Visible', 'off', 'Units', 'inches', 'Position', [0 0 16 5.0], 'PaperUnits', 'inches', 'PaperPosition', [0 0 16 5.0], 'PaperSize', [16 5.0], 'Color', 'w');
 titles = {sprintf('the change at fixed camera points (by ray), nm: %.1f rms', std(m.byray_nm)), ...
           sprintf('own cells less by ray, nm: %.3f rms, %.2f PV', r.cells_less_byray.rms_pm / 1e3, r.cells_less_byray.pv_pm / 1e3), ...
           sprintf('fit between rays less by ray, nm: %.3f rms, %.2f PV', r.fitted_less_byray.rms_pm / 1e3, r.fitted_less_byray.pv_pm / 1e3)};
 vals = {m.byray_nm, m.cells_less_byray_nm, m.fitted_less_byray_nm};
 for k = 1:3
     img = nan(m.N);  img(m.lin) = vals{k};
-    ax = subplot(1, 3, k);
+    ax = axes(fig, 'Units', 'normalized', 'Position', [0.045 + (k - 1) * 0.33, 0.12, 0.25, 0.72]);      % placed by hand: subplot's margins leave the maps small
     h = imagesc(ax, box(3):box(4), box(1):box(2), img(box(1):box(2), box(3):box(4)));
     set(h, 'AlphaData', isfinite(img(box(1):box(2), box(3):box(4))));
-    axis(ax, 'image');  colormap(ax, jet);  colorbar(ax);
+    axis(ax, 'image');  colormap(ax, jet);
+    cb = colorbar(ax);  set(ax, 'Position', [0.045 + (k - 1) * 0.33, 0.12, 0.25, 0.72]);  cb.Position(1) = 0.045 + (k - 1) * 0.33 + 0.255;
     xlabel(ax, 'second index of the model''s array (cell)');  ylabel(ax, 'first index (cell)');
-    title(ax, titles{k}, 'FontSize', 9);
+    title(ax, titles{k}, 'FontSize', 10);
 end
-sgtitle(fig, name, 'FontSize', 11, 'Interpreter', 'none');
+annotation(fig, 'textbox', [0 0.93 1 0.07], 'String', name, 'EdgeColor', 'none', 'HorizontalAlignment', 'center', 'FontSize', 11, 'Interpreter', 'none');
 print(fig, file, '-dpng', '-r140');  close(fig);
 A; %#ok<VUNUS>
 end
