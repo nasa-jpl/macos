@@ -356,10 +356,11 @@ addpath('~/dev/macos/app/GMI')
 > **Confirmed broken:** Intel oneAPI **2026.0** (bundles clang 22) paired
 > with Visual Studio **2026 Insiders** reproducibly fails building
 > Giza/Cairo on Windows — see
-> [Troubleshooting: mmintrin.h errors](#troubleshooting) below. This is a
-> regression in Intel's bundled clang-22 headers in clang-cl/MSVC-compatible
-> mode (`mmintrin.h` `__builtin_shufflevector` errors), not something fixable
-> from this project's CMakeLists.txt. Earlier drafts of this README
+> [Troubleshooting: mmintrin.h errors](#troubleshooting) below. The same
+> `mmintrin.h` / `__builtin_shufflevector` errors also occur on 2025.3 unless
+> the `__attribute__` guard in `cairo-compiler-private.h` skips clang (see
+> Troubleshooting); that guard has not been tried on 2026.0, so the
+> 2026.0 verdict here predates it. Earlier drafts of this README
 > recommended 2026.0; that guidance was never actually verified against a
 > clean install and should be disregarded.
 >
@@ -859,16 +860,21 @@ setx VS2022INSTALLDIR "C:\Program Files\Microsoft Visual Studio\<your-folder>\<E
 Then open a **new** terminal for it to take effect.
 
 **`mmintrin.h` / `__builtin_shufflevector` errors when building Cairo/Giza on Windows**
-This is a **confirmed regression in Intel oneAPI 2026.0's bundled clang-22
-backend** when operating in clang-cl/MSVC-compatible mode — not something
-fixable via compiler flags (`/arch:SSE2` etc. do not help; the flag reaches
-the compiler but the headers are internally broken regardless). The
-project's verified-working toolchain is **Intel oneAPI 2025.3.x**, which
-does not bundle clang 22 and does not exhibit this bug.
-**Fix: install Intel oneAPI 2025.3 instead of 2026.0** (side-by-side
-install is supported; point `setvars.bat`/your terminal at `compiler\2025.3`
-or whichever version's `latest` symlink resolves there). Re-verify with
-`icx --version` — it should report `2025.3.x`, not `2026.0`.
+The failing files are `cairo-win32-*.c`, with errors such as "subscripted
+value is not an array, pointer, or vector" in clang's own `mmintrin.h`.
+`icx` in MSVC mode does not define `__GNUC__`, and
+`external/giza/src/subprojects/cairo/src/cairo-compiler-private.h` then
+defines `__attribute__(x)` as nothing. These files include `cairoint.h`
+before `<wchar.h>`, and `wchar.h` pulls in clang's `mmintrin.h`, which needs
+`__attribute__((vector_size(...)))`; with the attribute blanked, the vector
+types collapse to scalars. Compiler flags (`/arch:SSE2` etc.) do not help.
+**Fix:** the guard in `cairo-compiler-private.h` must also skip clang:
+`#if !defined(__GNUC__) && !defined(__clang__)` (it used to read
+`#ifndef __GNUC__`). With that guard, Intel oneAPI **2025.3.x** (the
+verified toolchain) builds the engine and the MATLAB interfaces.
+Intel oneAPI 2026.0 has not been rebuilt with the guard, so whether it also
+needs the older "install 2025.3 instead" advice is untested. Check which
+compiler you are using with `icx --version`.
 
 **`pgplot_mod` not found**
 `pgplotdummy.F` must be present in the `src/` directory. It provides
