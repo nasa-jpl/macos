@@ -41,6 +41,11 @@ endif()
 # ---------------------------------------------------------------------------
 # Build gate
 # ---------------------------------------------------------------------------
+# file(WRITE) only when the content changes (cmake/macos_write_if_changed.cmake)
+if(NOT COMMAND macos_write_if_changed)
+  include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/macos_write_if_changed.cmake")
+endif()
+
 option(BUILD_MMACOS "Build the mmacos MATLAB MEX interface" ON)
 if(NOT BUILD_MMACOS)
   message(STATUS "mmacos: BUILD_MMACOS=OFF -- skipping")
@@ -213,7 +218,7 @@ endif()
 # Write a tiny Fortran stub file -- FKPROCS_ must be first in .text
 # so the linker places a single ret at RVA 0x1000, matching the
 # layout of the working GMI.mexw64 that MATLAB R2025b accepts.
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/mmacos_stub.F"
+macos_write_if_changed("${CMAKE_CURRENT_BINARY_DIR}/mmacos_stub.F"
 "      subroutine fkprocs()\n"
 "      return\n"
 "      end\n"
@@ -277,7 +282,7 @@ endif()
 # mexFunction needs a C gateway since Fortran passes args by reference.
 # ==============================================================================
 if(WIN32)
-  file(WRITE "${CMAKE_BINARY_DIR}/mmacos_win_stubs.c"
+  macos_write_if_changed("${CMAKE_BINARY_DIR}/mmacos_win_stubs.c"
 "#include <stddef.h>\n"
 "#include <string.h>\n"
 "#include <mex.h>\n"
