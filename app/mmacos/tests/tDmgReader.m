@@ -18,7 +18,9 @@ classdef tDmgReader < matlab.unittest.TestCase
 %         between two beams is read as its fringes
 %     G4  a change at fixed camera points: rays that move on a curved beam
 %         carry a path change that is NOT the change at a fixed point; the
-%         per-ray correction recovers it; a large shift is warned of
+%         by-ray reading recovers it to second order in the shift (slope,
+%         a pure number, times shift, a length; plus the local curvature);
+%         a shift that is not small is warned of
     properties (Constant)
         LAM = 632.8e-6
     end
@@ -44,9 +46,11 @@ classdef tDmgReader < matlab.unittest.TestCase
             st = half / r;  u = a * st;  v = bb * st;
             x = u .* (1 + stretch * u) + shift(1);  y = v + shift(2);
             pos = [x, y, zeros(size(x))].';
-            if isempty(focus), d = [tilt(1) + 0 * x, tilt(2) + 0 * x, ones(size(x))];
-            else, d = [x + tilt(1) * focus, y + tilt(2) * focus, focus + 0 * x]; end
-            d = (d ./ sqrt(sum(d.^2, 2))).';
+            % a ray's direction is the slope of the path across the plane (its direction cosines along it)
+            h = 1e-4;
+            tx = (tDmgReader.path_(x + h, y, focus, tilt, wave) - tDmgReader.path_(x - h, y, focus, tilt, wave)) / (2 * h);
+            ty = (tDmgReader.path_(x, y + h, focus, tilt, wave) - tDmgReader.path_(x, y - h, focus, tilt, wave)) / (2 * h);
+            d = [tx, ty, sqrt(1 - tx.^2 - ty.^2)].';
             area = st^2 * (1 + 2 * stretch * u);
             N = 2 * n;  cell = [N/2 - a + 1, N/2 - bb + 1];
             b = struct('pos', pos, 'dir', d, 'opl', tDmgReader.path_(x, y, focus, tilt, wave), 'amp', ones(n * n, 1) / n, ...
@@ -114,18 +118,25 @@ classdef tDmgReader < matlab.unittest.TestCase
 
         function test_G4_a_change_at_fixed_points(testCase)
             % a beam leaving a point 60 mm behind the camera: its path runs tens of waves a ray.  State B: the same
-            % wave with a small bump, its rays moved 30 nm along x (as a mirror's slope moves them)
-            bump = @(x, y) 0.03 * exp(-((x - 1).^2 + y.^2) / 0.5);          % waves
-            a = tDmgReader.beam_(61, 5.0, 60, [0 0], [], 0);
-            b = tDmgReader.beam_(61, 5.0, 60, [0 0], bump, 0, [3e-5 0]);
+            % wave with a bump of 0.03 wave, 1.4 mm across, and every ray moved 2 microns along x (as a mirror's slope
+            % moves them).  The truth is the bump where each ray landed FIRST.
+            bump = @(x, y) 0.03 * exp(-((x - 1).^2 + y.^2) / 0.5);
+            a = tDmgReader.beam_(121, 5.0, 60, [0 0], [], 0);
+            b = tDmgReader.beam_(121, 5.0, 60, [0 0], bump, 0, [2e-3 0]);
             c = dmg_change(a, b);
-            truth = testCase.LAM * bump(a.pos(1, :).', a.pos(2, :).');        % the change at the place each ray landed first
-            testCase.verifyGreaterThan(max(abs(c.cells - truth)) / testCase.LAM, 3e-3, 'the cells'' own change is off by thousandths of a wave: the rays moved on a curved beam');
-            testCase.verifyLessThan(max(abs(c.same - truth)) / testCase.LAM, 2e-5, 'the per-ray reading is the change at the fixed point (left: the bump''s own slope times the shift)');
-            testCase.verifyEqual(c.shift, 3e-5 * ones(61^2, 1), 'AbsTol', 1e-12);
-            testCase.verifyTrue(all(c.use) && c.next / testCase.LAM < 1e-5);
-            % a large shift is not this function's: it says so
-            far = tDmgReader.beam_(61, 5.0, 60, [0 0], bump, 0, [0.05 0]);
+            truth = testCase.LAM * bump(a.pos(1, :).', a.pos(2, :).');
+            inner = abs(a.pos(1, :).') < 4.5 & abs(a.pos(2, :).') < 4.5;      % a ray on the edge has a neighbor on one side only
+            waves = @(v) max(abs(v(inner))) / testCase.LAM;
+            testCase.verifyGreaterThan(waves(c.cells - truth), 0.2, 'the cells'' own change is off by a quarter wave: the rays moved on a steep beam');
+            testCase.verifyGreaterThan(waves(c.cells - c.first - truth), 3e-5, 'first order alone leaves the beam''s curvature times the shift squared');
+            testCase.verifyLessThan(waves(c.same - truth), 3e-6, 'with the local curvature, the change at the fixed point');
+            testCase.verifyEqual(c.shift, 2e-3 * ones(121^2, 1), 'AbsTol', 1e-12);
+            testCase.verifyEqual(c.second(inner), 0.5 * (2e-3)^2 / 60 + 0 * c.second(inner), 'RelTol', 0.2, 'mostly the sphere''s own curvature, 1 / 60 per mm');
+            testCase.verifyTrue(all(c.use) && c.no_neighbors == 0);
+            % the units: a slope (no units) times a shift (mm) is mm of path
+            testCase.verifyEqual(c.first(inner), b.dir(1, inner).' * 2e-3, 'AbsTol', 1e-15);
+            % a shift no longer small against the beam's structure is said
+            far = tDmgReader.beam_(121, 5.0, 60, [0 0], bump, 0, [0.5 0]);
             testCase.verifyWarning(@() dmg_change(a, far), 'dmg_change:largeShift');
             lost = b;  lost.ok(7) = false;
             c = dmg_change(a, lost);

@@ -14,21 +14,24 @@ check c  the DM on the camera, by rays: scale 0.04640 and 0.04937 (first order 0
 check d  the test beam at the camera (flat DM), piston and tilt out: 0.2068 wave rms, 0.772 peak to valley; focus at the pupil's edge +0.733 wave; without it 0.0524 rms, 0.213 peak to valley (reported)
 check e  the two files' chief rays pass within 2.3e-12 mm of each other on every shared element (the most at L2pow); 1e-6 asked  -> pass
 check f  the reference beam reaches 100.0 % of the test beam's rays at the camera, counted by where the rays land (95 % asked)  -> pass
-check g  the reference read between its rays: traced on 197 rays across against 247, at the same 38451 points: 0.797 pm rms, 27.16 peak to valley (1 pm rms asked)  -> pass
+check g  the reference read between its rays: traced on 197 rays across against 247, at the same 38451 points: 0.003 pm rms, 0.07 peak to valley (1 pm rms asked)  -> pass
 check h  between the two beams at the camera, tilt out: at common points 0.1842 wave peak to valley, 0.0492 rms (a tilt of 0.000 fringes across the beam); the two files' arrays taken cell by cell: 1.2136 peak to valley, 0.3247 rms (reported)
 check    a, b, c, e, f, g: all PASS (d and h are reported only)
 read     the DM's grid on the DM, found by the poke: signs +1 and +1 against the builder's frame, indices as written (the engine's change follows it to 1.00000)
 read     a 10 nm poke of one actuator, flat DM: twice the surface times cos(incidence) is 0.349 nm rms, 17.768 peak to valley; the rays move 0.2 nm rms at the camera, 6.7 at most
+read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 0.000 pm rms, 0.00 peak to valley
 read        read by the file's own cells          : gain 0.99996; left over       0.02 pm rms,        1.82 peak to valley (0.005 % rms)
 read        read by the same point, by ray        : gain 1.00004; left over       0.01 pm rms,        0.90 peak to valley (0.003 % rms)
 read        read by the same points, between rays : gain 1.00004; left over       0.02 pm rms,        1.79 peak to valley (0.005 % rms)
 read        against the by-ray reading: the cells differ by 0.04 pm rms, 2.42 peak to valley; the fit between rays by 0.01 pm rms, 1.11 peak to valley
 read     the working surface (30 nm rms commands over 3228 lit actuators): twice the surface times cos(incidence) is 60.303 nm rms, 447.826 peak to valley; the rays move 147.4 nm rms at the camera, 1103.8 at most
+read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 1.955 pm rms, 112.18 peak to valley
 read        read by the file's own cells          : gain 1.00001; left over     168.79 pm rms,     2827.03 peak to valley (0.280 % rms)
-read        read by the same point, by ray        : gain 0.99997; left over     158.59 pm rms,     2572.91 peak to valley (0.263 % rms)
-read        read by the same points, between rays : gain 0.99991; left over     295.18 pm rms,    57502.09 peak to valley (0.489 % rms)
-read        against the by-ray reading: the cells differ by 352.60 pm rms, 5103.61 peak to valley; the fit between rays by 265.92 pm rms, 57498.21 peak to valley
+read        read by the same point, by ray        : gain 0.99996; left over     158.55 pm rms,     2611.03 peak to valley (0.263 % rms)
+read        read by the same points, between rays : gain 0.99990; left over     299.26 pm rms,    59744.15 peak to valley (0.496 % rms)
+read        against the by-ray reading: the cells differ by 352.56 pm rms, 5141.93 peak to valley; the fit between rays by 270.32 pm rms, 59740.20 peak to valley
 read     the same poke on the working surface: twice the surface times cos(incidence) is 0.349 nm rms, 17.768 peak to valley; the rays move 0.1 nm rms at the camera, 5.9 at most
+read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 0.000 pm rms, 0.00 peak to valley
 read        read by the file's own cells          : gain 0.99991; left over       0.11 pm rms,       10.54 peak to valley (0.031 % rms)
 read        read by the same point, by ray        : gain 1.00000; left over       0.01 pm rms,        0.82 peak to valley (0.002 % rms)
 read        read by the same points, between rays : gain 1.00013; left over       0.09 pm rms,        9.15 peak to valley (0.027 % rms)

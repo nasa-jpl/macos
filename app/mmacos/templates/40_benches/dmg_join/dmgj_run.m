@@ -28,8 +28,9 @@ function R = dmgj_run(varargin)
 %     read    a poke and a working surface on the DM, each read three ways and scored against
 %             twice the DM's surface times cos(incidence) where each ray met the DM:
 %               cells   the test file's own cells (a cell is a ray, and a ray moves)
-%               by ray  the change at the same camera point, from each ray's direction and its
-%                       shift (dmg_change: exact for small shifts, at any fineness)
+%               by ray  the change at the same camera point, from each ray's direction cosines,
+%                       its shift along the camera and the beam's local curvature (dmg_change:
+%                       second order in the shift, at any fineness)
 %               fitted  the change at the same camera points, read between rays
 %                       (dmg_onto_cells: any shift, limited by the rays per actuator)
 %
@@ -75,6 +76,12 @@ engine = any(ismember({'check', 'read'}, stages));
 if engine
     was = cd(outdir);  back = onCleanup(@() cd(was));
     macos.init(P.model_size);
+    md = macos.modes();                                    % session modes survive a load: an earlier run's are still in force
+    if md.vecdif || md.pol
+        if md.vecdif, macos.vector_diffraction(false); end
+        macos.polarization('off');
+        say('engine   the session came with %s in force: turned off (this bench is traced scalar, unpolarized)', strjoin(md.in_force, ', '));
+    end
     assert(G.dm.n <= macos.grid_size_max(), 'dmgj_run: the DM''s grid (%d points) is more than this model size holds (%d): use a larger model_size, fewer dm.grid_per_act, or fewer actuators.', G.dm.n, macos.grid_size_max());
     [Tb, Th] = beam_(G.files.test, G.T.Cam, P.lam, []);
 end
@@ -273,8 +280,11 @@ byray = ch.same(use) * 1e6;                                    % at the same cam
 same = -between(lin(use)) * lam * 1e6;                         % at the same camera points, read between rays
 s2 = surf2(use);
 shift = sqrt(sum((B.pos(:, use) - A.pos(:, use)).^2, 1));
-out = struct('surface_rms_nm', std(s2), 'surface_pv_nm', max(s2) - min(s2), 'ray_shift_rms_nm', sqrt(mean(shift.^2)) * 1e6, 'ray_shift_max_nm', max(shift) * 1e6);
+q2 = ch.second(use) * 1e9;                                     % the by-ray reading's second-order term, pm
+out = struct('surface_rms_nm', std(s2), 'surface_pv_nm', max(s2) - min(s2), 'ray_shift_rms_nm', sqrt(mean(shift.^2)) * 1e6, 'ray_shift_max_nm', max(shift) * 1e6, ...
+             'second_order_rms_pm', sqrt(mean(q2.^2)), 'second_order_pv_pm', max(q2) - min(q2));
 say('read     %s: twice the surface times cos(incidence) is %.3f nm rms, %.3f peak to valley; the rays move %.1f nm rms at the camera, %.1f at most', label, out.surface_rms_nm, out.surface_pv_nm, out.ray_shift_rms_nm, out.ray_shift_max_nm);
+say('read        the by-ray reading''s second-order term (the beam''s local curvature times the shift squared): %.3f pm rms, %.2f peak to valley', out.second_order_rms_pm, out.second_order_pv_pm);
 names = {'cells', 'byray', 'same'};  vals = {cells, byray, same};
 words = {'the file''s own cells          ', 'the same point, by ray        ', 'the same points, between rays '};
 for k = 1:3

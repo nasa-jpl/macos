@@ -72,7 +72,7 @@ report, a `.mat` of every number, the layout picture and the reading's picture.
 | d. how flat the test beam is at the camera | reported |
 | e. the two files' chief rays on every shared element | 1e-6 mm |
 | f. the reference covers the test beam at the camera, by where rays land | 95 % |
-| g. the reference read between its rays, from two ray grids | 1 pm rms |
+| g. the reference read between its rays, from two ray grids (0.003 pm rms on the default bench) | 1 pm rms |
 | h. the fringes between the two beams: at common points, and cell by cell | reported |
 
 ## Why "at common points"
@@ -85,7 +85,7 @@ read beams where they can be compared:
 | Function | For | Limit |
 |---|---|---|
 | `dmg_beam` | one file's beam at the camera, ray by ray; checks that each ray's cell holds that ray's path | stops if not |
-| `dmg_change` | a change of ONE file at fixed camera points, from each ray's direction and its shift | small shifts; warns otherwise |
+| `dmg_change` | a change of ONE file at fixed camera points: the ray's path change, less its direction cosines (no units) times its shift along the camera (a length), plus the beam's local curvature times the shift squared | shifts small against the beam's structure; warns otherwise |
 | `dmg_at_points`, `dmg_onto_cells` | any beam at any points: two different beams brought together | the rays' spacing, squared |
 
 On the default bench (run of 2026-12-02; `runs/dmgj/dmgj_report.txt`):
@@ -104,14 +104,19 @@ On THIS bench the cells' own change is already good, because the camera sits in 
 image: that is what the afocal relay buys. On a bench whose camera beam is steep the cells are far off (18 % rms on
 a 96 x 96 gauge deck with 4 waves a cell at the camera), and `dmg_change` is the reading to use.
 
-## A bench that fails, on purpose
+## A faster bench: where the by-ray reading earns its place
 
 ```matlab
 dmgj_run('name', 'wide', 'dm.nact', 48, 'dm.pitch', 2.0, 'aoi_deg', 30, 'src.fno', 8, 'relay.fno', 8, 'ref.fno', 8, 'cam.pixel_um', 6.5, 'cam.ppa', 6);
 ```
 
-A 96 mm DM with f/8 singlets: every layout rule holds, and check g fails (7.7 pm rms against 1 pm) because the
-lenses leave 7.4 waves peak to valley at the camera. The runner says a lens is too fast; slow it, or correct it.
+A 96 mm DM with f/8 singlets passes every gated check, but its beam at the camera is 1.8 waves rms (7.4 peak to
+valley, check d). The steeper the camera beam, the worse the file's own cells read a change:
+
+| A 30 nm working surface, error against twice the surface x cos(incidence), rms | small (f/20, f/30) | default (f/15) | wide (f/8) |
+|---|---|---|---|
+| read by the file's own cells | 0.072 % | 0.280 % | 1.394 % |
+| read at the same point, by ray | 0.069 % | 0.263 % | 0.217 % |
 
 ## Limits
 
@@ -121,8 +126,11 @@ lenses leave 7.4 waves peak to valley at the camera. The runner says a lens is t
   `model_size` 1024 (about 12 GB) or `dm.grid_per_act` 2.
 - The existing gauge runners (`tg96_run`, `cophi_ctx`, `dmg_ifo_gauge`) still add two files' fields cell by cell;
   the functions above are not yet wired into them.
-- The reading between rays is good to about 0.1 pm rms for a smooth beam on 247 rays across and falls off as the
-  square of the rays' spacing; on a white-command surface at 3.6 rays per actuator it leaves 0.3 nm rms.
+- The reading between rays takes off the beam's own low orders first (a polynomial of degree 4), so a smooth beam
+  is read to 0.003 pm rms on 247 rays across (check g). Fine structure is another matter: a white-command surface
+  at 3.6 rays per actuator leaves 0.3 nm rms. For a change of the DM use `dmg_change`.
+- `dmg_change` is second order in the ray's shift. Its second-order term, the beam's local curvature times the
+  shift squared, is 2.0 pm rms (112 peak to valley) under the default bench's working surface.
 - No fold after the combiner, no polarization, one wavelength.
 
 Tests: `tDmgJoin` (the sheet regenerates the bench; the small bench passes its checks) and `tDmgReader` (the three

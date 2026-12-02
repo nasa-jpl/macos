@@ -90,6 +90,13 @@ classdef tDmgJoin < matlab.unittest.TestCase
         function test_G4_the_small_bench_passes_its_own_checks(testCase)
             dir_ = fullfile(tempdir, sprintf('tDmgJoin_run_%d', feature('getpid')));
             clean = onCleanup(@() rmdir(dir_, 's'));
+            % session modes survive a load: leave one on, as an earlier test class may have, and the runner must turn it off
+            small = {'name', 'mini', 'model_size', testCase.ModelSize, 'rays', 63, 'dm.nact', 16, 'dm.pitch', 2.0};
+            G = dmgj_build(dmgj_params(small{:}), dir_);
+            macos.init(testCase.ModelSize);
+            was = cd(dir_);  macos.load_rx(G.files.test);  cd(was);       % a mode is set with a prescription loaded
+            macos.polarization('on');  macos.vector_diffraction(true);
+            testCase.addTeardown(@() macos.polarization('off'));
             R = dmgj_run('outdir', dir_, 'name', 'mini', 'model_size', testCase.ModelSize, 'rays', 63, ...
                          'dm.nact', 16, 'dm.pitch', 2.0, 'cam.ppa', 30, 'read.work_nm', 5, ...
                          'src.fno', 60, 'relay.fno', 60, 'ref.fno', 60);        % slow lenses: on 63 rays a beam must be smooth to be read between rays to 1 pm
@@ -104,6 +111,9 @@ classdef tDmgJoin < matlab.unittest.TestCase
             testCase.verifyTrue(all(isfile(fullfile(dir_, {'mini_test.in', 'mini_ref.in', 'mini_dm.txt', 'mini_report.txt', 'mini.mat', 'mini_layout.png', 'mini_read.png'}))));
             report = fileread(fullfile(dir_, 'mini_report.txt'));
             testCase.verifySubstring(report, 'check    a, b, c, e, f, g: all PASS');
+            testCase.verifySubstring(report, 'the session came with');
+            md = macos.modes();
+            testCase.verifyFalse(md.vecdif || md.pol);
         end
     end
 end

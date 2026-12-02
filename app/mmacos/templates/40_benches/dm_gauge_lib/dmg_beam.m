@@ -4,7 +4,7 @@ function b = dmg_beam(iElt, lam, opts)
 %   (a camera plane) and returns, for every ray of the source grid:
 %
 %     .pos   3 x K   where the ray meets the element (global, BaseUnits)
-%     .dir   3 x K   its direction arriving there
+%     .dir   3 x K   its unit direction vector arriving there (direction cosines: no units)
 %     .opl   K x 1   its path length from the source (BaseUnits)
 %     .amp   K x 1   its amplitude in the engine's field array
 %     .area  K x 1   the area it stands for at the element (NaN: none)
@@ -43,6 +43,9 @@ arguments
     lam  (1,1) double {mustBePositive}
     opts.tol (1,1) double {mustBePositive} = 1e-6
 end
+md = macos.modes();
+assert(~md.vecdif, ['dmg_beam: the session is in VECTOR diffraction (left on by an earlier run: session modes survive load_rx). ' ...
+    'This reads one scalar field: turn it off with macos.vector_diffraction(false) and macos.polarization(''off'').']);
 F = macos.complex_field(iElt);
 macos.modify();
 t = macos.trace(iElt);

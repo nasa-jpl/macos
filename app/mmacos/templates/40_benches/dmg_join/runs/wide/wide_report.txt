@@ -1,0 +1,40 @@
+=== wide: a DM of 48 x 48 actuators at 2 mm (96 mm across), met at 30 degrees ===
+build  focal lengths: collimator 829.4 (f/8), objective 829.4 (f/8 at the test beam), field lens 16.17, reference collimator 995.3 (f/8)
+build  beams: stop radius 48.00 on the DM; test beam 51.84 (overfill 1.08); reference beam 62.21 (1.2 of the test beam); at the field lens 1.21, f/6.67 there
+build  relay: afocal, scale 0.01950 (field lens / objective); DM to objective 829.4 (its front focus); camera at the DM's image
+build  camera: 6.5 micron pixels: 5.20 pixels per actuator along +x (shortened by cos of the incidence) and 6.00 along +y; the pupil is 249 x 288 of 2048 x 2048 pixels: the detector holds it
+build  DM grid: 192 x 192 points at 0.5 mm (4 per actuator); 247 rays across each beam; model size 512
+build  the reference joins at the plane 'Join': its chief ray 1.1e-13 mm from the test beam's there and 0.0e+00 rad from its direction; the face it reflects from 8.5e-14 mm off the plate's far face
+build  the 7 element blocks from Join to the camera are the same in both files, character for character
+build  the table this needs: 2212 x 2106 mm; files: wide_test.in, wide_ref.in, wide_dm.txt
+build  drawn: wide_layout.png
+check a  the engine's chief ray meets every element where the layout put it: at most 0.000 microns off (at L3flat); 1 micron asked  -> pass
+check b  the DM's stop takes 24.5 % of the rays and nothing else takes any (0 lost inside it); the pupil's edge on the DM is at 47.999 mm (48 asked, rays 0.487 apart there)  -> pass
+check c  the DM on the camera, by rays: scale 0.01678 and 0.01936 (first order 0.01689 and 0.01950: off by -0.628 and -0.706 %): 5.16 and 5.96 camera pixels per actuator along +x and +y; the image departs from one scale by 0.337 % of its radius at most (1 % and 0.5 % asked)  -> pass
+check d  the test beam at the camera (flat DM), piston and tilt out: 1.8221 wave rms, 7.440 peak to valley; focus at the pupil's edge +6.785 wave; without it 0.4778 rms, 2.190 peak to valley (reported)
+check e  the two files' chief rays pass within 4.3e-12 mm of each other on every shared element (the most at L2pow); 1e-6 asked  -> pass
+check f  the reference beam reaches 100.0 % of the test beam's rays at the camera, counted by where the rays land (95 % asked)  -> pass
+check g  the reference read between its rays: traced on 197 rays across against 247, at the same 35841 points: 0.016 pm rms, 0.47 peak to valley (1 pm rms asked)  -> pass
+check h  between the two beams at the camera, tilt out: at common points 1.8597 wave peak to valley, 0.4498 rms (a tilt of 0.001 fringes across the beam); the two files' arrays taken cell by cell: 12.0485 peak to valley, 2.9357 rms (reported)
+check    a, b, c, e, f, g: all PASS (d and h are reported only)
+read     the DM's grid on the DM, found by the poke: signs +1 and +1 against the builder's frame, indices as written (the engine's change follows it to 1.00000)
+read     a 10 nm poke of one actuator, flat DM: twice the surface times cos(incidence) is 0.423 nm rms, 16.587 peak to valley; the rays move 0.2 nm rms at the camera, 8.3 at most
+read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 0.000 pm rms, 0.00 peak to valley
+read        read by the file's own cells          : gain 0.99986; left over       0.24 pm rms,       16.17 peak to valley (0.057 % rms)
+read        read by the same point, by ray        : gain 1.00006; left over       0.02 pm rms,        1.96 peak to valley (0.005 % rms)
+read        read by the same points, between rays : gain 1.00008; left over       0.03 pm rms,        2.90 peak to valley (0.008 % rms)
+read        against the by-ray reading: the cells differ by 0.26 pm rms, 15.92 peak to valley; the fit between rays by 0.02 pm rms, 0.77 peak to valley
+read     the working surface (30 nm rms commands over 1804 lit actuators): twice the surface times cos(incidence) is 52.723 nm rms, 407.808 peak to valley; the rays move 93.6 nm rms at the camera, 869.3 at most
+read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 1.253 pm rms, 100.59 peak to valley
+read        read by the file's own cells          : gain 0.99970; left over     734.95 pm rms,     9913.82 peak to valley (1.394 % rms)
+read        read by the same point, by ray        : gain 1.00002; left over     114.41 pm rms,     2678.77 peak to valley (0.217 % rms)
+read        read by the same points, between rays : gain 1.00004; left over     171.73 pm rms,    15221.29 peak to valley (0.326 % rms)
+read        against the by-ray reading: the cells differ by 749.19 pm rms, 9657.61 peak to valley; the fit between rays by 141.79 pm rms, 15103.58 peak to valley
+read     the same poke on the working surface: twice the surface times cos(incidence) is 0.423 nm rms, 16.587 peak to valley; the rays move 0.3 nm rms at the camera, 13.6 at most
+read        the by-ray reading's second-order term (the beam's local curvature times the shift squared): 0.000 pm rms, 0.02 peak to valley
+read        read by the file's own cells          : gain 1.00061; left over       0.61 pm rms,       60.13 peak to valley (0.143 % rms)
+read        read by the same point, by ray        : gain 1.00009; left over       0.03 pm rms,        2.79 peak to valley (0.007 % rms)
+read        read by the same points, between rays : gain 0.99994; left over       0.16 pm rms,       15.65 peak to valley (0.038 % rms)
+read        against the by-ray reading: the cells differ by 0.63 pm rms, 60.91 peak to valley; the fit between rays by 0.19 pm rms, 15.77 peak to valley
+read     drawn: wide_read.png
+written: /home/dcr/dev/MACOS_sandbox/mr_merge_review/gauge_cp/app/mmacos/templates/40_benches/dmg_join/runs/wide
