@@ -391,12 +391,10 @@ relies on and it works correctly.
   HWO-realistic case.  (Dave's suggestion, 2026-05-16.)
 
 - **`test_psf.py` + `circular_pupil_focus.py`**: leftover from the
-  initial scaffolding. PROPER side works
-  (`test_proper_circular_psf_runs`), macos side is `pytest.mark.skip`
-  because `CircularPupilFocus.macos_rx_text()` is a stub that raises
-  `NotImplementedError`. The cass_ff and coro_nfprop suites supersede
-  this; the toy test is kept only as a minimal PROPER-only sanity
-  check.
+  initial scaffolding, kept only as a minimal PROPER-only sanity check
+  (`test_proper_circular_psf_runs`). The macos half was a placeholder
+  that was always skipped; it and its prescription stub were removed
+  2026-12-01. The cass_ff and coro_nfprop suites are the comparisons.
 
 ## Critical learnings (don't lose these)
 
