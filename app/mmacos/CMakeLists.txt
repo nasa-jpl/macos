@@ -505,20 +505,23 @@ endif()
 add_test(
   NAME    smoke
   COMMAND "${MATLAB_DIR}/bin/matlab" -batch
-          "addpath('${CMAKE_CURRENT_BINARY_DIR}'); test_mmacos('${RX_INPUT}'); exit(0);"
+          "addpath('${CMAKE_BINARY_DIR}/bin'); addpath('${CMAKE_CURRENT_SOURCE_DIR}'); addpath('${CMAKE_CURRENT_SOURCE_DIR}/src'); test_mmacos('${RX_INPUT}'); exit(0);"
 )
 set_tests_properties(smoke PROPERTIES LABELS "smoke" TIMEOUT 300)
 
-add_test(
-  NAME    unittest
-  COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/run_mmacos_tests.sh"
-  WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-)
-set_tests_properties(unittest PROPERTIES
-  LABELS  "unittest"
-  TIMEOUT 1800
-  DEPENDS smoke
-)
+# run_mmacos_tests.sh is a bash script: register it only where bash exists.
+if(NOT WIN32)
+  add_test(
+    NAME    unittest
+    COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/run_mmacos_tests.sh"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+  )
+  set_tests_properties(unittest PROPERTIES
+    LABELS  "unittest"
+    TIMEOUT 1800
+    DEPENDS smoke
+  )
+endif()
 
 # ==============================================================================
 # 14. Summary
