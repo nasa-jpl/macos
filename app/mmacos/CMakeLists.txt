@@ -193,13 +193,30 @@ if(WIN32)
   # slsqplib included: libsmacos references slsqp_ symbols, but the
   # slsqp_optmz.f objects live in their own static archive (CMake target
   # slsqplib), same as the mmacos Makefile's explicit $(SLSQP_LIB) link.
-  foreach(_lib npsol.lib lapacklib.lib blaslib.lib fitslib.lib slsqplib.lib)
+  set(_mmacos_support_libs npsol.lib lapacklib.lib blaslib.lib)
+  # In an integrated build fitslib and slsqplib are targets: a file test
+  # would add them only from the second configure on (they are not built
+  # yet at the first) and change the link line.
+  if(NOT TARGET fitslib)
+    list(APPEND _mmacos_support_libs fitslib.lib)
+  endif()
+  if(NOT TARGET slsqplib)
+    list(APPEND _mmacos_support_libs slsqplib.lib)
+  endif()
+  foreach(_lib IN LISTS _mmacos_support_libs)
     if(EXISTS "${_smacos_lib_dir}/${_lib}")
       list(APPEND NPSOL_MMACOS_LIBS "${_smacos_lib_dir}/${_lib}")
     endif()
   endforeach()
 else()
-  foreach(_lib libnpsol.a liblapacklib.a libblaslib.a libfitslib.a libslsqplib.a)
+  set(_mmacos_support_libs libnpsol.a liblapacklib.a libblaslib.a)
+  if(NOT TARGET fitslib)
+    list(APPEND _mmacos_support_libs libfitslib.a)
+  endif()
+  if(NOT TARGET slsqplib)
+    list(APPEND _mmacos_support_libs libslsqplib.a)
+  endif()
+  foreach(_lib IN LISTS _mmacos_support_libs)
     if(EXISTS "${_smacos_lib_dir}/${_lib}")
       list(APPEND NPSOL_MMACOS_LIBS "${_smacos_lib_dir}/${_lib}")
     endif()
@@ -405,6 +422,7 @@ if(WIN32)
   target_link_libraries(mmacos PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_MMACOS_LIBS}
       ${MATLAB_LIBS}
       gdi32.lib
@@ -419,6 +437,7 @@ elseif(APPLE)
   target_link_libraries(mmacos PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_MMACOS_LIBS}
       ${MATLAB_LIBS}
       -lm
@@ -434,6 +453,7 @@ else()
   target_link_libraries(mmacos PRIVATE
       smacos
       $<$<TARGET_EXISTS:fitslib>:fitslib>
+      $<$<TARGET_EXISTS:slsqplib>:slsqplib>
       ${NPSOL_MMACOS_LIBS}
       ${MATLAB_LIBS}
       -lm
