@@ -30,7 +30,7 @@ classdef tDataDir < matlab.unittest.TestCase
             fprintf(fid, 'setenv(''MACOS_HOME'', fullfile(pwd, ''no_such_directory''));\n');
             fprintf(fid, 'macos.init(%d);  fprintf(''INIT_OK 2\\n'');\n', tc.ModelSize);
             fclose(fid);
-            [st, out] = system(sprintf('cd %s && env -u MACOS_HOME "%s" -batch "run(''%s'')" 2>&1', wd, fullfile(matlabroot, 'bin', 'matlab'), scr));
+            [st, out] = system(matlab_cmd_(wd, scr, ''));
             tc.verifyEqual(st, 0, sprintf('init must not end MATLAB (pre-fix: no parameter file found)\n%s', out));
             tc.verifyTrue(contains(out, 'INIT_OK 1'), sprintf('init with MACOS_HOME unset\n%s', out));
             tc.verifyTrue(contains(out, 'INIT_OK 2'), sprintf('init with a stale MACOS_HOME\n%s', out));

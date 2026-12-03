@@ -306,6 +306,20 @@ set_target_properties(mmacos PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
+# Windows: put the mex beside the +macos package too.  The Makefile (Linux and
+# macOS) builds it into src/, and everything that finds the mex -- mmacos_setup.m,
+# the unit tests and their nested `matlab -batch` children, tApiCoverage (which
+# reads mmacos_mex.F from the mex's own folder) -- expects it there.  CMake leaves
+# it in <build>/bin only, so on Windows a fresh MATLAB could not find it.  Not done
+# on Linux/macOS: run_mmacos_tests.sh skips its Makefile rebuild when src/ holds a
+# mex newer than the sources, and it must not pick up a CMake-built one.
+if(WIN32)
+  add_custom_command(TARGET mmacos POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "$<TARGET_FILE:mmacos>" "${_mmacos_src_dir}"
+    COMMENT "mmacos: copying the mex to ${_mmacos_src_dir}")
+endif()
+
 # ==============================================================================
 # 7. Compile definitions
 # ==============================================================================

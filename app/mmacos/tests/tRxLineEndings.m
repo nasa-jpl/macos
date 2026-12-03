@@ -28,7 +28,7 @@ classdef tRxLineEndings < matlab.unittest.TestCase
                 fprintf(fid, '%s\n', msg_echo_());   % the load's lines (1.2 (ee): unit 6 never reaches a nested MATLAB on macOS)
             end
             fclose(fid);
-            [st, out] = system(sprintf('cd %s && MACOS_HOME="%s" "%s" -batch "run(''%s'')" 2>&1', wd, macos_home_(), fullfile(matlabroot, 'bin', 'matlab'), scr));   % MACOS_HOME: a system() from MATLAB on macOS drops the parent's environment (CCMac 2026-10-19)
+            [st, out] = system(matlab_cmd_(wd, scr, macos_home_()));   % MACOS_HOME: a system() from MATLAB on macOS drops the parent's environment (CCMac 2026-10-19)
             tc.assertEqual(st, 0, out);
             v = zeros(1, 3);
             for k = 1:3

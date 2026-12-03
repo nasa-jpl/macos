@@ -4,6 +4,7 @@
 *.smod
 *.mexa64
 *.mexmaca64
+*.mexw64
 
 # ifx -gen-interfaces output
 *__genmod.f90
