@@ -86,8 +86,8 @@ classdef tTgPol2 < matlab.unittest.TestCase
             macos.init(testCase.ModelSize);
             testCase.wdir = tempname;  mkdir(testCase.wdir);
             testCase.oldcd = pwd;  cd(testCase.wdir);
+            testCase.addTeardown(@() rmdir(testCase.wdir, 's'));   % teardowns run last-in-first-out: leave the folder, THEN remove it (Windows refuses to remove the cwd)
             testCase.addTeardown(@() cd(testCase.oldcd));
-            testCase.addTeardown(@() rmdir(testCase.wdir, 's'));
 
             testCase.PBS  = macos.design.pbs_macneille();
             testCase.PBSq = macos.design.pbs_macneille('design','qw');
