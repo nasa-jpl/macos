@@ -1,31 +1,31 @@
-ch01_efl_m	72.14 m
-ch01_fno	f/18.04
+ch01_efl_m	71.98 m
+ch01_fno	f/18.00
 ch01_lamD_mas	25.78 mas
 ch01_bias_arcmin	2'
 ch01_hole_r_m	0.232 m
 ch01_rays_pass	1168
 ch01_rays	1185
 ch02_nelt	11
-ch02_efl_m	72.71 m
-ch02_fno	f/18.18
+ch02_efl_m	72.04 m
+ch02_fno	f/18.01
 ch02_rays_pass	1168
 ch02_rays	1185
-ch02_ctb_fno	f/17.87
-ch02_ctb_fno_u	f/17.69
-ch02_ctb_fno_v	f/18.47
-ch02_ctb_bias	0.26′
+ch02_ctb_fno	f/18.03
+ch02_ctb_fno_u	f/18.00
+ch02_ctb_fno_v	f/18.00
+ch02_ctb_bias	2.80′
 ch02_ctb_asbuilt	104
-ch02_ctb_foap1	0.382 m
-ch02_ctb_simg	465.1 mm
+ch02_ctb_foap1	0.385 m
+ch02_ctb_simg	470.0 mm
 ch02_ctb_pass	1168
 ch02_ctb_rays	1185
-ch02_ctb_ell_a	20.7
-ch02_ctb_ell_b	19.8
-ch02_ctb_wfe	0.0103 waves
+ch02_ctb_ell_a	20.5
+ch02_ctb_ell_b	20.5
+ch02_ctb_wfe	0.0495 waves
 ch02_ctb_edge	0.21″
-ch02_ctb_w2_edge	0.15
-ch02_ctb_w1_edge	0.001 mm
-ch02_ctb_w2_10	44%
+ch02_ctb_w2_edge	0.14
+ch02_ctb_w1_edge	0.4 µm
+ch02_ctb_w2_10	42%
 ch02_ctb_mag	187
 ch02_ctb_np1	1168
 ch02_fold_reach	6.7 m
@@ -33,16 +33,16 @@ ch02_fold_gate	5.0 m
 ch02_fold_f0_m	0.30 m
 ch02_fold_f0_aoi	4°
 ch02_fold_rays	1168
-ch02_fold_wfe	0.0102 waves
+ch02_fold_wfe	0.0495 waves
 ch02_fold_wfe_dev	< 0.0002 waves
-ch02_fold_walk10	4.70 mm
+ch02_fold_walk10	4.51 mm
 ch02_fold_walk_dev	< 1 %
 ch02_fold_aoi_max	5°
 ch02_fold_zmax	0.90 m
-ch02_fold_margin	0.234 m
-ch02_fold_clear	149 mm
+ch02_fold_margin	0.232 m
+ch02_fold_clear	151 mm
 ch02_fold_own	31 mm
-ch02_fold_fm	-22 mm
+ch02_fold_fm	-44 mm
 ch02_fold_len	7.19 m
 ch02_fold_tel_len	6.58 m
 ch02_bench_chief_agree	< 1e-09
@@ -73,37 +73,37 @@ ch04_rows	59750
 ch04_dwdx_cols	90
 ch04_dwdz_cols	56
 ch04_dwdz_rank	56
-ch04_dwdz_cond	5.368e+00
+ch04_dwdz_cond	5.369e+00
 ch04_dwdgrid_cols	42
 ch04_dwdgrid_rank	42
-ch04_dwdgrid_cond	1.398e+00
+ch04_dwdgrid_cond	2.732e+00
 ch05_dldx_rel	< 1e-05
 ch05_tilt_prior	< 1e-12
 ch05_h_svmin	< 1e-15
 ch05_beams	48
 ch05_edge_rows	72
 ch05_dofs	54
-ch05_hole_margin	0.005971
-ch05_asbuilt_met	15.322
-ch05_asbuilt_emet	3.943
-ch05_optimized_met	3.877
-ch05_optimized_emet	1.782
+ch05_hole_margin	0.005969
+ch05_asbuilt_met	15.321
+ch05_asbuilt_emet	3.947
+ch05_optimized_met	3.878
+ch05_optimized_emet	1.785
 ch05_mc_draws	200
 ch05_mc_nm	0.020
 ch05_mc_analytic_nm	0.020
 ch06_x_pokes	54
-ch06_x_w	2.83e-03
+ch06_x_w	2.84e-03
 ch06_x_l	< 1e-05
 ch06_x_e	< 1e-06
-ch06_z_w	9.61e-04
+ch06_z_w	6.12e-04
 ch06_g_pokes	42
-ch06_g_w	2.63e-01
-ch06_a_corr_390	44.02
-ch06_a_corr_400	0.843
-ch06_a_corr_500	11.81
-ch06_b_corr_390	45.35
-ch06_b_corr_400	23.64
-ch06_b_corr_500	30.15
+ch06_g_w	6.89e-01
+ch06_a_corr_390	44.03
+ch06_a_corr_400	0.8971
+ch06_a_corr_500	11.82
+ch06_b_corr_390	45.07
+ch06_b_corr_400	24.26
+ch06_b_corr_500	31.39
 ch06_ref_chief_rms	188.9
 ch06_ref_chief_mean	178.4
 ch06_ref_mean_mean	< 1e-09
@@ -227,15 +227,23 @@ p2_doublet_worstcal	0.076
 p2_doublet_worstpar	0.267
 p2_doublet_vefl	250.32
 p2_e2e2_dk	3.03e-01
-p2_e2e6m_s0	0.8594
-p2_e2e6m_s1	0.3512
-p2_e2e6m_s2	0.0702
-p2_e2e6m_dense	0.1059
-p2_e2e6m_fno	11.76
-p2_e2e6m_segs	19
 p2_e2e6m_r2_shroud	7.451
 p2_e2e6m_r2_nelt	37
 p2_e2e6m_r2_pass	983
+p2_e2e6m_r3_fold	5.7498
+p2_e2e6m_r3_start	0.00004
+p2_e2e6m_r3_worst0	0.0841
+p2_e2e6m_r3_worst	0.0002
+p2_e2e6m_r3_fno	16.66
+p2_e2e6m_r3_dense	0.0003
+p2_e2e6m_r3_shroud	7.324
+p2_e2e6m_r3_det	0.127
+p2_e2e6m_r3_mono	9.48e-12
+p2_e2e6m_r3_mono1	3.64e-10
+p2_e2e6m_r3_seg	8.33e-07
+p2_e2e6m_r3_imager	0.0006
+p2_e2e6m_r3_model	0.0061
+p2_e2e6m_r3_corr	1.92e-06
 p2_e5_pie_clipped	120
 p2_e5_pie_kept	86
 p2_e5_pie_src	12128
@@ -244,9 +252,10 @@ p2_e5_seg_edge	55.322
 p2_e5_seg_met	472.908
 p2_e5_seg_both	4.704
 p2_e5_seg_mc	4.759
-p2_freeform_unobscured_s0	0.0108
-p2_freeform_unobscured_s2worst	0.8525
-p2_freeform_unobscured_s2area	0.5906
+p2_freeform_unobscured_start	0.00008
+p2_freeform_unobscured_worst0	0.5592
+p2_freeform_unobscured_worst	0.0593
+p2_freeform_unobscured_area	0.0437
 p2_offset_imager_s1max	37.8
 p2_offset_imager_s1avg	25.8
 p2_offset_imager_s3max	41849.9
@@ -269,9 +278,11 @@ p2_singlet_rmscp	1.4006
 p2_small_camera_rms700	0.0295
 p2_small_camera_merit	0.0447
 p2_small_camera_q700	0.538
-p2_sz_tma_s0	0.0054
-p2_sz_tma_s2	4.1915
-p2_sz_tma_s2a	2.3925
+p2_sz_tma_start	0.00004
+p2_sz_tma_worst0	0.6387
+p2_sz_tma_worst	0.0353
+p2_sz_tma_area	0.0264
+p2_sz_tma_edgepv	0.161
 p2_tg_psi_dm_ls	< 1e-10
 p2_tg_psi_dm_rot	7.4786
 p2_tg_psi_dm_ungain	1.11661

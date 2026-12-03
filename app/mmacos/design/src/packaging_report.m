@@ -56,21 +56,30 @@ function rep = packaging_report(t, opts)
         r_beam(k) = r;
     end
 
-    % bodies: realized clear aperture [hw cx cy] about the element,
-    % centered at (cx, cy) in the aperture plane -> radial extent =
-    % |(cx, cy) - (0, dy)| + hw.  Fall back to the beam footprint.
+    % bodies: the realized clear aperture -- a disc of radius hw, or the
+    % detector's square of half-width hw -- about its centre in SPACE.
+    % Its radial extent is the farthest rim point (the square's corners)
+    % from the axis, taken on the rim itself so a tilted fold counts for
+    % what it spans.  Centre and axes come from Telescope.aperture_center:
+    % spec.elt.ap holds the centre as an offset in the element's own
+    % aperture frame, and reading that pair as global x,y (what this did
+    % until 2026-11-29) put every body on the axis, so a mirror metres
+    % off it counted as its radius alone and the envelope fell back to
+    % the on-axis beam.  Where no aperture is realized: the beam footprint.
     r_body = zeros(1,nE);
+    a = linspace(0, 2*pi, 73);
     for k = 1:nE
-        e = t.spec.elt(k);
-        if isfield(e,'ap') && ~isempty(e.ap) && numel(e.ap) >= 3
-            r_body(k) = hypot(e.ap(2), e.ap(3) - dy) + e.ap(1);
-        elseif isfield(e,'ap_rect') && ~isempty(e.ap_rect)
-            xr = max(abs(e.ap_rect(1:2)));
-            yr = max(abs(e.ap_rect(3:4) - dy));
-            r_body(k) = hypot(xr, yr);
-        else
+        [c, hw, xo, yo] = t.aperture_center(k);
+        if isempty(c)
             r_body(k) = r_beam(k);
+            continue
         end
+        if strcmp(t.spec.elt(k).kind, 'FocalPlane')
+            rim = c + hw*(xo*[1 1 -1 -1] + yo*[1 -1 1 -1]);
+        else
+            rim = c + hw*(xo*cos(a) + yo*sin(a));
+        end
+        r_body(k) = max(hypot(rim(1,:), rim(2,:) - dy));
     end
 
     D  = t.spec.in.D;

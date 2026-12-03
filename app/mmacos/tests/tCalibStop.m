@@ -69,14 +69,22 @@ classdef tCalibStop < matlab.unittest.TestCase
                 t.add_mirror('M2','radius_m',2.0,'spacing_after_m',4.5);
                 t.add_mirror('M3','radius_m',4.0,'spacing_after','derive');
                 t.build();
-                args = {'fields_arcmin',[0.5 1.0], 'dofs',[0 0 0 0 0 0 0 1], 'max_iters',60};
+                % Fields [1.2 2.4] arcmin since 2026-11-27, when the merit moved to the exit pupil's reference
+                % sphere: at the [0.5 1.0] of before the solve now reaches the ten-rejection floor at itr 34 at
+                % every tol from 1e-8 to 1e-30 (merit 8.72e-18), so the keyword could not be seen; at [1.2 2.4]
+                % the default stops 'converged' at itr 34 and 1e-30 runs to the floor at itr 44, the same merit
+                % 6.70728e-17 (measured on x86_64, gfortran).
+                % 'hold_image', false: this fixture pins CALIB's stop on the wavefront rows alone (the image hold,
+                % on by default since 2026-11-28, adds rows and changes the trajectory)
+                args = {'fields_arcmin',[1.2 2.4], 'dofs',[0 0 0 0 0 0 0 1], 'max_iters',60, 'hold_image',false};
                 if ~isempty(tol{k}), args = [args {'tol', tol{k}}]; end %#ok<AGROW>
                 t.optimize(args{:});
                 st{k} = macos.calib_stats();
             end
             % The relative term binds here (notes/calib.md: flat = |d rms| <= OptTol AND d chisq <= 1e-6 rel):
-            % on x86_64 every tol from the default down to 1e-12 stops 'converged' at itr 41, merit 1.6587e-16,
-            % and only 1e-30 runs to the cap (60) -- measured 2026-10-20.  On arm64 round-off steers the
+            % on x86_64 every tol from the default down to 1e-10 stops 'converged' (itr 34, merit 6.70728e-17) and
+            % 1e-30 runs on to the floor (itr 44) -- measured 2026-11-27 on the exit-pupil merit; on the
+            % focal-plane merit of before it was itr 41, merit 1.6587e-16, and the cap (60), 2026-10-20.  On arm64 round-off steers the
             % quadratic tail to the ten-rejection floor at itr 29 BEFORE a flat accepted step, with and without
             % the keyword (CCMac's gate 6: floor / 29 / 1.65869e-16 both ways), so OptTol is unobservable on
             % this fixture there: the test is filtered on the Mac with that reason, and FAILS on Linux.

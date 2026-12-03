@@ -80,6 +80,51 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   `add_pupil`; run unchanged 2026-10-23, the finder then the demo), while the template's own field ladder
   ([3]) is diffraction-limited to the 1' ring (0.032 waves, tilt removed).  `freeform_unobscured`'s report,
   same path, gives numbers.  Not diagnosed; the page prints the steps before [6] and says so.
+- **Part II: `e2e6m`'s stage 1 no longer reproduces its page** (found 2026-11-29, branch
+  `mr_merge_freeform_confocal`).  The page's listing is the run of 2026-10-30: 0.0702 waves worst over the
+  0.35' field, f/11.76, detector tilt 0.835 deg.  Since the design layer reads the wavefront on the exit
+  pupil's sphere (32deea49, 7f0884c9, e56faf0e), the stage's staged solve of three mirrors at once from the
+  spheres ends at 5.33 waves, f/169.5 and a detector tilt of 81.7 deg; the same stage on the branch's base
+  (9f77de6f) still prints the page's numbers.  The page is left as committed; a regeneration is refused by
+  the listing gate.  Round 1's committed deck is sound but out of band: read on the exit pupil it is 0.007
+  waves at the center and 0.044 rms / 0.18 PV at the worst point of the field, at f/25.6.  (An earlier
+  version of this entry gave 0.015 and 0.059 / 0.30: those were a rebuilt copy, not the committed deck.)
+  **DONE 2026-11-29: the telescope is redone as round 3, `e2e6m_r3`, with a page of its own after
+  `e2e6m_r2`** (fold tied, each mirror alone, one polish; a new layout; f/16.66, 0.0003 waves, round 1's
+  later stages rerun on it).  **Ruled 2026-11-30 (Dave: the manual is an efficient, easy-to-understand
+  exposition of the example, the shape left to CCL):** the round-1 page is removed, since its stage no
+  longer runs; the `e2e6m_r3` page is the example's one page (the flow, the telescope stage run live, and
+  the table of every later stage, read from the template's reports) and comes before round 2's.  Round 1's
+  folder keeps the stage runners and has no page.  Open: round 2's page still stands on round 1's
+  telescope (moving it is a rerun of that round).
+- **Part I: the thread's telescope (`e2e` stage 1) has moved a little on the same branch; chapters 1 to 8
+  need a re-pin when it merges** (found 2026-11-29: `regen ch01_telescope` refused, nothing written).  The
+  design is sound and slightly different: focal length 71.98 m against the pinned 72.14 (f/17.995 against
+  f/18.035; the request is 72.00), M3's conic -0.821 against -0.972, center 0.001 waves against 0.005, the
+  2' ring 0.067 against 0.069, detector tilt 1.10 deg against 0.002.  Every later chapter consumes this
+  stage's deck, so the whole thread reruns.  Not done.
+  **Corrected 2026-11-30: "sound and slightly different" held for stage 1 only.**  The whole thread was rerun
+  on the branch (nine drivers, all completed) and NOT pinned: stage 2 ended at 0.28 waves over the +-2' field
+  against the pinned 0.023.  Cause: `zern_jacobian_solve` still minimised the focal-plane reading and undid
+  the pupil-merit solve before it.  With the solver on the pupil (fixed the same day) stage 2 is back under
+  the script's diffraction-limit bar but weaker than the pinned design: on one scorer (exit pupil, tilt
+  removed, 5x5 over +-2') 0.010 waves at the center and 0.089 at the worst corner, against 0.003 and 0.042
+  for the deck the main tree makes, which reproduces these chapters' pins exactly.  The loss is field
+  curvature.  Part I stays as pinned until the stage-2 recipe is settled on the pupil merit; the pins
+  describe what the main tree produces, not what this branch produces.
+  Same day, the stage-2 script was changed (it scored before its last step moved the detector, and the
+  solver's damping held back the field corrector): the deck is now 0.034 at the center and 0.037 at the
+  worst corner, and the script's reported figure is the deck's.  Better at the corner than the pinned
+  design, weaker at the center.
+  **RE-PINNED 2026-11-30 on that design** (nine drivers, `--repin`, the listings read before the commit).
+  What a reader of Part I now sees against the pins of 2026-11-18: the instrument's rings nearly equal
+  (0.028 to 0.037 waves, the center 0.034 where it was 0.007); the adopted field center 2.8' off axis
+  (0.26'); distortion 56 um rms (208); the coronagraph behind it at 0.050 waves at its detector (0.010);
+  the loop chapters unchanged to three digits (corrected 11.82 nm, Strehl 0.978).  Chapter 6's grid-poke
+  linearity figure moved from 0.26 to 0.69 and is not explained beyond what the page already says.
+  Open: the field center is weaker than `mr_merge`'s design; a different relay recipe, as round 3 was
+  for the 6 m telescope, is the next step, and a re-pin follows it.  Chapter 8e still reads the
+  library's committed stage 9 to 11 products, which stand on the older telescope.
 - **Part II: `tma_onaxis`'s README table predates the engine it runs on** (1' bias: 0.0074 waves in the README,
   0.0059 live; the whole sweep lower by about a fifth, same shape).  The page prints the live sweep.
   **RESOLVED 2026-10-26 (Dave: the live numbers are the ones to show):** the README's table carries the live
@@ -94,7 +139,8 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
 - **Part II: `tg_psi_dm96_oap`'s layout figure (`<tag>_vlayout.png`) mislabels its colors.**  Its title reads
   "reference arm red, test arm (DM) blue, camera leg green"; the lens rig's figure (run 2026-10-23, bench stages)
   draws both arms red.  The figure-producers-rot class; the page's caption says so.
-- **Part II: `e2e6m`'s telescope stage no longer reproduces its committed report.**  Run unchanged on a copy
+- **Part II: `e2e6m`'s telescope stage no longer reproduces its committed report.**  (Closed 2026-11-30 by
+  the entry above: the page is removed and the telescope redone in `e2e6m_r3`.)  Run unchanged on a copy
   2026-10-23 (layout search, s1_telescope, s2_segmentation; 1095 s): the same all-sphere layout and S0 (0.8594
   waves), then S1 inner 0.3512 (committed 0.0200), S2 worst 0.0702 (0.0355), dense 7x7 raw max 0.1059 [FAIL]
   (0.0502 [PASS]), EFL 70.579 m f/11.76 (152.327 m f/25.39).  The template's files are unchanged since

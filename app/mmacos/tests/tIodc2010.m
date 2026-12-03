@@ -130,11 +130,16 @@ classdef tIodc2010 < matlab.unittest.TestCase
         end
 
         function test_virtual_exit_pupil_is_scored_on_the_mirror_sphere(tc)
-            % a pupil beyond the image plane: FEX mis-centres its sphere and every ray would miss;
-            % the evaluator re-places it (same centre, same radius, vertex before the image) and the
-            % engine's wavefront on it matches the independent tracer; the far crossing of the same
-            % sphere (the pupil's true vertex) differs by rho^2 / r, second order.  Must-fail: the
-            % engine on FEX's own sphere loses all 741 rays (the 2026-10-31 run-down).
+            % a pupil beyond the image plane.  Until 2026-11-27 FEX mis-centred its sphere there and every
+            % ray missed (the 2026-10-31 run-down: 741 of 741 lost); the evaluator re-placed it on the
+            % MIRROR sphere (same centre, same radius, vertex before the image).  FEX now turns the
+            % sphere's normal toward the image itself (tracesub.F, notes/pupil_fex_stop.md), so the
+            % evaluator's re-placement no longer fires: the sphere FEX writes has its vertex at the
+            % pupil's station beyond the image and its centre on the chief's image point.  On that
+            % sphere the engine takes the NEAR crossing, the one before the image, so its wavefront is
+            % the mirror sphere's of before to the digit (the independent tracer agrees to 1e-6 wave);
+            % the far crossing, at the pupil's own vertex, differs by rho^2 / r, second order: 3.5e-4
+            % wave here, 0.2 % of the rms.
             L = tc.retro(5);  L.semidia = repmat(tc.p.semidia_default, 1, L.N);
             P = iodc2010_paraxial(L, tc.p.lambda_nm);
             tc.verifyEqual(abs(P.efl), 100, 'AbsTol', 1e-9);
@@ -143,29 +148,30 @@ classdef tIodc2010 < matlab.unittest.TestCase
             E = iodc2010_emit(L, P, pq, fullfile(tc.tmp, 'retro8.in'));
             macos.load_rx(E.path);
             F = iodc2010_eval(E, P, pq, 0, 'rays', true);
-            tc.verifyTrue(F.xp_virtual, 'the evaluator saw the virtual pupil');
-            tc.verifyEqual(F.nLost, 0, 'every ray reaches the image through the mirror sphere');
+            tc.verifyFalse(F.xp_virtual, 'FEX centres the sphere of a pupil beyond the image itself: nothing to re-place');
+            tc.verifyEqual(F.nLost, 0, 'every ray reaches the image through FEX''s own sphere');
             tc.verifyEqual(F.nValid, 741);
             tc.verifyTrue(isfinite(F.rms_waves) && F.rms_waves > 0.01 && F.rms_waves < 0.1, sprintf('rms %.4f', F.rms_waves));
             r = abs(F.xp.rad);  C = F.ray.chief_img;
-            tc.verifyEqual(F.xp.vpt, C - r * F.ray.chief_dir_img, 'AbsTol', 1e-6, 'the mirror vertex: r before the image along the chief');
+            tc.verifyEqual(F.xp.vpt, C + r * F.ray.chief_dir_img, 'AbsTol', 1e-6, 'the pupil''s own vertex: r BEYOND the image along the chief');
+            tc.verifyEqual(F.xp.vpt - F.xp.rad * F.xp.psi, C, 'AbsTol', 1e-6, 'and the sphere is centred on the chief''s image point');
             tc.verifyEqual(r, abs(P.z_xp - P.z_img), 'RelTol', 1e-6, 'the radius is the pupil distance');
             % the independent tracer on the same rays, on the mirror sphere and on the true virtual one
             ok = F.ray.ok_e1 & F.ray.ok_xp & F.ray.ok_fp;  d = F.ray.dir_in;
             P1e = F.ray.pos_e1(:, ok);  s0 = d.' * (P1e - P1e(:, 1)) + 50;  p0 = P1e - d * s0;
-            Tm = iodc2010_reftrace(L, P, p0, d, struct('C', C, 'R', r, 'V', F.xp.vpt));
-            Tv = iodc2010_reftrace(L, P, p0, d, struct('C', C, 'R', r, 'V', C + r * F.ray.chief_dir_img));
+            Tm = iodc2010_reftrace(L, P, p0, d, struct('C', C, 'R', r, 'V', C - r * F.ray.chief_dir_img));   % the near crossing: vertex r before the image
+            Tv = iodc2010_reftrace(L, P, p0, d, struct('C', C, 'R', r, 'V', C + r * F.ray.chief_dir_img));   % the far crossing: the pupil's own vertex
             lam = E.lambda_mm;
             We = F.ray.opl_xp(ok) - F.ray.opl_xp(1);  We = We - mean(We);
             Wm = Tm.W - mean(Tm.W);  Wv = Tv.W - mean(Tv.W);
-            tc.verifyLessThan(max(abs(We - Wm)) / lam, 1e-6, 'engine vs tracer on the mirror sphere');
+            tc.verifyLessThan(max(abs(We - Wm)) / lam, 1e-6, 'engine on FEX''s own sphere vs the tracer on the near crossing');
             tc.verifyLessThan(max(abs(Wm - Wv)) / lam, 1e-3, 'near vs far crossing of the same sphere: second order');
+            tc.verifyGreaterThan(max(abs(We - Wv)) / lam, 1e-5, 'and it is the near crossing the engine takes, not the far one');
             tc.verifyEqual(sqrt(mean(Wv.^2)) / lam, F.rms_waves, 'RelTol', 5e-3, 'the RMS on the true virtual sphere, to 0.5 %');
-            % must-fail: FEX's own sphere loses every ray
-            macos.set_src_fov('src_dir', [0; 0; 1], 'src_pos', [0; 0; P.z_ep - 100]);
-            macos.stop(E.iStop);  macos.fex(1);
-            tr = macos.trace(E.iXP);  rx = macos.get_ray_info(tr.nRays);
-            tc.verifyEqual(nnz(rx.ok_trace), 0, 'FEX''s sphere: centre on the far side, no ray reaches it');
+            % The gate of the engine fix is above: xp_virtual false with no ray lost, on FEX's own sphere.
+            % (The must-fail leg that stood here re-ran FEX from a source 100 mm before the pupil and read
+            % zero rays; on the fixed engine it still read zero, its four probe chief rays lost to that
+            % source placement, so it had not been testing the sphere alone.  Removed 2026-11-27.)
             macos.modify();
         end
 

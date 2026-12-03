@@ -189,7 +189,7 @@ mm_pin('ch02_ctb_ell_b',   ell(2),     'sig5', sprintf('%.1f', ell(2)));
 mm_pin('ch02_ctb_wfe',     wfe,        'sig5', sprintf('%.4f waves', wfe));
 mm_pin('ch02_ctb_edge',    EDGE_LD*ld, 'sig5', sprintf('%.2f″', EDGE_LD*ld));
 mm_pin('ch02_ctb_w2_edge', wk.walk(1,2)/pitch, 'sig5', sprintf('%.2f', wk.walk(1,2)/pitch));
-mm_pin('ch02_ctb_w1_edge', wk.walk(1,1)*1e3,   'sig5', sprintf('%.3f mm', wk.walk(1,1)*1e3));
+mm_pin('ch02_ctb_w1_edge', wk.walk(1,1)*1e3,   'sig5', sprintf('%.1f µm', wk.walk(1,1)*1e6));   % mm in the pin file; shown in micrometres (0.4 µm read "0.000 mm")
 mm_pin('ch02_ctb_w2_10',   wk.walk(5,2)/rpup,  'sig5', sprintf('%.0f%%', 100*wk.walk(5,2)/rpup));
 mm_pin('ch02_ctb_mag',     Dtel/Dpup,  'sig5', sprintf('%.0f', Dtel/Dpup));
 mm_pin('ch02_ctb_np1',     np1,        'sig5', sprintf('%d', np1));

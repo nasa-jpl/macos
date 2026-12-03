@@ -1,0 +1,84 @@
+==================== e2e6m S3b -- apodizers for the segmented pupil
+metric: dark-zone contrast, Strehl-normalised to the BARE
+        on-axis peak of the SAME train; annulus 3-15 lambda/D
+        at 500 nm, coronagraph exit pupil; occulter 2.8 lambda/D,
+        Lyot 0.9 of the geometric pupil, model 1024
+throughput: Phi^2-weighted fill over the geometric pupil
+        (ctb_aplc's definition), quoted with every contrast
+
+[0] pupil taken from the ENGINE at the Apodizer plane of s3_seg_prop.in
+    40356 lit px, beam radius 127.1 px, gap fraction 0.1422 inside 0.95R
+    y-symmetry 7.04e-08 (fold usable) | x-symmetry 2.62e-02 (fold NOT usable)
+    the x-asymmetry is the tilted-fold relay's own anamorphism: it is
+    in the traced pupil and would NOT be in a redrawn hexagon.
+    pupil PHASE at that plane: 0.108 rad rms -- small, and not zero,
+    which is why the operator is built on the complex field.
+
+[1] LP ladder: solve, then score EVERY rung in the engine
+    variables are block-constant tiles; the OPERATOR keeps the pupil
+    at full resolution -- the 25 mm gaps are 1.06 px wide at model 1024
+    and vanish on ANY coarser pupil grid, so the brief's "coarse
+    optimization grid" had to be applied to the variables, not the pupil.
+    target  1.0e-05 | thru 0.3359 | model 1.056e-06 | ENGINE 5.230e-06 | divergence   5.0x | 74 s
+    target  3.0e-06 | thru 0.2458 | model 1.932e-07 | ENGINE 2.681e-06 | divergence  13.9x | 85 s
+    target  1.0e-06 | thru 0.1899 | model 4.479e-08 | ENGINE 1.692e-06 | divergence  37.8x | 102 s
+    THE DIVERGENCE GROWS WITH THE TARGET (5.0x -> 37.8x): that is
+    the optimizer finding more of the model's error the harder it
+    is pushed.  It is the signature to look for whenever a design
+    model and a propagation engine are not the same code.
+    LP size: 2364 variables (block 3 px, y-folded), 5524 rows, 1381 DZ samples
+    operator build 3.0 s; solve 74-102 s per target
+    self-tests: MFT round-trip 7.13e-08 | Lyot kernel 4.13e-03
+    bound form: Re,Im each |.| <= 2.236e-03 * Re(E00) (square inscribed in the |E| <= 3.162e-03 disc)
+    origin measured at [512.45 512.50] px: 0.744 from floor(N/2)+1,
+    0.051 from (N+1)/2 -- the even-grid half-pixel question, measured.
+
+[2] aperture-specific APLC apodizer (Soummer 2005 Eq. 3 over the
+    TRACED aperture instead of a disc; N'Diaye et al. 2016 Paper V)
+    Lambda0 = 0.5340 (converged=1 in 1208 iterations, support=supplied)
+    the CIRCULAR prolate on this train reports Lambda0 = 1.0000 --
+    at the eigenvalue's physical ceiling, i.e. saturated; the
+    segmented aperture's 0.5340 is a genuine interior eigenvalue.
+
+[3] engine scoring on s3_seg_prop.in (the S3 train, unchanged)
+    aperture-specific prolate : DZ mean 7.582e-07  median 7.578e-08  suppr 9.58e+03
+                                throughput 0.0922 apodizer / 0.0747 net
+    best LP mask (target 1e-06) : DZ mean 1.692e-06  median 2.261e-07  suppr 2.20e+02
+                                throughput 0.2344 apodizer / 0.1899 net
+
+[4] the rows the brief asks for
+    configuration                          DZ mean     DZ median   throughput
+    bare segmented APLC (S3 record)        8.331e-07   3.979e-08   0.1000
+    aperture-specific prolate              7.582e-07   7.578e-08   0.0747
+    best LP mask (target 1e-06)            1.692e-06   2.261e-07   0.1899
+    clear-pupil reference (S3 mono)        9.480e-12   1.640e-13   0.1000
+    RECOVERY, aperture-specific prolate vs the S3 baseline:
+      1.10x in DZ mean, 0.53x in DZ median, at 0.75x the throughput
+      -> essentially NO recovery, and no LP rung beat the incumbent
+      either (best engine result 1.692e-06 at throughput 0.190 against
+      the incumbent 8.331e-07 at 0.100).  Redesigning the apodizer alone,
+      against a fixed 2.8 lambda/D occulter and a 0.90 Lyot, does not
+      buy back what the gaps cost.  The literature agrees: the
+      segmented-aperture APLC result is a CO-optimization of
+      apodizer x FPM x Lyot, which this brief deferred.
+
+[5] gate 1 -- design model vs ENGINE, same mask, same chain
+    mask                               model        engine       factor
+    aperture-specific prolate          3.567e-06    7.582e-07    4.70x
+    LP mask (target 1e-05)             1.056e-06    5.230e-06    4.95x
+    LP mask (target 3e-06)             1.932e-07    2.681e-06    13.88x
+    LP mask (target 1e-06)             4.479e-08    1.692e-06    37.79x
+    worst 37.79x against a 3x bar  [FAIL]
+    THE DISAGREEMENT IS THE FINDING.  Localised by five experiments
+    (all in the LOG): the bare PSF agrees to 1.2%; the engine applies
+    the mask to the field EXACTLY (residual 0.0); the Lyot radius and
+    the lambda/D scale are confirmed (every ring lines up in radius);
+    the Babinet term is worth 1% here; and feeding the ENGINE'S OWN
+    post-apodizer field through the model still lands at 4.2e-06.
+    So the model has a FLOOR near 4e-06 whatever it is handed --
+    5x above the contrast the incumbent already achieves.
+
+[6] figure: /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s3b_apodizer.png
+    workspace: /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s3b_run.mat
+
+S3b DONE in 7.2 min

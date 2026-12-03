@@ -16,10 +16,10 @@
 
     [conditioning] finite rows only, piston removed:
         channel          size   rank     sv_max    sv_min+      cond+
-        dwdx     59750x90          <90  1.988e+02  < 5e-05  > 1e+06
+        dwdx     59750x90          <90  1.987e+02  < 5e-05  > 1e+06
         dwdx     segment-only: 59750x42  cond+ > 1e+06
-        dwdz     59750x56         56  1.817e+02  3.385e+01  5.368e+00
-        dwdgrid  59750x42         42  1.934e+02  1.384e+02  1.398e+00
+        dwdz     59750x56         56  1.817e+02  3.385e+01  5.369e+00
+        dwdgrid  59750x42         42  3.898e+02  1.427e+02  2.732e+00
 
         dwdx per-segment column norms (rms native-unit per unit DOF):
           seg     rx        ry        rz        tx        ty        tz
