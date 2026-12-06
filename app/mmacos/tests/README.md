@@ -30,7 +30,7 @@ mex is loaded — see CLAUDE.md).
 | Suite | Model size | Classes |
 |---|---|---|
 | `SUITE_FAST` | 128 | tMmacosCmd, tMacosPkg, tMacosSession, tCrossSurface, tPerturbRoundtrip, tCodeVGrating, tSrsBugFlatZ, tDwDzZernike, tDwDx, tDwDxGroups, tDesignSystem, tDesignVary, tDesignSensitivities, tDesignOptimize, tAddExitPupil, tPerFieldIndx, tVeneerXP, tCoroContrast², tBandLimitedMask¹, tPolarization, tJonesPupil, tVecChain, tPolElement |
-| `SUITE_FREEFORM` | 256 | tFreeFormComposite, tCalib, tReadGridFile, tViewRx, tSurfInspect, tPolContrast |
+| `SUITE_FREEFORM` | 256 | tFreeFormComposite, tCalib, tReadGridFile, tViewRx, tViewDecks, tSurfInspect, tPolContrast |
 | `SUITE_MASKS` | 128 | tCodeVApeMasks{Circ,Ellipse,Polygon,Rect}, tCodeVObsMasks{Circ,Ellipse,Polygon,Rect} |
 | `SUITE_PROPER_512` | 512 | tProperCompareCassFF, tProperCompareCassFFAberrations |
 | `SUITE_POL_512` | 512 | tPolContrastCoro |

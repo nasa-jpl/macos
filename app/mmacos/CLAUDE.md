@@ -681,6 +681,26 @@ relink after pulling: rebuild `build_release_gfortran`, re-run
 `gen_mex_wrappers.py`, `rm src/mmacos.mexa64`, `make FC=gfortran`.
 (macos `f3e98e5` + mmacos `caf3b86` are LOCAL/UNPUSHED.)
 
+### Several decks to scale, with close-ups — macos.view_decks (2026-12-05)
+`macos.view_decks({'a.in','b.in'}, 'save', PREFIX)` loads and traces each deck and draws them all by `view_rx`
+into one figure, one color a deck: the whole layout seen square-on to the plane the parts lie in (from the side,
+light to the right, when they lie on one line), a close-up at each station (parts closer together than `link`) with
+the lenses in cross-section and a scale bar, and `PREFIX_beams.txt`, the beam at each part as numbers.  It is
+`view_rx` plus what a reader needs to JUDGE a layout; it draws nothing of its own but names, bars and limits.
+Things that are not obvious: (1) it calls `macos.init` for every deck, so whatever was loaded is gone, and at the
+smallest power of two that holds the decks' `nGridpts` (at least 128) unless told: in a test suite pass the suite's own
+`'model_size'`, or the size changes inside one MATLAB process (the heap fault); (2) the
+table's `reached` is the farthest ray that ARRIVES at a part over the aperture's radius (above 1 = overfilled),
+while `beam dia` and `rays` are after the aperture: measured after the aperture, `reached` could never read above
+1; (3) `off centre` is from RptElt, the pole of an `add_oap` section, not from VptElt; (4) a part with
+`ApType=None` is drawn as wide as its beam (view_rx's footprint hull) and has no `reached`: the count line
+`NO APERTURE IN THE DECK` says how many parts the model cannot size; (5) parts that several decks share are
+compared by NAME, in place and direction only; (6) the unit written is the FIRST deck's `BaseUnits` and nothing is
+converted; a first deck with none, or `BaseUnits= none`, is drawn in its own numbers, and the layout's title and the
+table say it names no unit (a scale bar then shows a bare number); (7) view_rx draws a first-surface beamsplitter's slab on
+the side its psi points to, which can be the side the light comes from.  Gates: `tViewDecks` (SUITE_FREEFORM), with
+two planted errors that must be seen: a part moved in one deck of two, and a mirror too small for its beam.
+
 ### General Rx viewer — macos.view_rx / met_geom / design.met_view (2026-07-16)
 `macos.view_rx()` = prescription-agnostic 3-D scene from the LOADED Rx
 only (Dave: "work with any prescription — beam, optics, MET paths if
