@@ -286,7 +286,7 @@ SUITE_FAST=$(join_suites \
     "tRunCompare" "tSpot" "tDrawFrameGuard" "tDwDgridElts" \
     "tApertureFrame" "tAppendRx" "tAddExitPupil" "tPerFieldIndx" "tPropLayout" \
     "tPolarization" "tJonesPupil" "tVecChain" \
-    "tPolElement" "tPolRadiometric" "tPolExternal" "tBench" "tOpdRef" \
+    "tPolElement" "tPolRadiometric" "tPolExternal" "tBench" "tBeamFocus" "tOpdRef" \
     "tTgPol" "tTgPol2" "tTgPsiAxes" "tStopReload" "tDmgLoop" "tTmaLongslit" "tSpectrometerSens" "tPupilBlurDemo" "tRxShortCoef" "tRxRefuse" "tDataDir" "tRxLineEndings" "tTraceKeepsRx" "tSaveFixedPoint" "tZrnGrRoundTrip" "tGridDropped" "tCalibTargets" \
     "tLinkSave" "tZernikeGridBasis" "tRxBlockComment" \
     "tGratingImmersed" "tGratingAperture" "tRayFailElt" "tGlassDispersion" "tPropMedium" "tRxShortAsph" \
