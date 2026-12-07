@@ -554,6 +554,26 @@ ray is lost and the field is silently all zero.
 - `Calc_RayDielectricTC` / `Calc_RayMetalTC` (utilsub.F) are stubs returning 0 into `rayTC`, which
   nothing reads: the grating transmission coefficient is not implemented.
 
+## The grid's slope is applied along the grid's own frame (2026-12)
+*(User-facing part documented: Manual §4 Interpolated Surfaces, the paragraph on the grid span.)*
+- `FreeFormSrf`'s grid term (GridData 9 through `GridSrf`, MonGrData / ZrnGrData 12/13 through
+  `MonGridSrf`, FreeForm 14) reads the grid's height at `xi = (xData.rhom)/dAct`, `yj = (yData.rhom)/dAct`
+  and adds it along `zhat` (= zMon).  The gradient of that height is therefore
+  `tiltx*xData + tilty*yData`.  The code had `tiltx*xhat + tilty*yhat` (the pMon..zMon frame): right only
+  when a deck writes both frames alike.
+- What a deck that gave the grid's frame ALONE got: the default xMon is `(psi3, psi1, psi2)` and the
+  default yMon is formed from it (`iosub.inc`, ChkDf2), neither tied to xData/yData.  Measured on a flat
+  mirror facing -z with a ramp of 1e-4 (`tests/ZGD_test_files/tst_gridslope_*.in`): a ramp along x turned
+  the rays to the WRONG side (spot at +2.0000e-5 for the textbook's -2.0000e-5), a ramp along y turned
+  them by nothing; the path lengths (OPD) were right in both, which is why OPD gates never saw it.
+- `SGSrf` / `NGSrf` (AsGrData 11) take ONE frame from their caller for both place and slope: untouched.
+- The grid's second derivative is still not in `dNdp` (grid d2 taken as zero): untouched.
+- Gate: `tests/cli/cmd/GRID_SLOPE_FRAME.jou` (four decks: x and y ramps, each with and without the
+  pMon..zMon frame written out; pre-fix red on the two without).  The corpus A/B names the movers.
+- The older Rx rule ("a grid/FreeForm segment's grid frame must equal its clocked pMon..zMon frame, or a
+  per-segment poke won't localize") was NOT re-examined with this change: it stays as written until
+  someone measures a segment deck whose two frames differ.
+
 ## Grid surfaces are C0: a ray that crosses a cell boundary STEPS (2026-10-31; FIXED as the `GridSrfOrder= 3` option the same day; the e2e stage records re-measured on it 2026-11-02)
 *(Measured by CCL on the coupled telescope + CTB deck at stage 11's cycle-4 state, model 512, DM grids 256 over 45 mm = 3.8 cells per 0.66-mm actuator pitch; the record is PLAN_CONSOLIDATION 3a; the diagnostic is `bench_ctb/ctb_dm_linearity.m`, the pin `tE2eSensing/test_grid_dm_c0_steps_pinned` on the cycle-4 state -- a seeded random 10-nm-rms state with four 90-nm actuators shows no step up to 5 nm; the EFC solution's structure carries the large cell-edge slope jumps.)*
 - The grid term of `FreeFormSrf` (surfsub.F, `GridSrf`/`MonGridSrf` wrap it) interpolates `GridMat` BILINEARLY
