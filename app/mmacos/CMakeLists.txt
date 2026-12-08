@@ -15,7 +15,10 @@
 #                     up.  The first of these that holds the smacos library:
 #                     build_release_gfortran (gfortran) or build_release
 #                     (any other compiler), then build.
-#   MATLAB_DIR        Override auto-detected MATLAB root
+#   MATLAB_DIR        Override auto-detected MATLAB root.  Without it, the
+#                     latest release under C:/Program Files/MATLAB (Windows),
+#                     /Applications/MATLAB_R*.app (macOS) or
+#                     /usr/local/MATLAB (Linux).
 #   BUILD_MMACOS      ON/OFF gate (default ON)
 #   RX_INPUT          .in file used by the smoke CTest
 #
@@ -130,6 +133,9 @@ if(MATLAB_DIR STREQUAL "" OR NOT EXISTS "${MATLAB_DIR}")
         "C:/Program Files/MATLAB/R[0-9][0-9][0-9][0-9][ab]"
         "C:/Program Files/MATLAB/R[0-9][0-9][0-9][0-9]"
     )
+  elseif(APPLE)
+    # A Mac's MATLAB is an application bundle, and the bundle is the root.
+    file(GLOB _matlab_candidates "/Applications/MATLAB_R[0-9]*.app")
   else()
     file(GLOB _matlab_candidates "/usr/local/MATLAB/R[0-9]*")
   endif()
@@ -139,8 +145,10 @@ if(MATLAB_DIR STREQUAL "" OR NOT EXISTS "${MATLAB_DIR}")
     message(STATUS "mmacos: auto-detected MATLAB at ${MATLAB_DIR}")
   else()
     message(FATAL_ERROR
-      "mmacos: No MATLAB installation found. "
-      "Set -DMATLAB_DIR=/path/to/MATLAB/Rxxxx.")
+      "mmacos: No MATLAB installation found under C:/Program Files/MATLAB "
+      "(Windows), /Applications (macOS) or /usr/local/MATLAB (Linux). "
+      "Set -DMATLAB_DIR=/path/to/MATLAB/Rxxxx "
+      "(on macOS, -DMATLAB_DIR=/Applications/MATLAB_Rxxxx.app).")
   endif()
 endif()
 
