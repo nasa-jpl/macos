@@ -660,7 +660,8 @@ cmake --build build_release -j$(nproc)
 ```
 
 The build system automatically locates MATLAB under `/usr/local/MATLAB/R*`
-and picks the latest installed version. To specify a particular version:
+(on macOS, `/Applications/MATLAB_R*.app`) and picks the latest installed
+version. To specify a particular version:
 
 ```bash
 cmake -B build_release -G Ninja \
@@ -896,6 +897,11 @@ Set the MATLAB installation path explicitly:
 ```bash
 # Linux
 cmake -B build_release -DMATLAB_DIR=/usr/local/MATLAB/R2025b \
+      -DBUILD_MMACOS=ON -DCMAKE_BUILD_TYPE=Release
+```
+```bash
+# macOS
+cmake -B build_release -DMATLAB_DIR=/Applications/MATLAB_R2025b.app \
       -DBUILD_MMACOS=ON -DCMAKE_BUILD_TYPE=Release
 ```
 ```cmd
