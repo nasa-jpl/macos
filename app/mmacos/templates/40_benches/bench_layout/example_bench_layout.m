@@ -29,6 +29,16 @@
 %             ray-direction spread vs the chief at the DM.  A geometric
 %             cost -- a WFE cost is gamed by the reference sphere
 %             absorbing defocus (the optimizer runs to a flat lens).
+%             The result is then READ by its wavefront with
+%             macos.beam_focus: the defocus in waves at the beam's
+%             edge and the wavefront against a PLANE wave, both by
+%             least squares over the beam, which no reference sphere
+%             can absorb.  (This stage makes its own lens, so it can
+%             change the lens's shape.  A BOUGHT lens cannot be
+%             changed: slide it instead, with
+%             macos.design.place_collimated, which is what an alignment
+%             does.  A lens placed from its focal length alone is at
+%             its paraxial focus, where a real beam is not collimated.)
 %    Stage B  FOCUS AT THE MASK.  Freeze L1, solve L2 (Kr,Kc) to
 %             minimize the TRANSVERSE ray spot on the flat mask plane.
 %    Stage C  DETECTOR AT THE DM-PUPIL IMAGE.  The detector must be
@@ -150,6 +160,14 @@ macos.save_rx(rxA);
 cA = eval_at(rxA, @() collimation_cost(iDM));
 fprintf('  L1: Kr %.6g -> %.6g, Kc %.3g -> %.4g;  ray spread %.3g -> %.3g mrad rms\n', ...
     L1s.Kr, out.L1_Kr, L1s.Kc, out.L1_Kc, 1e3*sqrt(c0), 1e3*sqrt(cA));
+% The same beam by its WAVEFRONT (macos.beam_focus): the defocus in waves at the beam's edge, and the wavefront
+% against a plane wave with its focus left in.  Both are least-squares fits over the beam, so no reference sphere
+% can take the defocus up.  A beam is collimated when its defocus is within a quarter wave.
+bf0 = eval_at(rx_seed, @() macos.beam_focus(iDM, b.wavelen));
+bfA = eval_at(rxA, @() macos.beam_focus(iDM, b.wavelen));
+out.dm_focus_seed = bf0;  out.dm_focus = bfA;
+fprintf('  at the DM, by the wavefront: defocus %+.3f -> %+.3f wave at the beam''s edge (%.1f mm);  %.4f -> %.4f wave rms (%.3f -> %.3f PV) against a plane wave;  collimated: %s\n', ...
+    bf0.defocus, bfA.defocus, bfA.radius, bf0.rms, bfA.rms, bf0.pv, bfA.pv, mat2str(bfA.collimated));
 
 % ---- Stage B: focus at the mask (solve L2, L1 frozen) --------------
 fprintf('\n=== Stage B: focus at mask (elt %d), solve L2 ===\n', iMASK);

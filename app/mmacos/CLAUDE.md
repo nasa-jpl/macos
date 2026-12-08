@@ -434,6 +434,45 @@ existing `+macos` surface; it does NOT touch Fortran.
   `lambda_over_D_pixels` / `radial_contrast` / `dark_zone_metrics`), so
   `tCoroContrast` no longer needs a PathFixture at all.
 
+### A beam's focus on a bench: read against a plane wave, and a bought lens is slid (2026-12-05)
+
+Three functions, for beams on a bench that are meant to be collimated.  All read the engine's rays by least squares
+over the beam, on the plane through the chief ray's point and square to it (each ray carried there along itself).
+
+- **`macos.beam_focus(elt, lam)`**: `.defocus`, the x^2 + y^2 term of the rays' paths against a PLANE wave, in waves
+  at the beam's edge (collimated within a quarter wave: `.collimated`); `.rms` / `.pv`, the wavefront against that
+  plane wave with piston and tilt out and the focus LEFT IN.  `.rms_focus_out` is a figure beside it, not a measure
+  of the beam: where a beam is meant to be collimated, its focus is part of its error.  `lam` is in BaseUnits.
+- **`macos.design.place_collimated(elts, lam)`**: slides a lens (all its surfaces) along the chief ray until
+  `.defocus` is zero.  It changes the loaded prescription and moves nothing else; in a `Bench` script, add
+  `out.shift` to the lens's distance and take it from the next element's (Bench places each from the one before).
+- **`macos.beam_focus_between(m1, m2)`**: the difference of two beams' defocus at the edge of the smaller, where
+  they meet on one camera (round fringes).  Each beam's own figures do not show it.
+
+Why these and not what was there:
+
+- **A place from a focal length is the paraxial place, and a real beam is not collimated there.**  A plano-convex
+  singlet at f/4 leaves 11 waves of defocus at its paraxial focus; a relay singlet behind an f/10 singlet objective
+  leaves nearly half a wave, and the camera behind it reads twice Marechal's limit (`tBeamFocus`).  The lens's own
+  spherical aberration, and that of every lens before it, moves the place; the error goes as the fourth power of
+  the beam's size.
+- **A solve on the lens's shape is for a lens you make.**  `bench_layout` Stage A and `tg96_collimate` solve
+  `(Kr, Kc)`.  A bought lens cannot be changed: slide it, which is what an alignment does.
+- **Three focuses, and they differ with spherical aberration.**  For W rho^4 + a rho^2: the least-squares defocus is
+  zero at a = -W; the wavefront rms against a plane wave is least there too; the spread of ray directions (the cost
+  of `bench_layout` Stage A) is least at a = -4 W / 3; and a sphere about the point the rays' lines come nearest
+  to is another again.  Do not judge a beam against a sphere about the rays' crossing point, and do not read
+  `trace().rmsWFE` for collimation: its reference sphere takes the defocus up (the note in
+  `example_bench_layout.m`'s head).
+- **Read at a face that leads into glass, the carry counts times the glass's index.**  `beam_focus` carries each
+  ray to the plane through the medium BEHIND the element, and finds that medium's index from the trace (the chief
+  ray's optical path to the next element over the length).  Left out, a curved face into glass reads hundreds of
+  waves of false focus (`tBeamFocus`, the objective's front face).
+- **`get_ray_info`'s `.dir` is the direction LEAVING the surface** (its help said "incoming"; `src/notes/rx_io.md`).
+- **No engine-source change.**  The functions are M-files over `trace` and `get_ray_info`; the slide writes
+  `VptElt` and `RptElt` of each surface (`set_elt_vpt`, `set_elt_rpt`), which suits a lens's faces, not an element
+  with a figure error placed in global coordinates, metrology points or linked children (`macos.perturb` for those).
+
 ### Every wavefront of `Telescope` is read at the exit pupil (2026-11-27, Dave: "Do it now")
 Until this date the class traced to its LAST element, the focal plane, for every wavefront figure
 (`realize_apertures`, both metrics; `optimize_aspheres`) and gave CALIB that element as its merit unless
