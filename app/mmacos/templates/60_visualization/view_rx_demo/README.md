@@ -43,6 +43,25 @@ One runner (`view_rx_demo.m`), four stock cases, PNGs beside it:
 | `view_rx_met.png`  | `e5mono_met.in` = e5mono + hand-added met keywords — MET paths on a plain Rx that never touched the design layer |
 | `view_rx_e5hex1.png` | `e5hex1.in` segmented hex primary — `macos.view_std` standard 4-panel figure (front from behind the source / back / iso / side), exact hex Segment tiles from the engine tiling truth (`src_seg_get`), joined `lens_s1`/`lens_s2` glass solid, source-plane ring, light left→right |
 
+## Several decks, or a closer look: `macos.view_decks`
+
+`macos.view_rx` draws the one loaded prescription.  To judge a layout in
+detail — a bench whose paths share parts, or any system at the scale of
+its parts — use
+
+```matlab
+out = macos.view_decks({'bench_test.in', 'bench_ref.in'}, 'save', 'out/bench');
+```
+
+It loads and traces each deck, draws them all by `view_rx` in one figure
+(one color a deck), and writes `out/bench_layout.png` (the whole layout,
+parts named), `out/bench_stations_pNN.png` (a close-up at each station:
+lenses in cross-section, a scale bar, a ray that an aperture stops in
+red) and `out/bench_beams.txt` (the beam at each part: its diameter, the
+aperture's, how far toward the edge the arriving beam reaches, its offset
+from the part's centre, the rays stopped).  It re-initializes the engine
+for each deck.
+
 For segmented-primary MET systems the design layer adds annotation on
 top of this scene: `macos.design.met_view` (segment tiles via
 `seg_boundary`, face-on launcher panel, edge clearance, baseline
