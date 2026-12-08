@@ -2434,9 +2434,17 @@ C  Evaluate grid data and add grid contribution to normal vector (if active)
                tiltx = tiltx/dAct
                tilty = tilty/dAct
 
+!-->          The grid's slope is applied along the frame the grid
+!             is read in: xi, yj above are measured along xData,
+!             yData, so the gradient of the height is
+!             tiltx*xData + tilty*yData.  It was applied along
+!             xhat, yhat (the pMon..zMon frame): the same only
+!             for a deck that writes both frames alike (2026-12;
+!             tests/cli/cmd/GRID_SLOPE_FRAME.jou).
                DO jAxis=1,3
-                  dFdrho(jAxis) = tiltx*xhat(jAxis)+tilty*yhat(jAxis)
+                  dFdrho(jAxis) = tiltx*xData(jAxis)+tilty*yData(jAxis)
                END DO
+!<--
 
                DO 49 i=1,3
                   Nvec(i) = Nvec(i)-S2*dFdrho(i)
