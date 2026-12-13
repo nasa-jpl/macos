@@ -20,10 +20,16 @@ function art = run_met(seg_in, opts)
 %                         table, and the estimator/controller products
 %                         dxde, dxdl, dwde, dwdl for the compare/
 %                         simulate stages
+%                         (dwdx, dwde, dwdl: meters of OPD per rad and per
+%                         meter, whatever the deck's BaseUnits; merits.prior
+%                         .. edge_met, rfd, mc: meters of OPD; wem*: per unit
+%                         gauge noise; floor_frac_dt: a fraction;
+%                         merits.tilt_split: 'pupil' | 'piston-only' | 'unavailable')
 %     <name>_met_report.txt + layout/metric/view figures
 %
 %   Forward model on one state vector x (bodies = [segments, hub(, aft)],
-%   per body [rot_xyz|trans_xyz] in its LOCAL triad, SI):
+%   per body [rot_xyz|trans_xyz] in its LOCAL triad, SI; w in meters of
+%   OPD -- the harvest's BaseUnits numerator is converted on load):
 %       w = dwdx*x + w0,  e = dedx*x + e0,  l = dldx*x + l0
 %   Configuration merit = post-control wavefront residual
 %       trace(dwdx*P_dx*dwdx'),  P_dx = X - X*H'*(H*X*H'+R)^-1*H*X,
@@ -274,6 +280,7 @@ D = [];  keep = [];  optout = [];  merits = [];  mcres = [];
 K = [];  dxde = [];  dxdl = [];  dwde = [];  dwdl = [];  rfd = NaN;
 ox = macos.dwdx_trans_per_metre(jac_struct_(opts.jac));   % per SI metre of translation (runner convention); identity on a pre-2026-10-06 .mat
 if ~isempty(ox)
+    ox = opd_to_metres_(ox, cbm);        % OPD numerator -> meters (columns are per rad / per m)
     ox = macos.piston(ox, opts.piston);  % per field, every use below (1.2 (www))
     [D, missing, colidx] = dwdx_cols_(ox, belts);
     say('\n[3] dwdx: %d columns for bodies [%s] from the sensitivities .mat\n', ...
@@ -310,13 +317,21 @@ if ~isempty(ox)
     % wavefront (per-field piston+tip/tilt projected out -- tilt
     % control absorbs tilt, so non-tilt is the design driver).
     if isfield(ox, 'per_field_dwdx') && isfield(ox, 'per_field_w_nom_2d')
-        [Gdt, Gt, nwdt] = detilt_gram_(ox, colidx);
+        [Gdt, Gt, nwdt, tsplit, tcount] = detilt_gram_(ox, colidx);
+        if strcmp(tsplit, 'piston-only')
+            warning('run_met:detiltFallback', ...
+                ['no pupil coordinates matching the Jacobian rows (%d ' ...
+                 'coordinates, %d rows) -- the tilt split removes ' ...
+                 'piston only: the tilt merits then carry no tilt and ' ...
+                 'the non-tilt merits include it'], tcount(1), tcount(2));
+        end
     else
         warning('run_met:detilt', ...
             ['jac lacks per-field blocks -- tilt/non-tilt split ' ...
              'unavailable, using the full Gram for both']);
-        Gdt = G;  Gt = zeros(size(G));  nwdt = nw;
+        Gdt = G;  Gt = zeros(size(G));  nwdt = nw;  tsplit = 'unavailable';
     end
+    merits.tilt_split = tsplit;
     prior_dt = sqrt(trace(X*Gdt)/nwdt);
     prior_t  = sqrt(trace(X*Gt)/nwdt);
     % per-config metric rows: WEM full / tilt / non-tilt + non-tilt
@@ -340,6 +355,12 @@ if ~isempty(ox)
     say('    as-built WEM (per unit gauge noise, suite ratios held;\n');
     say('    prior split: %.4g nm tilt / %.4g nm non-tilt):\n', ...
         prior_t*1e9, prior_dt*1e9);
+    if strcmp(tsplit, 'piston-only')
+        say(['    tilt split: piston-only (no pupil coordinates matching ' ...
+             'the Jacobian rows: the tilt columns carry no tilt)\n']);
+    elseif strcmp(tsplit, 'unavailable')
+        say('    tilt split: unavailable (the jac has no per-field blocks)\n');
+    end
     say('      %-12s %9s %9s %9s %12s\n', 'config', 'WEM_full', ...
         'WEM_tilt', 'WEM_ntilt', 'floor_ntilt');
     wm = wemrow_(dldx, Rl);
@@ -710,7 +731,7 @@ r = 'unrecorded';
 if isfield(ox, 'opd_ref') && ~isempty(ox.opd_ref), r = char(ox.opd_ref); end
 end
 
-function [Gdt, Gt, nwdt] = detilt_gram_(ox, idx)
+function [Gdt, Gt, nwdt, split, counts] = detilt_gram_(ox, idx)
 %DETILT_GRAM_  Split the sensed dwdx columns' Gram into the NON-TILT
 %   part (per-field piston+tip/tilt projected OUT -- tilt control
 %   absorbs tilt, so this is the design driver; Dave 2026-07-19) and
@@ -722,9 +743,16 @@ function [Gdt, Gt, nwdt] = detilt_gram_(ox, idx)
 %   orthogonal: G_full = Gdt + Gt.  Works
 %   from the multi-field supervisor's per-field blocks; only Grams are
 %   needed downstream (row order is irrelevant to a trace).
+%   Each field's pixel coordinates are the finite pixels of its nominal
+%   map.  When their count differs from the field's Jacobian rows the
+%   field falls back to piston-only removal; that is reported, not silent:
+%   SPLIT is 'pupil' when every field had matching coordinates,
+%   'piston-only' when one did not; COUNTS = [coordinates rows] of the
+%   first such field.
 nz = numel(idx);
 Gdt = zeros(nz);  Gt = zeros(nz);
 nwdt = 0;
+split = 'pupil';  counts = [0 0];
 for f = 1:numel(ox.per_field_dwdx)
     Bf = ox.per_field_dwdx{f}(:, idx);
     W2 = ox.per_field_w_nom_2d{f};
@@ -732,6 +760,8 @@ for f = 1:numel(ox.per_field_dwdx)
     ok = all(isfinite(Bf), 2);
     if numel(ri) ~= size(Bf, 1)
         % fall back: pupil coords unavailable -> piston-only removal
+        if strcmp(split, 'pupil'), counts = [numel(ri), size(Bf, 1)]; end
+        split = 'piston-only';
         T = ones(nnz(ok), 1);
     else
         ri = ri(ok);  ci = ci(ok);
@@ -746,6 +776,38 @@ for f = 1:numel(ox.per_field_dwdx)
     Gt  = Gt + Bp'*Bp;
     nwdt = nwdt + size(Bt, 1);
 end
+end
+
+function ox = opd_to_metres_(ox, deck_cbm)
+%OPD_TO_METRES_  Put a harvest's OPD numerator in meters.  The dw_dx
+%   Jacobians carry the OPD in BaseUnits (rotation columns per rad,
+%   translation columns per meter after dwdx_trans_per_metre), while the
+%   prior covariance, the sensor noises and dedx/dldx here are SI.
+%   Scales dwdx, dwdxall and every per_field_dwdx block by the harvest's
+%   own cbm (the deck's when the harvest records none) and stamps
+%   ox.opd_units = 'si' so a second call is a no-op.
+if isfield(ox, 'opd_units') && strcmp(ox.opd_units, 'si'), return; end
+c = deck_cbm;
+if isfield(ox, 'cbm') && isscalar(ox.cbm) && ox.cbm > 0
+    c = ox.cbm;
+    if abs(c - deck_cbm) > 1e-12*abs(deck_cbm)
+        warning('run_met:unitsMismatch', ...
+            ['the sensitivities were harvested with cbm = %.12g m per ' ...
+             'BaseUnit but the loaded deck has %.12g -- the wavefront ' ...
+             'columns are scaled by the harvest''s value'], c, deck_cbm);
+    end
+end
+for nm = {'dwdx', 'dwdxall'}
+    if isfield(ox, nm{1}) && isnumeric(ox.(nm{1}))
+        ox.(nm{1}) = ox.(nm{1}) * c;
+    end
+end
+if isfield(ox, 'per_field_dwdx')
+    for k = 1:numel(ox.per_field_dwdx)
+        ox.per_field_dwdx{k} = ox.per_field_dwdx{k} * c;
+    end
+end
+ox.opd_units = 'si';
 end
 
 function hole = hole_margins_(seg, am, aft, hole_r)

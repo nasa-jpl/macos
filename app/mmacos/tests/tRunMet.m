@@ -310,5 +310,69 @@ classdef tRunMet < matlab.unittest.TestCase
                     'RelTol', 1e-10, f{k});
             end
         end
+
+        function test_wavefront_columns_are_meters_on_a_mm_deck(tc)
+            % The Jacobian's OPD numerator is in the deck's BaseUnits (mm
+            % here) while the prior, the noises, dedx and dldx are SI, so
+            % run_met puts the numerator in meters on load: the exported
+            % dwdx is the fixture's columns x cbm, and the prior merit is
+            % the SI trace formula on THOSE columns.  Unconverted, both
+            % read 1/cbm = 1000 times too large.  (Piston kept, so the
+            % columns are the fixture's, not mean-subtracted.)
+            wd = tempname; mkdir(wd);
+            cwd = onCleanup(@() rmdir(wd, 's'));
+            res_root = repo_root_();   % the repository root
+            copyfile(tc.seg.in, fullfile(wd, 'pie.in'));
+            copyfile(tc.seg.hx, fullfile(wd, 'pieHx.m'));
+            copyfile(fullfile(res_root, 'tools', 'segmirmaker', 'test_in', ...
+                'flat.txt'), fullfile(wd, 'flat.txt'));
+            sr = 2e-6;  st = 3e-6;
+            art = run_met(fullfile(wd, 'pie.in'), ...
+                'hx', fullfile(wd, 'pieHx.m'), 'jac', tc.jac, ...
+                'hub', 8, 'aft', 11, 'r_extra', 100, 'min_sep', 30, ...
+                'sig_rot', sr, 'sig_trans', st, 'piston', 'keep', ...
+                'optimize', false, 'mc', 0, 'verbose', false);
+            cbm = mmacos('base_unit_to_metres');
+            tc.assertEqual(cbm, 1e-3, 'RelTol', 1e-12, 'the fixture deck is in mm');
+            nb = tc.seg.nseg + 2;
+            Dm = tc.jac.dwdxall(:, 1:6*nb) * cbm;
+            tc.verifyEqual(art.dwdx, Dm, 'RelTol', 1e-12);
+            kp = all(isfinite(Dm), 2);
+            X = diag(repmat([sr^2*ones(1, 3), st^2*ones(1, 3)], 1, nb));
+            Dk = Dm(kp, :);
+            tc.verifyEqual(art.merits.prior, sqrt(trace(X*(Dk'*Dk))/nnz(kp)), ...
+                'RelTol', 1e-9);
+            % the fixture's pupil map matches its rows: a true pupil split
+            tc.verifyEqual(art.merits.tilt_split, 'pupil');
+            % the per-field blocks (the tilt split's Grams) carry the same
+            % units as dwdxall (the full Gram): every Gram is linear in
+            % them and G = Gdt + Gt row for row here, so the full WEM
+            % squares to the sum of the tilt and non-tilt ones only if
+            % both are in meters
+            mt = art.merits;
+            tc.verifyEqual(mt.wem^2, mt.wem_tilt^2 + mt.wem_dt^2, 'RelTol', 1e-9);
+        end
+
+        function test_tilt_split_fallback_is_reported(tc)
+            % A harvest whose pupil map cannot give one coordinate per
+            % Jacobian row (100 pixels for 400 rows) leaves only the piston-only removal: run_met says so
+            % in a warning and records it in the merits.
+            wd = tempname; mkdir(wd);
+            cwd = onCleanup(@() rmdir(wd, 's'));
+            res_root = repo_root_();   % the repository root
+            copyfile(tc.seg.in, fullfile(wd, 'pie.in'));
+            copyfile(tc.seg.hx, fullfile(wd, 'pieHx.m'));
+            copyfile(fullfile(res_root, 'tools', 'segmirmaker', 'test_in', ...
+                'flat.txt'), fullfile(wd, 'flat.txt'));
+            jb = tc.jac;
+            jb.per_field_w_nom_2d = {zeros(10, 10)};
+            tc.verifyWarning(@() run_met(fullfile(wd, 'pie.in'), ...
+                'hx', fullfile(wd, 'pieHx.m'), 'jac', jb, ...
+                'hub', 8, 'aft', 11, 'r_extra', 100, 'min_sep', 30, ...
+                'optimize', false, 'mc', 0, 'verbose', false, 'name', 'fb'), ...
+                'run_met:detiltFallback');
+            S = load(fullfile(wd, 'fb_met.mat'), 'merits');
+            tc.verifyEqual(S.merits.tilt_split, 'piston-only');
+        end
     end
 end
