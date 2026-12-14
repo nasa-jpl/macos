@@ -6,6 +6,13 @@ NOTE: no ApStop in the Rx -- injected StopPos [0 0 0] (-> /home/dcr/dev/MACOS_re
 segments: 7
 
 [dwdx] rigid-body 6-DOF per element, LOCAL triads...
+  UNITS ---------------------------------------------------------------
+    deck                 BaseUnits = mm (0.001 m), WaveUnits = mm (0.001 m)
+    wavefront (OPD)      mm (the deck's BaseUnits)
+    rotations            per rad
+    translations         per mm (the deck's BaseUnits)
+    run_met, run_compare and run_simulator convert this file to SI on load and report in nm.
+  ---------------------------------------------------------------------
     dwdxall 12440 x 54 over 5 fields
 
 [dwdz] segment-LOCAL MonZernike modes [4 5 6 7 8 9 10 11]...
@@ -14,7 +21,7 @@ segments: 7
 [conditioning] finite rows only, piston removed:
     channel          size   rank     sv_max    sv_min+      cond+
     dwdx     12440x54         52  5.422e+03  2.054e-06  2.640e+09
-    dwdx     segment-only: 12440x42  cond+ 1.194e+17
+    dwdx     segment-only: 12440x42  cond+ 9.421e+16
     dwdz     12440x56         56  4.310e+01  1.504e+01  2.865e+00
 
     dwdx per-segment column norms (rms native-unit per unit DOF):
