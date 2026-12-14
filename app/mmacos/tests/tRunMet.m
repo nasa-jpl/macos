@@ -351,6 +351,20 @@ classdef tRunMet < matlab.unittest.TestCase
             % both are in meters
             mt = art.merits;
             tc.verifyEqual(mt.wem^2, mt.wem_tilt^2 + mt.wem_dt^2, 'RelTol', 1e-9);
+            % the run states its units: SI numbers on this mm deck, in the
+            % artifact and at the head of the report
+            un = art.units;
+            tc.verifyEqual(un.convention, 'si');
+            tc.verifyEqual(un.opd, 'm');
+            tc.verifyEqual(un.translation, 'm');
+            tc.verifyEqual(un.base_unit, 'mm');
+            tc.verifyEqual(un.base_unit_m, 1e-3, 'RelTol', 1e-12);
+            txt = fileread(art.report);
+            tc.verifySubstring(txt, 'UNITS ----');
+            tc.verifySubstring(txt, 'wavefront (OPD)      m, printed as nm');
+            tc.verifySubstring(txt, 'geometry options     mm');
+            tc.verifySubstring(txt, 'trace parity rmsWFE');
+            tc.verifyEqual(un.wave_unit, 'mm');
         end
 
         function test_tilt_split_fallback_is_reported(tc)

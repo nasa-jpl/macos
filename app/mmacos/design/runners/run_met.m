@@ -72,6 +72,7 @@ function art = run_met(seg_in, opts)
 %     'visible'   show figures (false), 'verbose' (true)
 %
 %   art: artifact paths + all matrices (see the save list at the end).
+%   The report opens with a UNITS block and the artifact carries `units`.
 %
 %   See also: macos.design.add_met, macos.design.met_layout_opt,
 %             macos.design.edge_sensors, macos.design.dmet_dx,
@@ -174,6 +175,14 @@ seg = macos.design.seg_from_rx(seg_in, 'hx', opts.hx);
 if ~isempty(opts.ngridpts), macos.set_src_sampling(opts.ngridpts); end
 nseg = seg.nseg;
 cbm = mmacos('base_unit_to_metres');
+% the report opens with the units its numbers are in (runner_units)
+if isempty(which('runner_units')), addpath(fileparts(mfilename('fullpath'))); end
+[units_, ulines_] = runner_units('si', cbm, 'base', ...
+    {'prior, sensor noise', 'rad and m'; ...
+     'geometry options', '<BaseUnits> (the deck''s BaseUnits)'; ...
+     'trace parity rmsWFE', 'the engine''s own number, in the deck''s units'}, ...
+    seg_in);
+for iu_ = 1:numel(ulines_), say('%s\n', ulines_{iu_}); end
 mm = 1e-3/cbm;                             % "one millimetre" in BaseUnits
 edge_off = opts.edge_off;  if isempty(edge_off), edge_off = 5*mm; end
 min_sep = opts.min_sep;    if isempty(min_sep),  min_sep = 50*mm; end
@@ -276,6 +285,7 @@ Re = opts.sig_edge^2 * eye(es.nmeas);
 Rl = opts.sig_met^2  * eye(dm.nmeas);
 art = struct('met_in', am.in, 'metopt_in', '', 'mat', pth("_met.mat"), ...
     'report', pth("_met_report.txt"), 'figs', {{}});
+art.units = units_;
 D = [];  keep = [];  optout = [];  merits = [];  mcres = [];
 K = [];  dxde = [];  dxdl = [];  dwde = [];  dwdl = [];  rfd = NaN;
 ox = macos.dwdx_trans_per_metre(jac_struct_(opts.jac));   % per SI metre of translation (runner convention); identity on a pre-2026-10-06 .mat

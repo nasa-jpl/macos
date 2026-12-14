@@ -1260,6 +1260,14 @@ stage.  Gotchas:
   `'piston-only'` | `'unavailable'`).  A
   table row with `Cov = full` or `psd` carries no matrix: it warns
   `budget:spec:covNoData` and is treated as iid.
+  Every stage runner (`run_sensitivities`, `run_met`, `run_compare`,
+  `run_simulator`) prints a UNITS block in its report, built by
+  `design/runners/runner_units.m`, as soon as it knows the deck's units,
+  and puts the same facts in `art.units` and in its saved `.mat` (`units`).
+  The block names BaseUnits and WaveUnits and the convention (deck units
+  for the harvest, SI for the other three) and converts nothing.  It names
+  a WaveUnits only when the deck's text spells it so: `macos.sys_units`
+  reports a mixed-case spelling as m.
 - **cov == MC is the correctness gate** (paper Fig. 6): `tBudgetKernel`
   (pure algebra, no engine) and `tRunBudget` (real e5hex1 harvest, 317.4 nm
   cov == MC) both assert it.  (v1 reported 104 nm: `assemble` gated the

@@ -173,6 +173,16 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyGreaterThan(max([Tg.e_max_m]), 0, ...
                 'dmdgrid must predict edge-piston response');
             tc.verifySize(art.dmdgrid, [size(M.dldx, 1) + es.nmeas, ng]);
+            % the run states its units: SI numbers on this mm deck
+            tc.verifyEqual(art.units.convention, 'si');
+            tc.verifyEqual(art.units.opd, 'm');
+            tc.verifyEqual(art.units.base_unit, 'mm');
+            tc.verifyEqual(art.units.base_unit_m, 1e-3, 'RelTol', 1e-12);
+            txt = fileread(art.report);
+            tc.verifySubstring(txt, 'UNITS ----');
+            tc.verifySubstring(txt, 'wavefront (OPD)      m, printed as nm');
+            tc.verifyEqual(art.units.wave_unit, 'mm');
+            tc.verifyEqual(art.units.wave_unit_m, 1e-3, 'RelTol', 1e-12);
         end
 
         function test_compare_runs_at_the_harvest_reference(tc)
@@ -401,6 +411,11 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.assertLessThan(amm.strehl_unc(2), 0.98);
             tc.verifyEqual(aum.strehl_unc, amm.strehl_unc, 'RelTol', 1e-9);
             tc.verifyEqual(aum.strehl_corr, amm.strehl_corr, 'RelTol', 1e-9);
+            % each run names its own WaveUnits, with the engine's factor
+            tc.verifyEqual(amm.units.wave_unit, 'mm');
+            tc.verifyEqual(aum.units.wave_unit, 'um');
+            tc.verifyEqual(aum.units.wave_unit_m, 1e-6, 'RelTol', 1e-12);
+            tc.verifySubstring(fileread(aum.report), 'WaveUnits = um (1e-06 m)');
             % absolute: where the Strehl is high, S = exp(-(2 pi rms/lambda)^2)
             % to the next term of the expansion, (K-3)/12 * (2 pi rms/lambda)^4
             % for a wavefront of kurtosis K (bounded here by K <= 15, so the
@@ -417,6 +432,32 @@ classdef tRunCompare < matlab.unittest.TestCase
                 tc.verifyEqual(amm.strehl_corr(k), exp(-p2), 'AbsTol', p2^2 + 10*eps, ...
                     sprintf('frame %d', k));
             end
+            % a spelling the engine reads but macos.sys_units does not know
+            % (mixed case) is reported as m: the units block must not repeat
+            % that; it names the unit from the deck's own text
+            mix_rx = fullfile(tc.wd, 'pie_met_mixed.in');
+            fid = fopen(mix_rx, 'w');
+            fwrite(fid, regexprep(txt, '(?m)^(\s*WaveUnits=\s*)um', '$1Um'));
+            fclose(fid);
+            old_mix = cd(tc.wd);  restore_mix = onCleanup(@() cd(old_mix));
+            macos.load_rx(mix_rx);
+            su = macos.sys_units();
+            tc.assertEqual(double(su.wave_unit_id), 1, 'sys_units no longer reports mixed case as m');
+            [un, lines] = runner_units('si', mmacos('base_unit_to_metres'), 'base', {}, mix_rx);
+            tc.verifyEqual(un.wave_unit, 'um');
+            tc.verifyEqual(un.wave_unit_m, 1e-6, 'RelTol', 1e-12);
+            tc.verifySubstring(strjoin(lines, newline), 'WaveUnits = um (1e-06 m)');
+            tc.verifyEqual(un.base_unit, 'mm');
+            % a spelling that is no unit at all gets no name and no factor
+            odd_rx = fullfile(tc.wd, 'pie_met_odd.in');
+            fid = fopen(odd_rx, 'w');
+            fwrite(fid, regexprep(txt, '(?m)^(\s*WaveUnits=\s*)um', '$1furlong'));
+            fclose(fid);
+            [un, lines] = runner_units('si', 1e-3, 'base', {}, odd_rx);
+            tc.verifyEqual(un.wave_unit, 'unknown');
+            tc.verifyTrue(isnan(un.wave_unit_m));
+            tc.verifySubstring(strjoin(lines, newline), 'WaveUnits = unknown (the deck spells it ''furlong'')');
+            clear restore_mix
         end
 
         function test_run_simulator_time_history(tc)
@@ -501,6 +542,16 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyGreaterThan(max(abs(art.m_hist(:))), 0);
             tc.verifySize(art.dmdz, [size(M.dldx, 1) + es.nmeas, nz]);
             tc.verifySize(art.dmdgrid, [size(M.dldx, 1) + es.nmeas, ng]);
+            % the run states its units: SI numbers on this mm deck
+            tc.verifyEqual(art.units.convention, 'si');
+            tc.verifyEqual(art.units.opd, 'm');
+            tc.verifyEqual(art.units.base_unit, 'mm');
+            tc.verifyEqual(art.units.base_unit_m, 1e-3, 'RelTol', 1e-12);
+            txt = fileread(art.report);
+            tc.verifySubstring(txt, 'UNITS ----');
+            tc.verifySubstring(txt, 'wavefront (OPD)      m, printed as nm');
+            tc.verifyEqual(art.units.wave_unit, 'mm');
+            tc.verifyEqual(art.units.wave_unit_m, 1e-3, 'RelTol', 1e-12);
         end
 
         function test_zern_grid_engine_equivalence(tc)

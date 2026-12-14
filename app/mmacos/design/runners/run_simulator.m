@@ -219,6 +219,7 @@ function art = run_simulator(seg_in, opts)
 %   art: .table (per-frame metrics), .t, .rms_wfe_unc, .rms_wfe_corr,
 %        .strehl_unc, .strehl_corr, .strehl_bb, .u, .u_bodies,
 %        .m_hist, .frames_dir, .gif, .report, .mat.
+%   The report has a UNITS block and the artifact carries `units`.
 %
 %   See also: run_compare, run_met, run_sensitivities,
 %             macos.compose, macos.intensity, macos.design.dmet_dfig.
@@ -393,6 +394,13 @@ end
 % mm deck under-commanded u by 1/cbm (tRunCompare time-history fail,
 % triaged 2026-08-28).
 Bc = Bc * cbm;
+% the report states the units its numbers are in (runner_units)
+if isempty(which('runner_units')), addpath(fileparts(mfilename('fullpath'))); end
+[units_, ulines_] = runner_units('si', cbm, 'base', ...
+    {'inputs', ['ts.x rad and m; ts.z, ts.g BaseUnits of the surface; ' ...
+                'meas_noise, state_prior SI; wavelengths in WaveUnits']}, ...
+    met_rx);
+for iu_ = 1:numel(ulines_), say('%s\n', ulines_{iu_}); end
 gmet = macos.met_geom();
 dmz = [];  dmg = [];
 if use_z || use_g
@@ -775,6 +783,7 @@ art = struct('table', Tab, 't', tv, 'rms_wfe_unc', rms_unc, ...
     'wavelengths', wband, 'npix', opts.npix, 'pix_dx', pix_dx, ...
     'psf_elt', psf_elt, 'dt', dt, 'engine_l', engine_l);
 art.m_hist = Mh;  art.ts = ts;
+art.units = units_;
 if use_z, art.dmdz = dmz; end
 if use_g, art.dmdgrid = dmg; end
 save(art.mat, '-struct', 'art', '-v7.3');

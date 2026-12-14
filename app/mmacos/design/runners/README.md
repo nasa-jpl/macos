@@ -49,6 +49,22 @@ six-stage sequence — the canonical template), `templates/20_segmentation/e5_se
 + `e5_pie/` (single-stage segmentation/MET narratives on the e5
 fixture).
 
+## Units
+
+The decks you work with are in mm or in m, and the runners use two
+conventions:
+
+| Runner | Wavefront (OPD) | Per translation | Per rotation |
+|---|---|---|---|
+| `run_sensitivities` (the harvest file) | the deck's BaseUnits | per BaseUnit (`trans_output='base'`, the default) or per meter (`'si'`) | per rad |
+| `run_met`, `run_compare`, `run_simulator` | meters, printed as nm, on any deck | per meter | per rad |
+
+Every report prints a UNITS block (built by `runner_units.m`, beside the runners)
+that says which of the two it uses and what the deck's BaseUnits and
+WaveUnits are, and every saved file carries a `units` record with the same
+facts.  No runner converts anything for the sake of the block; it only
+states the units.
+
 ## Starting from an imported deck (Zemax, CODE V)
 
 A deck that arrived as text -- `tools/rx_converter/zemax/zmx2macos.py` output, a

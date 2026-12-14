@@ -103,6 +103,7 @@ function art = run_compare(seg_in, opts)
 %
 %   art: .table (per-poke agreement metrics, .chan = x|z|grid),
 %        .frames_dir, .gif, .report, .mat, .dwdu, .u_cols, .worst.
+%   The report has a UNITS block and the artifact carries `units`.
 %
 %   See also: run_met, run_sensitivities, macos.design.edge_sensors,
 %             macos.channels.RigidBodyChannel, macos.channels.
@@ -268,6 +269,11 @@ end
 % 2026-08-28 -- the f5d648f "no regen needed" sweep judged only the
 % metre-deck consumers).
 Bc = Bc * cbm;
+% the report states the units its numbers are in (runner_units)
+if isempty(which('runner_units')), addpath(fileparts(mfilename('fullpath'))); end
+[units_, ulines_] = runner_units('si', cbm, 'base', ...
+    {'poke sizes', 'poke_rot rad, poke_trans m'}, met_rx);
+for iu_ = 1:numel(ulines_), say('%s\n', ulines_{iu_}); end
 if isfield(M, 'dedx') && isequal(size(M.dedx), size(dedx)) ...
         && max(abs(dedx(:) - M.dedx(:))) > 1e-9 * max(abs(dedx(:)))
     warning('run_compare:stale_dedx', ...
@@ -507,6 +513,7 @@ art = struct('table', T, 'frames_dir', fdir, 'gif', gif_file, ...
     'poke_trans', opts.poke_trans, 'poke_fig', opts.poke_fig, ...
     'u_bodies', bodies(control), 'u_cols', sort(ucols), 'worst', worst);
 art.dwdu = dwdu;
+art.units = units_;
 % figure-sensing measurement blocks (m = [l; e] order) for the
 % simulator stage's estimator H -- Dave 2026-07-19
 if ~isempty(dmz)
