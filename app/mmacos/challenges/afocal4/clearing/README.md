@@ -591,4 +591,4 @@ Three architectures could do that, and the law says which lever each one pulls:
    `tAfocal4Clear` (new, 8 tests, `SUITE_FREEFORM`) gates the stage.
 6. **Slide 13 says "redesign queued".** It can now say what the redesign is and
    what it costs — but that is outward-facing and waits on sign-off
-   (`doc/STYLE_REPORTS.md` §5).
+   (`docs/STYLE_REPORTS.md` §5).

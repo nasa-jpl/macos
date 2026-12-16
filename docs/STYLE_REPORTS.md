@@ -106,7 +106,7 @@ before send.
   needs work (the Rodgers2 "buildable" de-emphasis: the long back
   focal distance needs serious repackaging).
 - 2026-08-24 (Dave, via the rodgers3 final-deck edit with Claude AI):
-  **doc/DECK_STYLE.md adopted as the governing guide for DECK
+  **docs/DECK_STYLE.md adopted as the governing guide for DECK
   preparation** — distilled from transforming the CC-generated
   workbook draft into deck_rodgers3_final.pptx.  Where it supersedes
   prior deck practice: lean success-story main path with diagnostics

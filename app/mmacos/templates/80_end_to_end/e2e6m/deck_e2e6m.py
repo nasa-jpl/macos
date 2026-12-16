@@ -3,7 +3,7 @@
 
 Every number comes through e2e6m_records.py, which exits loudly on a
 parse miss; figures are the committed stage PNGs.  Governed by
-doc/DECK_STYLE.md: lean success-story main path, one slide per stage,
+docs/DECK_STYLE.md: lean success-story main path, one slide per stage,
 each result slide pairing its LAYOUT figure with its MAP; diagnostics and
 mechanics behind ONE plain "Backup Slides" divider; plain descriptive
 titles; metric conventions stated ONCE up front; kickers carry the
