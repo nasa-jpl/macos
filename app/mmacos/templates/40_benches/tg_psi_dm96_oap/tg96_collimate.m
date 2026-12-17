@@ -39,6 +39,10 @@ function out = tg96_collimate(varargin)
 %     exit-ray angular spread after L1  < 1e-4 rad rms
 %     focal-spot transverse rms at the mask < 1 um   (flat DM)
 %     mask marker within 0.5 mm of the ray focus
+%   Also reported, beside the spread: the beam at the DM by its wavefront (macos.beam_focus): the defocus in waves
+%   at the beam's edge and the wavefront against a plane wave with its focus left in.  This tool solves the LENS
+%   (its radius and conic), which suits a lens that is made; to place a bought lens, slide it with
+%   macos.design.place_collimated.
 %
 %   Usage:  tg96_collimate                       % the lens rig, tag 'coll_lens'
 %           tg96_collimate('bench.optics','oap') % the mirror rig (expects 0/0)
@@ -212,6 +216,12 @@ say('\n---- the winner at %d rays across ----\n', o.ngrid_fine);
 say('exit spread %.3e rad rms (%.1f waves of curvature over the beam), spot %.4f um rms, ', ...
     mf.spread, mf.waves, 1e3*mf.spot);
 say('marker %+.4f mm from the ray focus, %d of %d rays through\n', mf.dfoc, mf.nray, mf.nray_all);
+if isempty(mf.wave_note)
+    say('by the wavefront at the DM: defocus %+.4f wave at the beam''s edge; %.4f wave rms (%.3f peak to valley) against a plane wave, its focus left in\n', ...
+        mf.defocus, mf.wave_rms, mf.wave_pv);
+else
+    say('by the wavefront at the DM: not read (%s)\n', mf.wave_note);
+end
 say('beam %.2f mm radius at L1, %.2f at the DM (aperture %.2f: %s; %.0f%% of the cone through)\n', ...
     mf.r_L1, mf.r_dm, s*b.R_TO_AP, iff_(mf.r_dm > s*b.R_TO_AP, 'THE DM IS THE STOP', ...
     'the DM does NOT clip -- the cone is the stop'), 100*mf.f_dm);
@@ -220,6 +230,13 @@ gates = struct('spread', mf.spread < 1e-4, 'spot', mf.spot < 1e-3, 'seat', abs(m
 say('\nGATES: exit spread < 1e-4 rad rms  %s (%.3e)\n', pf_(gates.spread), mf.spread);
 say('       spot < 1 um rms             %s (%.4f um)\n', pf_(gates.spot), 1e3*mf.spot);
 say('       seat within 0.5 mm          %s (%+.4f mm)\n', pf_(gates.seat), mf.dfoc);
+if isempty(mf.wave_note)
+    say('  also: defocus at the DM within a quarter wave   %s (%+.4f wave; reported, not one of the three gates)\n', pf_(abs(mf.defocus) <= 0.25), mf.defocus);
+    say('        (on this beam, %.1f mm in radius, a spread of 1e-4 rad rms is what %.1f waves of defocus make: the spread gate is that much looser than a quarter wave)\n', ...
+        mf.wave_radius, 1e-4 * mf.wave_radius / (sqrt(2) * P.LAM));
+else
+    say('  also: defocus at the DM: not read (%s)\n', mf.wave_note);
+end
 say('\n---- the sheet lines (tg96_params.m / zwfs_params.m) ----\n');
 say('P.bench.SRC_AT_FOCUS = true;\n');
 if strcmp(b.optics,'oap')
@@ -251,7 +268,8 @@ if nargin < 3, sf = true; end
 %   the beam at its best focus near the mask, and where that focus is
 %   relative to the mask marker.
 m = struct('spread',1, 'spot',1e3, 'dfoc',1e3, 'nray',0, 'nray_all',0, 'waves',NaN, ...
-           'r_dm',NaN, 'r_L1',NaN, 'f_dm',NaN);
+           'r_dm',NaN, 'r_L1',NaN, 'f_dm',NaN, ...
+           'defocus',NaN, 'wave_rms',NaN, 'wave_pv',NaN, 'wave_radius',NaN, 'wave_note','');
 b = C.b;  s = C.s;  P = C.P;
 G = macos.design.twyman_green('polarizing',true, 'ngridpts',C.NGRID, ...
     'optics',b.optics, C.oapargs{:}, 'BS_AOI',C.AOI, ...
@@ -285,6 +303,19 @@ psi = G.bt.E(iDM).psi(:);  pc = pc - psi*(psi'*pc);
 m.r_dm = max(sqrt(sum(pc.^2,1)));
 m.f_dm = nnz(ri.ok_trace & ri.ok_pass) / max(nnz(okd),1);
 lit = false(size(ri.ok_trace));  lit(ri.ok_trace & ri.ok_pass) = true;
+
+% the same collimated beam read by its WAVEFRONT where it leaves the DM (macos.beam_focus): the defocus in waves at
+% the beam's edge, and the wavefront against a plane wave with its focus left in.  Least-squares fits over the rays
+% the DM passes, on the plane square to the chief ray: no reference sphere takes the defocus up.  The spread of ray
+% directions (below) and the defocus are two measures of one thing, and with spherical aberration left in the beam
+% they are least at two different places, so both are reported.
+m.defocus = NaN;  m.wave_rms = NaN;  m.wave_pv = NaN;  m.wave_radius = NaN;  m.wave_note = '';
+try
+    bf = macos.beam_focus(iDM, P.LAM);
+    m.defocus = bf.defocus;  m.wave_rms = bf.rms;  m.wave_pv = bf.pv;  m.wave_radius = bf.radius;
+catch err
+    m.wave_note = err.message;                   % said in the report: the three gates do not depend on this reading
+end
 
 % the collimated space, read at the collimator's own exit -- over the rays
 % that REACH the DM, not over the whole cone.  The cone overfills the DM by

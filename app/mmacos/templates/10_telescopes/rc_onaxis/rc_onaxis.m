@@ -55,7 +55,7 @@ t = macos.design.Telescope('family','RC', 'aperture_diameter_m',D, ...
 t.set_field_points(scanF);
 nE = numel(t.spec.elt);
 t.build();
-macos.trace(nE);  wfe0 = rms_waves(macos.opd(), LAM);
+wfe0 = wf_waves(t, LAM);
 fprintf('\n[1] on-axis RC built (%d elements): RMS WFE = %.4f waves (aplanat)\n', nE, wfe0);
 
 %% -- Stage 2 -- first-order properties -------------------------------
@@ -128,8 +128,11 @@ fprintf(' diffraction-limited out to %.1f arcmin%s\n', dl_bal, ...
 fprintf('====================================================================\n');
 
 % ---- helpers --------------------------------------------------------
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v) / lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

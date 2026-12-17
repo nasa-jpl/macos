@@ -224,21 +224,6 @@ function o = fold_(d, aoi_deg, sgn)
     o = o/norm(o);
 end
 
-function o = fold_(d, aoi_deg, sgn)
-%FOLD_  Outgoing chief for a fold of angle-of-incidence AOI, in the plane
-%   spanned by d and the global x axis (so the back end folds ACROSS the
-%   telescope's y-z fold plane and stays inside the annulus).  SGN picks
-%   the side.  The chief turn is 180 - 2*AOI.
-    d = d(:)/norm(d);
-    a = [1;0;0];
-    a = a - (a.'*d)*d;
-    if norm(a) < 1e-9, a = [0;1;0] - ([0;1;0].'*d)*d; end
-    a = sgn * a/norm(a);
-    th = pi - 2*deg2rad(aoi_deg);
-    o = cos(th)*d + sin(th)*a;
-    o = o/norm(o);
-end
-
 function L = say_(L, varargin)
     s = sprintf(varargin{:});
     L{end+1} = s;

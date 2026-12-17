@@ -92,8 +92,8 @@ classdef tTgPol < matlab.unittest.TestCase
 
             testCase.wdir = tempname;  mkdir(testCase.wdir);
             testCase.oldcd = pwd;  cd(testCase.wdir);
+            testCase.addTeardown(@() rmdir(testCase.wdir, 's'));   % teardowns run last-in-first-out: leave the folder, THEN remove it (Windows refuses to remove the cwd)
             testCase.addTeardown(@() cd(testCase.oldcd));
-            testCase.addTeardown(@() rmdir(testCase.wdir, 's'));
 
             macos.write_grid_file('flat.txt', zeros(testCase.N_G));
             testCase.G = testCase.mkrig('flat.txt');

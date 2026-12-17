@@ -5,11 +5,14 @@
 # element type (Refractor vs a one-member NSRefractor group); the NS face must now trace like
 # the sequential one.  GridFile= is a bare name resolved from the CWD, hence the cd.
 # Pre-fix: the NS twin's RMS OPD is 0 -- red.
+# 2026-12: the RMS moved from 4.98938D-09 to 5.09392D-09 when the grid's slope began to turn the rays along the
+# grid's own frame (GRID_SLOPE_FRAME.jou): these decks give the grid's frame alone, so the rays behind the bump
+# were being turned along other axes; the path through the bump is as it was.
 cd $ROOT/tests/ZGD_test_files
 old $ROOT/tests/ZGD_test_files/tst_nsref_seq.in
 opd 4
 /null
 old $ROOT/tests/ZGD_test_files/tst_nsref_ns.in
 opd 4
-# EXPECT: tst_nsref_seq\.in\s+being loaded[\s\S]*?RMS OPD error is\s+4\.98938\d+D-09[\s\S]*?tst_nsref_ns\.in\s+being loaded[\s\S]*?RMS OPD error is\s+4\.98938\d+D-09
+# EXPECT: tst_nsref_seq\.in\s+being loaded[\s\S]*?RMS OPD error is\s+5\.09392\d+D-09[\s\S]*?tst_nsref_ns\.in\s+being loaded[\s\S]*?RMS OPD error is\s+5\.09392\d+D-09
 # EXPECT-NOT: does not exist -sub GridInit

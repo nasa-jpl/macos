@@ -31,8 +31,7 @@ classdef tSaveNewFileQuiet < matlab.unittest.TestCase
             fprintf(fid, 'macos.save_rx(''%s'');\nfprintf(''MARK3\\n'');\n', out);
             fprintf(fid, '%s\n', msg_echo_());
             fclose(fid);
-            [st, txt] = system(sprintf('cd %s && MACOS_HOME="%s" "%s" -batch "run(''%s'')" 2>&1', ...
-                wd, macos_home_(), fullfile(matlabroot, 'bin', 'matlab'), scr));
+            [st, txt] = system(matlab_cmd_(wd, scr, macos_home_()));
             tc.assertEqual(st, 0, txt);
             tc.assertTrue(contains(txt, 'MARK3'), ['the subprocess ran both saves' newline txt]);
             tc.verifyTrue(contains(fileread(out), 'iElt='), 'the second save replaced the overwritten file');

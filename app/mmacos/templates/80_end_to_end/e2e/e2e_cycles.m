@@ -43,8 +43,10 @@ function S = e2e_cycles(cfg)
 %   jac_time_s, jac_reused, c_start, c_end, gain, contrast, contrast_est,
 %   iters, stroke_rms_nm, est_rel0 / est_floor0 (the probe estimate's
 %   error at the cycle start with the fresh Jacobian; NaN under perfect
-%   sensing), a_end), a_final, c_final, stop_reason ('converged', 'goal',
-%   'cap', '' while running), total_iters, state_file.
+%   sensing), est_rel0_95 (that error over the 95 % of pixels with the
+%   least of it: ctb_probe_estimate's rel_err_95), a_end), a_final,
+%   c_final, stop_reason ('converged', 'goal', 'cap', '' while running),
+%   total_iters, state_file.
 %
 %   See also S11_CYCLES, E2E_JACOBIAN, CTB_EFC, CTB_PROBE_ESTIMATE.
     say = cfg.say;
@@ -55,10 +57,11 @@ function S = e2e_cycles(cfg)
         if ~isempty(S.stop_reason) && ~strcmp(S.stop_reason, 'cap'), return; end
         if numel(S.cycles) - 1 >= cfg.max_cycles, S.stop_reason = 'cap';  save(sf, '-struct', 'S');  return; end
         S.stop_reason = '';
+        if ~isfield(S.cycles, 'est_rel0_95'), [S.cycles.est_rel0_95] = deal(NaN); end     % a state file written before the field
         a = S.a_final;  k0 = numel(S.cycles);
     else
         S = struct('cycles', struct('k', {}, 'jac_tag', {}, 'jac_time_s', {}, 'jac_reused', {}, 'c_start', {}, 'c_end', {}, 'gain', {}, ...
-                   'contrast', {}, 'contrast_est', {}, 'iters', {}, 'stroke_rms_nm', {}, 'est_rel0', {}, 'est_floor0', {}, 'a_end', {}), ...
+                   'contrast', {}, 'contrast_est', {}, 'iters', {}, 'stroke_rms_nm', {}, 'est_rel0', {}, 'est_floor0', {}, 'a_end', {}, 'est_rel0_95', {}), ...
                    'a_final', {cfg.a0}, 'c_final', NaN, 'stop_reason', '', 'total_iters', 0, 'state_file', sf, 'tag', cfg.tag);
         a = cfg.a0;  k0 = 0;
     end
@@ -82,18 +85,18 @@ function S = e2e_cycles(cfg)
         Jk = e2e_jacobian(cfg.exdir, tagk, cfg.r, cfg.e, cfg.ch, cfg.chain_pick, a, cfg.MODEL, say, jo);
         jt = toc(t1);  reused = jt < 60;
         % ---- the estimate at the cycle start, with the fresh Jacobian (the probed chain) -----
-        rel0 = NaN;  fl0 = NaN;
+        rel0 = NaN;  fl0 = NaN;  rel95 = NaN;
         if probe
             pa = namedargs2cell(cfg.sensing);
             es = ctb_probe_estimate(cfg.ch, Jk, a, pa{:}, 'check_jac', false);
-            rel0 = es.rel_err;  fl0 = es.floor;
-            say('[cycles %s] cycle %d: the estimate at the start, Jacobian about this state: relative error %.3e, floor %.2e on %.3e', cfg.tag, k, rel0, fl0, es.c_true);
+            rel0 = es.rel_err;  fl0 = es.floor;  rel95 = es.rel_err_95;
+            say('[cycles %s] cycle %d: the estimate at the start, Jacobian about this state: relative error %.3e (%.3e over the best 95 %% of pixels), floor %.2e on %.3e', cfg.tag, k, rel0, rel95, fl0, es.c_true);
         end
         % ---- the loop from a_k --------------------------------------------------------
         out = ctb_efc('jac', Jk, 'a0', a, 'tag', own, 'outdir', cfg.exdir, 'niter', cfg.niter, 'alphas', cfg.alphas, 'visible', false, 'sensing', cfg.sensing);
         c = struct('k', k, 'jac_tag', tagk, 'jac_time_s', jt, 'jac_reused', reused, 'c_start', out.c_before, 'c_end', out.c_after, ...
                    'gain', out.c_before/out.c_after, 'contrast', out.contrast, 'contrast_est', out.contrast_est, 'iters', numel(out.contrast)-1, ...
-                   'stroke_rms_nm', out.stroke_rms_nm, 'est_rel0', rel0, 'est_floor0', fl0, 'a_end', {out.a});
+                   'stroke_rms_nm', out.stroke_rms_nm, 'est_rel0', rel0, 'est_floor0', fl0, 'a_end', {out.a}, 'est_rel0_95', rel95);
         S.cycles(end+1) = c;
         a = out.a;  S.a_final = a;  S.c_final = out.c_after;  S.total_iters = S.total_iters + c.iters;
         say('[cycles %s] cycle %d: Jacobian %s (%s, %.1f min), loop %.3e -> %.3e in %d iterations (x%.2f), strokes %s nm rms; %d iterations so far', ...

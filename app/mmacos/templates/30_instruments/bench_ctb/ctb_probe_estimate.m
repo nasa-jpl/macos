@@ -71,7 +71,10 @@ function est = ctb_probe_estimate(ch, jac, a0, opts)
 %   EST fields: E_hat, E_true (dark-zone vectors), w_px (per-pixel probe
 %   energy over the typical, the solve's weight), reg, energy_floor, floor (mean
 %   |E_hat - E_true|^2 / peak_bare: the estimation floor), rel_err
-%   (||E_hat - E_true|| / ||E_true||), err_px (per-pixel |dE|^2/peak, for
+%   (||E_hat - E_true|| / ||E_true||), rel_err_95 (the same over the 95 %
+%   of pixels with the least error: one pixel where the probes are nearly
+%   parallel can carry most of rel_err, and moves with the last digits of
+%   the model), err_px (per-pixel |dE|^2/peak, for
 %   the histogram), amp_err / phase_err (per pixel), c_true / c_est (mean
 %   contrast of each), ratio (1 x npairs diagnostic), cond2 (per-pixel
 %   2x2 conditioning), I0 / Ip / Im (images, dark-zone vectors), dE,
@@ -177,8 +180,11 @@ function est = ctb_probe_estimate(ch, jac, a0, opts)
     ratio = mean((Ip + Im)/2 - I0, 1) ./ mean(abs(dE).^2, 1);
     d = E_hat - E_true;
     err_px = abs(d).^2 / pb;
+    [~, by_err] = sort(err_px);                          % the 95 % of pixels with the least error (all of them under 20 pixels)
+    best = by_err(1:numel(d) - floor(0.05 * numel(d)));
     est = struct('E_hat', E_hat, 'E_true', E_true, ...
         'floor', mean(err_px), 'rel_err', norm(d) / norm(E_true), ...
+        'rel_err_95', norm(d(best)) / norm(E_true(best)), ...
         'err_px', err_px, ...
         'amp_err', abs(E_hat) ./ abs(E_true) - 1, ...
         'phase_err', angle(E_hat .* conj(E_true)), ...

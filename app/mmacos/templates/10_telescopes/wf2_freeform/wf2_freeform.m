@@ -57,13 +57,16 @@ fprintf('====================================================================\n'
 
 %% -- Stage 1 -- aplanatic RC parent + nominal field WFE --------------
 t = mk();  nE = numel(t.spec.elt);
-t.build();  macos.trace(nE);
+t.build();
 fprintf('\n[1] aplanatic RC: on-axis %.4f waves; nominal field scan (astig wall)\n', ...
-        rms_waves(macos.opd(), LAM));
+        wf_waves(t, LAM));
 w_rc = field_scan(t, fov_scan, nE, LAM);
 
 %% -- Stage 2 -- field-balance the conics (the 2-mirror LIMIT) --------
-t.optimize('fields_arcmin', opt_fov, 'dofs', [0 0 0 0 0 0 1 1], 'max_iters', 100);
+% 'hold_image': the pupil merit alone trades the plate scale for wavefront
+% when radii or rigid-body moves are free (f/8.0 in, f/7.6 out here, 2026-11-27).
+t.optimize('fields_arcmin', opt_fov, 'dofs', [0 0 0 0 0 0 1 1], 'max_iters', 100, ...
+           'hold_image', true);
 w_conic = field_scan(t, fov_scan, nE, LAM);
 fprintf('[2] conic field-balance (radius+conic): worst-field %.4f waves (2-mirror astig limit)\n', ...
         max(w_conic));
@@ -152,7 +155,7 @@ function w = field_scan(t, fovs, nE, lam)
     w = zeros(size(fovs));
     for i = 1:numel(fovs)
         t.set_field_bias(fovs(i));  t.build('', 'init', false);
-        macos.trace(nE);  w(i) = rms_waves(macos.opd(), lam);
+        w(i) = wf_waves(t, lam);
     end
     t.set_field_bias(0);  t.build('', 'init', false);   % restore on-axis
 end
@@ -166,8 +169,11 @@ function r = dl_radius(w, fov, dl)
     hi = c;  while hi < numel(in) && in(hi+1), hi = hi+1; end
     r = fov(hi);
 end
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v) / lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

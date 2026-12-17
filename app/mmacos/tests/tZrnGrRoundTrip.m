@@ -52,8 +52,8 @@ classdef tZrnGrRoundTrip < matlab.unittest.TestCase
                 copyfile(rx_fixture_path(f{1}), fullfile(tc.wd, f{1}));
             end
             tc.cwd0 = cd(tc.wd);
+            tc.addTeardown(@() rmdir(tc.wd, 's'));   % teardowns run last-in-first-out: leave the folder, THEN remove it (Windows refuses to remove the cwd)
             tc.addTeardown(@() cd(tc.cwd0));
-            tc.addTeardown(@() rmdir(tc.wd, 's'));
         end
     end
     methods (Access = private)

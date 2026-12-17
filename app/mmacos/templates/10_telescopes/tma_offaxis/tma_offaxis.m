@@ -59,32 +59,35 @@ fprintf('\n[0] built: f/%.2f (EFL=%.1f m); convex-fix seed K=[%g %g %g] + correc
         d.fnum, d.EFL, t.spec.elt(1).Kc, t.spec.elt(2).Kc, t.spec.elt(3).Kc);
 
 %% -- [1] all-sphere baseline (uncorrected) ---------------------------
-macos.trace(nE);  wfe0 = rms_waves(macos.opd(), LAM);
+wfe0 = wf_waves(t, LAM);
 fprintf('[1] all-sphere baseline: RMS WFE = %.0f waves (uncorrected)\n', wfe0);
 
 %% -- [2] on-axis conic optimize -> diffraction-limited anastigmat ----
 %  3 conics null 3rd-order spherical+coma+astig -- the convex-fix payoff.
 r2 = t.optimize('fields_arcmin',[0.5 1.0],'dofs',[0 0 0 0 0 0 0 1],'max_iters',150);
-macos.trace(nE);  wfe_c = rms_waves(macos.opd(), LAM);
+wfe_c = wf_waves(t, LAM);
 fprintf('[2] on-axis conic optimize: %.0f -> %.4f waves -> %s  (K=[%.4f %.4f %.4f])\n', ...
         max(r2.wfe_before)/LAM, wfe_c, ternary(wfe_c<DIFFRACTION_LIMIT,'DIFFRACTION-LIMITED','residual'), ...
         t.spec.elt(1).Kc, t.spec.elt(2).Kc, t.spec.elt(3).Kc);
 
 %% -- [3] take it OFF-AXIS as an eccentric-pupil section --------------
 dy = t.set_offaxis('all');
-macos.trace(numel(t.spec.elt));  wfe_off = rms_waves(macos.opd(), LAM);
+wfe_off = wf_waves(t, LAM);
 fprintf('[3] set_offaxis(''all''): decenter %.3f m (%.2f*D); eccentric-pupil WFE = %.3f waves\n', ...
         dy, dy/D, wfe_off);
 
 %% -- [4] refigure radius+conic for the off-axis zone (axial field) ---
 t.optimize('fields_arcmin',[],'dofs',[0 0 0 0 0 0 1 1],'max_iters',100);
 t.set_offaxis('none');                      % refresh section poles at the new figure
-macos.trace(numel(t.spec.elt));  wfe_ax = rms_waves(macos.opd(), LAM);
+wfe_ax = wf_waves(t, LAM);
 fprintf('[4] off-axis axial refigure (radius+conic): %.4f waves -> %s\n', wfe_ax, ...
         ternary(wfe_ax<DIFFRACTION_LIMIT,'DIFFRACTION-LIMITED','residual'));
 
 %% -- [5] balance over the +-FOV AREA (tip/tilt/dy+radius+conic) ------
-resf = t.optimize('fields',optF,'dofs',[1 1 0 0 1 0 1 1],'max_iters',150);
+% 'hold_image': the pupil merit alone trades the plate scale for wavefront
+% when radii or rigid-body moves are free (f/20.1 in, f/27.6 out here, 2026-11-27).
+resf = t.optimize('fields',optF,'dofs',[1 1 0 0 1 0 1 1],'max_iters',150, ...
+                  'hold_image',true);
 t.set_offaxis('none');
 wfe_fb = max(resf.wfe_before)/LAM;  wfe_fa = max(resf.wfe_after)/LAM;
 fprintf('[5] +-%g'' AREA (3x3): worst %.3f -> %.3f waves -> %s\n', ...
@@ -125,8 +128,11 @@ fprintf(' convex-secondary fix: K=0 seed + correct f/20 focus; conics from optim
 fprintf('====================================================================\n');
 
 % ---- helpers --------------------------------------------------------
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v)/lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

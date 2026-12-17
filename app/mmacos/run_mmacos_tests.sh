@@ -280,18 +280,18 @@ SUITE_FAST=$(join_suites \
     "tCrossSurface" "tPerturbRoundtrip" "tCodeVGrating" \
     "tBandLimitedMask" "tSrsBugFlatZ" "tDwDzZernike" "tDwDx" \
     "tDwDxGroups" "tDesignSystem" "tDesignVary" "tDesignSensitivities" \
-    "tDesignOptimize" "tDesignTelescope" "tCheckClippingSource" "tVeneerXP" "tCoroContrast" \
+    "tDesignOptimize" "tDesignTelescope" "tWavefrontAtPupil" "tConfocalStart" "tCheckClippingSource" "tVeneerXP" "tCoroContrast" \
     "tCompose" "tSysProp" "tBeam" "tSegMirMaker" "tSegmentRx" "tEdgeSensors" \
     "tMet" "tMetView" "tRunMet" "tRunSensitivities" "tRunSegmentation" \
     "tRunCompare" "tSpot" "tDrawFrameGuard" "tDwDgridElts" \
     "tApertureFrame" "tAppendRx" "tAddExitPupil" "tPerFieldIndx" "tPropLayout" \
     "tPolarization" "tJonesPupil" "tVecChain" \
-    "tPolElement" "tPolRadiometric" "tPolExternal" "tBench" "tOpdRef" \
+    "tPolElement" "tPolRadiometric" "tPolExternal" "tBench" "tBeamFocus" "tOpdRef" \
     "tTgPol" "tTgPol2" "tTgPsiAxes" "tStopReload" "tDmgLoop" "tDmgReader" "tDmgJoin" "tTmaLongslit" "tSpectrometerSens" "tPupilBlurDemo" "tRxShortCoef" "tRxRefuse" "tDataDir" "tRxLineEndings" "tTraceKeepsRx" "tSaveFixedPoint" "tZrnGrRoundTrip" "tGridDropped" "tCalibTargets" \
     "tLinkSave" "tZernikeGridBasis" "tRxBlockComment" \
     "tGratingImmersed" "tGratingAperture" "tRayFailElt" "tGlassDispersion" "tPropMedium" "tRxShortAsph" \
     "tSpectrometerRx" "tGratingOpl" "tAsphCalib" "tTelescopeRx" "tRetraceIdempotent" "tBeamRows" "tTraceRestart" "tFFCut" "tAsphHook" "tBeamDirHook" "tFwdRoot" "tCalibBlindFields" "tCalibStop" "tCalibMatrix" "tSessionModes" "tStopApStop" "tFreeformPole" "tCophi" "tBudgetKernel" "tRunBudget" "tResolutionSweep" "tApiCoverage" "tDefaults" "tSrt" "tSegRay" "tRefRays" "tSint" "tMessages" "tSaveNewFileQuiet" "tRxLoadRulings1018" "tVeneerDefaults" "tZwfsCoat" "tE2eRmsWaves" \
-    "tNollMode" "tConvergedEst" "tTmaTelecentric" "tJacobianCheck" "tFingerprint" "tRxHeaderRewrite" "tIodc2010" "tLens" "tLensSinglet" "tLensDoublet" "tLensTriplet" "tCassCamera" "tSmallCamera")
+    "tNollMode" "tConvergedEst" "tTmaTelecentric" "tJacobianCheck" "tFingerprint" "tRxHeaderRewrite" "tIodc2010" "tLens" "tLensSinglet" "tLensDoublet" "tLensTriplet" "tCassCamera" "tSmallCamera" "tE2e6mR3")
 # Truly-fast smoke subset for the dev loop: lightweight, high-signal
 # classes only (command dispatch, package/session veneers, pure-math
 # mask, perturb roundtrip, first-order props, compose, XP).  EXCLUDES the
@@ -306,7 +306,7 @@ SUITE_QUICK=$(join_suites \
 # + tAfocal4Wall + tAfocal4Descent
 # + tE2E2Axial + tPolContrast + tRodgers3 + tOffsetImager
 # + tDwDsurf + tEltTypeCoverage + tNsFlowOfLight at 256
-SUITE_FREEFORM=$(join_suites "tFreeFormComposite" "tCalib" "tReadGridFile" "tViewRx" "tSurfInspect" "tOptFex" "tStrictKernel" "tAfocalKernel" "tPupilMap" "tDesignAfocal" "tAfocal4" "tAfocal4Clear" "tAfocal4Wall" "tAfocal4Descent" "tAfocal4Offaxis" "tE2E2Axial" "tPolContrast" "tRodgers3" "tOffsetImager" "tOiSeedBranch" "tDwDsurf" "tEltTypeCoverage" "tNsFlowOfLight" "tFocalSurface" "tOiDemoStep" "tE2eCoroFold")
+SUITE_FREEFORM=$(join_suites "tFreeFormComposite" "tCalib" "tReadGridFile" "tViewRx" "tViewDecks" "tSurfInspect" "tOptFex" "tStrictKernel" "tAfocalKernel" "tPupilMap" "tDesignAfocal" "tAfocal4" "tAfocal4Clear" "tAfocal4Wall" "tAfocal4Descent" "tAfocal4Offaxis" "tE2E2Axial" "tPolContrast" "tRodgers3" "tOffsetImager" "tOiSeedBranch" "tDwDsurf" "tEltTypeCoverage" "tNsFlowOfLight" "tFocalSurface" "tOiDemoStep" "tE2eCoroFold")
 # Note: tBandLimitedMask is pure math (no macos calls), safe in any
 # group; lives in "fast" because it's quick.
 # EP-dome ruling gate (Dave 2026-09-08): sensitivity OPD read at the exit

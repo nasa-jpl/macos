@@ -61,7 +61,7 @@ t = macos.design.Telescope('family','RC', 'aperture_diameter_m',D, ...
 t.set_field_points(macos.design.field_grid(FOV_ARCMIN, 3, 'units','arcmin'));
 nE = numel(t.spec.elt);
 t.build();
-macos.trace(nE);  wfe0 = rms_waves(macos.opd(), LAM);
+wfe0 = wf_waves(t, LAM);
 fprintf('\n[1] on-axis RC built: RMS WFE = %.4f waves (aplanatic)\n', wfe0);
 
 %% -- Stage 2 -- unobscured off-axis section --------------------------
@@ -76,20 +76,23 @@ else
     why = sprintf('** %.2f D requested < %.2f D minimum -> bumped to minimum', ...
                   OFF_AXIS_M/D, dmin/D);
 end
-macos.trace(nE);  wfe_oa = rms_waves(macos.opd(), LAM);
+wfe_oa = wf_waves(t, LAM);
 fprintf('[2] off-axis decenter = %.3f m (%.2f D)  [floor ~0.50 D]\n    %s\n', d, d/D, why);
 fprintf('    eccentric-pupil WFE (un-refigured) = %.3f waves\n', wfe_oa);
 
 %% -- Stage 3 -- axial refigure (radius + conic) ----------------------
 t.optimize('fields_arcmin', [], 'dofs', [0 0 0 0 0 0 1 1], 'max_iters', 80);
 t.set_offaxis('none');
-macos.trace(nE);  wfe_ax = rms_waves(macos.opd(), LAM);
+wfe_ax = wf_waves(t, LAM);
 fprintf('[3] axial optimize (radius+conic): RMS WFE = %.4f waves -> %s\n', wfe_ax, ...
         ternary(wfe_ax < DIFFRACTION_LIMIT, 'DIFFRACTION-LIMITED', 'residual'));
 
 %% -- Stage 4 -- balance over the design field ------------------------
 optF = macos.design.field_grid(FOV_ARCMIN, 3, 'units','arcmin', 'origin',false);
-resf = t.optimize('fields', optF, 'dofs', [1 1 0 0 1 0 1 1], 'max_iters', 150);
+% 'hold_image': the pupil merit alone may trade the plate scale for wavefront
+% when radii or rigid-body moves are free (see Telescope.optimize, 2026-11-27).
+resf = t.optimize('fields', optF, 'dofs', [1 1 0 0 1 0 1 1], 'max_iters', 150, ...
+                  'hold_image', true);
 t.set_offaxis('none');
 wfe_fb = max(resf.wfe_before)/LAM;  wfe_fa = max(resf.wfe_after)/LAM;
 fprintf(['[4] field optimize (+-%g'' area, tip/tilt/dy+radius+conic):\n' ...
@@ -138,8 +141,11 @@ fprintf(' UNOBSCURED, focus %.0f mm behind M1, diffraction-limited over +-%g arc
 fprintf('====================================================================\n');
 
 % ---- helpers --------------------------------------------------------
-function w = rms_waves(W, lam)
-    v = W(isfinite(W) & W ~= 0);
-    if isempty(v), w = NaN; else, w = std(v) / lam; end
+function w = wf_waves(t, lam)
+%WF_WAVES  rms wavefront error (waves) of the design as it stands, read on
+%   the exit pupil's reference sphere with piston and tilt removed
+%   (Telescope.wavefront; NOT the focal plane, where the engine's path
+%   differences are not the wavefront).
+    [~, ~, r] = t.wavefront();  w = r / lam;
 end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

@@ -76,14 +76,15 @@ function [t, res] = tma_conic_recipe(opts)
                    'max_iters',opts.max_iters);
         t.set_offaxis('none');
     end
-    nE = numel(t.spec.elt);
-    macos.trace(nE);
-    W = macos.opd();  v = W(isfinite(W) & W ~= 0);
-    wfe_ax = std(v)/lam;
+    [~, ~, rax] = t.wavefront();       % exit pupil's sphere, tilt out
+    wfe_ax = rax/lam;                  % (the focal plane until 2026-11-27)
 
     % multi-field balance over the given field set
+    % 'hold_image': the balance frees tilts, a decenter and the radii; the
+    % pupil merit alone would trade the plate scale for wavefront (f/20.1
+    % in, f/25.2 out on the centered j18, 2026-11-27).
     rb = t.optimize('fields',opts.fields,'dofs',[1 1 0 0 1 0 1 1], ...
-                    'max_iters',opts.max_iters);
+                    'max_iters',opts.max_iters, 'hold_image',true);
     if opts.section, t.set_offaxis('none'); end
 
     res = struct('wfe_axial',wfe_ax, ...

@@ -2,3 +2,4 @@
 *.in
 *.mat
 *.png
+*_report.txt

@@ -282,6 +282,7 @@ classdef Session < handle
 
         % --- Ray-trace status queries ---------------------------------
         function r = get_ray_info(obj, n),       r = macos.get_ray_info(n);     end
+        function m = beam_focus(obj, varargin),  m = macos.beam_focus(varargin{:}); end
         function r = get_ray_status(obj, n),     r = macos.get_ray_status(n);   end
         function m = messages(obj, varargin),    m = macos.messages(varargin{:}); end   % the engine's message buffer (1.2 (ee))
 

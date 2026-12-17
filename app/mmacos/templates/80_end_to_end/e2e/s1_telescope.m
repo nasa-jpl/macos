@@ -76,7 +76,7 @@ for i = 1:nb
     pm = powered_(ti);
     ti.optimize('fields_arcmin', [], ...           % bias point only
                 'dofs', [0 0 0 0 0 0 0 1], 'max_iters', P.max_iters);
-    macos.trace(numel(ti.spec.elt));  wfe(i) = rms_waves(macos.opd(), LAM);
+    [~, ~, wi] = ti.wavefront();  wfe(i) = wi/LAM;   % exit pupil, tilt out
     rh = m1_hole_radius_(ti, P.hole_margin);
     if isfinite(rh), ti.set_hole('M1', rh); end
     rep = ti.check_clipping('noload', true, 'quiet', true);
@@ -126,8 +126,7 @@ r3 = t.optimize('fields_arcmin', [], ...
 t.align_focal_plane('grid', 3, 'span_arcmin', P.fov_arcmin/2);
 r3 = t.optimize('fields_arcmin', [], ...
                 'dofs', [0 0 0 0 0 0 0 1], 'max_iters', P.max_iters);
-nE = numel(t.spec.elt);
-macos.trace(nE);  wfe_con = rms_waves(macos.opd(), LAM);
+[~, ~, wc] = t.wavefront();  wfe_con = wc/LAM;       % exit pupil, tilt out
 K = arrayfun(@(k) t.spec.elt(k).Kc, pm);
 fprintf('\n[3] conics @ bias %g'' (bias point, FP aligned): %.0f -> %.4f waves (K=[%.4f %.4f %.4f])\n', ...
         bias, max(r3.wfe_before)/LAM, wfe_con, K);
@@ -354,10 +353,4 @@ function r = m1_hole_radius_(t, margin)
     if ~isempty(hit), r = margin * max(hit); end
 end
 
-function w = rms_waves(W, lam)
-    % the pupil is the engine's opd_mask, not W ~= 0: under the chief-ray
-    % reference a valid ray at the chief's path reads exactly 0 ((uuu))
-    v = W(macos.opd_mask() & isfinite(W) & abs(W) < 1e30);
-    if isempty(v), w = NaN; else, w = std(v)/lam; end
-end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

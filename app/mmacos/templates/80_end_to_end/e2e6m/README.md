@@ -13,6 +13,14 @@ decision and its result, every gate outcome — is in
 **`e2e6m_LOG.md`** on the dev branch (the log does not ship on `main`);
 read that first if you are picking this up.
 
+> **The telescope stage is superseded (2026-11-29).** `s1_telescope.m`
+> no longer converges on the current design layer, and its design of
+> record sits at f/25.4, outside the f/12–20 band. The telescope is
+> redone in [`../e2e6m_r3`](../e2e6m_r3) (f/16.7, in band), which also
+> reruns this directory's later stages on it. The files here stay as
+> they are: round 2 ([`../e2e6m_r2`](../e2e6m_r2)) and two tests are
+> pinned to them.
+
 ## The three hard numbers (Dave, 2026-08-24)
 
 | | |

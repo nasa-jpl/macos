@@ -62,20 +62,27 @@ t.add_mirror('M3','radius_m',g.R(3),'spacing_after_m',bfd+DPAST,'conic',K3(3));
 t.add_mirror('M4','radius_m',R4,'spacing_after','derive','conic',0);
 t.add_focal_plane('FP2');
 t.build();  nE = numel(t.spec.elt);
-macos.trace(nE);  W = macos.opd();  v = W(isfinite(W)&W~=0);
-fprintf('[2] 3+1 coaxial, conics carried: %.4f waves at FP2\n', std(v)/LAM);
+[~, ~, rW] = t.wavefront();      % on the exit pupil's reference sphere, tilt out
+fprintf('[2] 3+1 coaxial, conics carried: %.4f waves at FP2\n', rW/LAM);
 t.optimize('fields_arcmin',[0.5 1.0],'dofs',[0 0 0 0 0 0 0 1], ...
            'elts',1:3,'max_iters',80);
 
 %% -- [3] compact section + axial refigure -----------------------------
 dy = t.set_offaxis('all','margin',g.sect_margin);
-t.optimize('fields_arcmin',[],'dofs',[0 0 0 0 0 0 1 1],'elts',1:4,'max_iters',100);
+% Refigured over the PATCH's own fields, not on the axial field alone: with the
+% radii free, one field cannot hold the plate scale (the image hold then holds
+% only the pointing), and the axial solve left f/30.6 anywhere between f/33.7
+% and f/65.7 (2026-11-27/28).  With the patch's ring the hold has a scale to hold.
+t.optimize('fields',optF,'dofs',[0 0 0 0 0 0 1 1],'elts',1:4,'max_iters',100);
 t.set_offaxis('none');
-macos.trace(nE);  W = macos.opd();  v = W(isfinite(W)&W~=0);
-fprintf('[3] compact section (%.2f D) + refigure: %.4f waves\n', dy/D, std(v)/LAM);
+[~, ~, rW] = t.wavefront();
+fprintf('[3] compact section (%.2f D) + refigure: %.4f waves\n', dy/D, rW/LAM);
 
 %% -- [4] coronagraph-patch balance ------------------------------------
-rb = t.optimize('fields',optF,'dofs',[1 1 0 0 1 0 1 1],'elts',1:4,'max_iters',200);
+% 'hold_image': the pupil merit alone trades the plate scale for wavefront
+% when radii or rigid-body moves are free (f/33.7 in, f/28.4 out at FP2, 2026-11-27).
+rb = t.optimize('fields',optF,'dofs',[1 1 0 0 1 0 1 1],'elts',1:4,'max_iters',200, ...
+                'hold_image',true);
 t.set_offaxis('none');
 fprintf('[4] %g"-dia patch balance: worst %.4f waves\n', ...
         2*PATCH_RAD_ASEC, max(rb.wfe_after)/LAM);

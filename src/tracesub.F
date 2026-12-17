@@ -913,6 +913,24 @@ C  Centroid or chief ray option tested
      &	            ' leaves tip/tilt in the OPD -- CHIEFRAY resets)'
 	ELSE
 	  CALL DNEGATE(psip,cr1dir,3)
+!--> A pupil BEYOND the image (2026-11-27).  At a Return pupil the
+!    chief arrives reversed, heading from the image back up the
+!    train, so -cr1dir points from the pupil TOWARD the image only
+!    when the pupil lies upstream of it.  When the chief crosses
+!    the axis past the image (zp<0 on the next-element leg) -cr1dir
+!    points AWAY from the image; the callers' Kr=-|zp| then centres
+!    the sphere |zp| on the far side and every ray misses it ("All
+!    rays are obscured or lost"; CALIB's OptFEX solve fails).  The
+!    normal points at the image either way, as the centroid axis
+!    above does by construction.  Seen on a coaxial TMA whose exit
+!    pupil sits 1.23 m behind its focal plane (tDesignTelescope).
+	  IF (LFPLeg.AND.(zp.LT.0d0).AND.
+     &	      (EltID(iElt).EQ.ReturnElt)) THEN
+	    CALL DEQUATE(psip,cr1dir,3)
+	    WRITE(*,*)'***** FEX: exit pupil lies BEYOND the image;'
+	    WRITE(*,*)'***** its normal is turned toward the image.'
+	  END IF
+!<--
 	  WRITE(*,*)' FEX axis: CHIEF RAY (default)'
 	END IF
 	END SUBROUTINE FEX
@@ -974,6 +992,7 @@ C***********************************************************************
      &	  cr2indir(3),cr2inpos(3),CrossDist,
      &	  dvec(3),denom,t_FP,dot_dvec,zp_iEm1,sxpdir(3),t_Srf
 	LOGICAL LFPSrf,LFPTyp
+	LOGICAL LLegFP
 	INTEGER nGood,nTr
 	REAL*8 sxpsin,vax(2),asym
 
@@ -1023,6 +1042,7 @@ C       Post-EP chief ray direction = -cr1dir for a normally-incident
 C       chief ray reflecting off the EP Return surface at its vertex.
 C       r(t) = CrossPt - t * cr1dir; intersect with FP plane.
 
+	LLegFP = .FALSE.
 	iFP_loc = iElt + 1
 	IF (iFP_loc .LE. nElt) THEN
 	  dvec(1) = VptElt(1,iFP_loc) - CrossPt(1)
@@ -1061,6 +1081,7 @@ C           post-EP chief direction here is -cr1dir (see above).
 	      WRITE(*,*)'***** keeping the tangent-plane radius.'
 	    END IF
 	    zp = t_FP
+	    LLegFP = .TRUE.
 	  ELSE
 	    zp = zp_iEm1
 	  END IF
@@ -1145,6 +1166,14 @@ C       Centroid / chief-ray option -- unchanged from FEX.
      &	            ' leaves tip/tilt in the OPD -- CHIEFRAY resets)'
 	ELSE
 	  CALL DNEGATE(psip,cr1dir,3)
+!--> A pupil BEYOND the image: the normal still points at the image
+!    (see FEX, 2026-11-27).
+	  IF (LLegFP.AND.(zp.LT.0d0)) THEN
+	    CALL DEQUATE(psip,cr1dir,3)
+	    WRITE(*,*)'***** SXP: exit pupil lies BEYOND the image;'
+	    WRITE(*,*)'***** its normal is turned toward the image.'
+	  END IF
+!<--
 	  WRITE(*,*)' SXP axis: CHIEF RAY (default)'
 	END IF
 	END SUBROUTINE SXP

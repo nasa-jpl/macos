@@ -1,0 +1,13 @@
+# The grid's slope applied along the grid's own frame (macos 3ef79c9c): the decks that MOVED, pre = 45a0d817,
+# post = 3ef79c9c, the load gate on every committed deck (opd nElt, model 256, 1,534 decks in both records).  The
+# SAME four on both compilers, to every printed digit; status, nElt, nPass (740) and lost unchanged on every deck.
+# They are one deck twice over: a flat glass window whose front face carries one bump on its grid, as a
+# sequential face and as a non-sequential one, in the engine's tests and in pymacos's.  The deck gives the grid's
+# frame (pData..zData) and no pMon..zMon frame, so the rays behind the bump were being turned along the default
+# of the other frame; they are now turned along the grid's own.  The path through the bump is as it was; the
+# rays' paths behind it are not.  No other committed deck moves at load: a deck whose grid is flat as written
+# (every DM bench) shows nothing until its grid is given a figure at run time.
+app/pymacos/tests/Rx/Rx_NSRefGridNS.in  rms 4.989388559D-09 -> 5.093921083D-09  pv 7.436787386D-08 -> 7.579022165D-08  avg 5.8941283235517669D-10 -> 6.0310212559768945D-10
+app/pymacos/tests/Rx/Rx_NSRefGridSeq.in  rms 4.989388559D-09 -> 5.093921083D-09  pv 7.436787386D-08 -> 7.579022165D-08  avg 5.8941283235517669D-10 -> 6.0310212559768945D-10
+tests/ZGD_test_files/tst_nsref_ns.in  rms 4.989388559D-09 -> 5.093921083D-09  pv 7.436787386D-08 -> 7.579022165D-08  avg 5.8941283235517669D-10 -> 6.0310212559768945D-10
+tests/ZGD_test_files/tst_nsref_seq.in  rms 4.989388559D-09 -> 5.093921083D-09  pv 7.436787386D-08 -> 7.579022165D-08  avg 5.8941283235517669D-10 -> 6.0310212559768945D-10

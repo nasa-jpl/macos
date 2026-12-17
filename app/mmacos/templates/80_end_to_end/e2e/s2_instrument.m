@@ -29,7 +29,10 @@
 %        ([4g], Dave 2026-07-18): pass 1 solves at the starting shift,
 %        maps +-3' and finds the centroid of the <0.02-waves region;
 %        if the chief is off it by >0.15', pass 2 re-solves there.
-%    [5] clearance + M1 hole re-check;
+%        [4h] then places the detector (M1 hole re-check, focal-plane
+%        alignment) and closes with a light-damped polish on it, so the
+%        reported figures are those of the deck;
+%    [5] clearance;
 %    [6] standard views + WFE field map at +-3' (0.02 contour, science
 %        patch, chief + centroid markers) + FP curvature map;
 %    [7] deliverables (s2_instrument.in/.mat) + standalone reload;
@@ -184,7 +187,7 @@ if isempty(cams)
     % Offner: the spheres ARE the design -- no ROC/conic solve (a solve
     % here would un-Offner the concentricity).  Measure only.
     t.align_focal_plane('grid', 3, 'span_arcmin', h2/2);
-    macos.trace(numel(t.spec.elt));  wfe_pt = rms_waves(macos.opd(), LAM);
+    [~, ~, wp] = t.wavefront();  wfe_pt = wp/LAM;    % exit pupil, tilt out
     r3 = struct('wfe_before', wfe_pt*LAM, 'wfe_after', wfe_pt*LAM);
     fprintf('\n[3] Offner relay held (concentric spheres by design): bias point %.4f waves\n', ...
             wfe_pt);
@@ -194,7 +197,7 @@ t.optimize('fields_arcmin', [], 'elts', cams, ...
 t.align_focal_plane('grid', 3, 'span_arcmin', h2/2);
 r3 = t.optimize('fields_arcmin', [], 'elts', cams, ...
                 'dofs', [0 0 0 0 0 0 1 1], 'max_iters', P.max_iters);
-macos.trace(numel(t.spec.elt));  wfe_pt = rms_waves(macos.opd(), LAM);
+[~, ~, wp] = t.wavefront();  wfe_pt = wp/LAM;        % exit pupil, tilt out
 fprintf('\n[3] M5/M6 conic+ROC @ bias point (FP aligned, correctors held): %.4f -> %.4f waves\n', ...
         max(r3.wfe_before)/LAM, wfe_pt);
 end
@@ -333,6 +336,39 @@ else
 end
 end   % fc_pass
 
+%% -- [4h] the detector placed, then a closing polish on it ------------
+% (2026-11-30)  Every solve above scored the wavefront on the detector
+% as it stood, and balanced focus over the field.  The alignment here
+% refocuses on the field center.  Until this date it was the LAST step
+% ([5]): the report's figures were those of the state before it, and the
+% deck's corners paid for the refocus (0.049 waves reported, 0.089 in
+% the deck, on the exit pupil).  So the detector is placed here and the
+% figures re-balance ON it: the field corrector M4 alone, then every
+% figured mirror, at LIGHT damping.  At the solver's default damping M4
+% -- the one mirror that can flatten the field -- hardly moves; allowed
+% to, it took the worst corner from 0.077 to 0.048 waves with a figure
+% change under a micron.  The detector is NOT aligned again afterwards.
+% (M1 hole: same SM-shadow floor as s1 [5], Dave 2026-07-19.)
+r_hole = max([m1_hole_radius_(t, P.hole_margin), P.hole_min_r_m], ...
+             [], 'omitnan');
+if isfinite(r_hole), t.set_hole('M1', r_hole); end
+fa  = t.align_focal_plane('grid', 5, 'span_arcmin', min(0.5, h2/2));
+d5a = wfe_field_diag(t, F2s, 'quiet', true);
+r5w = zern_jacobian_solve(t, weak, 'modes', imodes, 'type', P.ztype, ...
+        'fields', F2s, 'iters', 2, 'lambda_rel', 1e-4);
+cset = polishset;                 % M1 joins when it carries the same modes
+if isequal(sort(imodes), sort(P.modes)), cset = [pm(1) polishset]; end
+r5c = zern_jacobian_solve(t, cset, 'modes', imodes, 'type', P.ztype, ...
+        'fields', F2s, 'iters', 4, 'lambda_rel', 3e-4);
+d4e = wfe_field_diag(t, F2s, 'quiet', true);  % the state the deck carries
+wfe_ff = max(d4e.rms_raw);  wfe_ft = max(d4e.rms_tilt);
+cmax = arrayfun(@(k) coef_max_(t, k), pm);     % ... and its coefficients
+[dx2, ~] = distortion_(t, F2s);                % ... and its distortion
+fprintf(['\n[4h] detector placed, closing polish on it (M4, then elts %s): ', ...
+         'worst %.4f -> %.4f -tilt waves (%.4f raw) -> %s\n'], ...
+        mat2str(cset), max(d5a.rms_tilt), wfe_ft, wfe_ff, ...
+        ternary(wfe_ft < P.dl_waves, 'DIFFRACTION-LIMITED', 'residual'));
+
 %% -- [4f] field-center scan (is the patch centered on the sweet spot?) -
 % Score the SOLVED system on the same +-2' patch recentered at a ladder
 % of +y shifts -- the independent check that the [4g] centroid pointing
@@ -351,12 +387,8 @@ for q = 1:numel(scan_dy)
             ternary(all(scan_w(q,2) <= scan_w(:,2)), '   <-- best', ''));
 end
 
-%% -- [5] clearance + M1 hole re-check ---------------------------------
-% same SM-shadow floor as s1 [5] (Dave 2026-07-19)
-r_hole = max([m1_hole_radius_(t, P.hole_margin), P.hole_min_r_m], ...
-             [], 'omitnan');
-if isfinite(r_hole), t.set_hole('M1', r_hole); end
-fa = t.align_focal_plane('grid', 5, 'span_arcmin', min(0.5, h2/2));
+%% -- [5] clearance (the M1 hole and the detector were set in [4h]) ------
+t.build('', 'init', false);       % the design at its own field, as loaded
 rep = t.check_clipping('noload', true, 'quiet', true);
 bad = {rep(~[rep.ok]).name};
 fprintf('\n[5] M1 hole r = %.3f m; true FP: tilt %.3f deg, sag %+.1f..%+.1f um\n', ...
@@ -373,20 +405,25 @@ try
     fprintf('\n[6] standard views: s2_views.png\n');
 catch ME, fprintf('\n[6] view_std skipped (%s)\n', ME.message); end
 try
-    % +-3' map (Dave: widen past the science patch) reusing the [4g]
-    % measurement; overlays = the 0.02-waves contour, the +-2' science
-    % patch, the chief (+) and the good-region centroid (o)
-    scan = struct('fields', thw, 'wfe', dw.rms_raw(:));
+    % +-3' map (Dave: widen past the science patch) OF THE SAVED DESIGN:
+    % mapped again here, because the [4g] map is the one the field center
+    % was chosen on, taken before [4h] placed the detector and polished
+    % (until 2026-11-30 this figure drew that earlier map).  Overlays =
+    % the 0.02-waves contour, the +-2' science patch, the chief (+) and
+    % the centroid of this map's good region (o), when it has one.
+    dwf = wfe_field_diag(t, Fw, 'quiet', true);
+    mrf = dwf.rms_raw(:) < P.inst.field_center_thresh;
+    scan = struct('fields', thw, 'wfe', dwf.rms_raw(:));
     f1 = t.view_field_map(scan, 'kind', 'contour');
     ax = f1.CurrentAxes;  hold(ax, 'on');
     nm = P.inst.map_n;  aax = linspace(-h3, h3, nm);
-    contour(ax, aax, aax, reshape(dw.rms_raw(:), nm, nm), ...
+    contour(ax, aax, aax, reshape(dwf.rms_raw(:), nm, nm), ...
             [1 1]*P.inst.field_center_thresh, 'k--', 'LineWidth', 1.2);
     rectangle('Parent', ax, 'Position', [-h2 -h2 2*h2 2*h2], ...
               'EdgeColor', 'w', 'LineStyle', ':', 'LineWidth', 1.1);
     plot(ax, 0, 0, 'w+', 'MarkerSize', 10, 'LineWidth', 1.5);
-    if any(mr)
-        plot(ax, dx_c, dy_c, 'wo', 'MarkerSize', 8, 'LineWidth', 1.5);
+    if any(mrf)
+        plot(ax, mean(thw(mrf,1)), mean(thw(mrf,2)), 'wo', 'MarkerSize', 8, 'LineWidth', 1.5);
     end
     saveas(f1, fullfile(exdir, 's2_wfe_field.png'));  close(f1);
     fg = figure('Visible','off');
@@ -426,6 +463,8 @@ add = { ...
          mat2str(arrayfun(@(k) e_now(t,k).Kc, relay), 4))
  sprintf('   joint solve: CALIB M2/M3/M5/M6 (11 pts) + SVD M4 + polish M2..M6 + M1 common mode (%dx%d grid)', ...
          P.inst.nfield_svd, P.inst.nfield_svd)
+ sprintf('   then the detector placed and a closing polish on it: %.4f -> %.4f -tilt waves', ...
+         max(d5a.rms_tilt), wfe_ft)
  sprintf('   field-zone lMon (m): %s  (s1: %s)', mat2str(lz,3), mat2str(s1.lz,3))
  sprintf('   baseline +-%g'': %.3f -tilt -> after joint solve %.4f raw / %.4f -tilt waves (%s)', ...
          h2, max(d0.rms_tilt), wfe_ff, wfe_ft, ...
@@ -437,8 +476,8 @@ add = { ...
          char(P.inst.field_center), s1.bias, P.inst.field_dy_arcmin, bias2, ...
          P.inst.field_center_thresh, dx_c, dy_c)
  sprintf('     %s', strtrim(sprintf('%+.2f/%.3f/%.3f  ', [scan_dy; scan_w.'])))
- sprintf('   distortion (M4 reflective field-corrector solve): %.1f -> %.1f um rms at the detector', ...
-         dx0*1e6, dx1*1e6)
+ sprintf(['   distortion at the detector, um rms: %.1f after the joint solve -> %.1f after the M4 ', ...
+          'field-corrector solve -> %.1f after the closing polish'], dx0*1e6, dx1*1e6, dx2*1e6)
  '======================================================='};
 addtxt = sprintf('%s\n', add{:});
 fprintf('%s', addtxt);
@@ -447,7 +486,8 @@ fprintf(fid, '%s%s', rpt.text, addtxt);  fclose(fid);
 fprintf('    report: s2_report.txt\n');
 
 save(matfile, 'P', 'r3', 'r4', 'r4b', 'lz', 'fa', 'rpt', 'pm', 'relay', ...
-     'r4w', 'r4c', 'r_hole', 'd0', 'd4', 'd4e', 'dx0', 'dx1', '-append');
+     'r4w', 'r4c', 'r_hole', 'd0', 'd4', 'd4e', 'dx0', 'dx1', 'dx2', ...
+     'r5w', 'r5c', 'd5a', '-append');
 fprintf('\nStage 2 complete.  Next: s3_segmentation.m.\n');
 
 % ---- helpers --------------------------------------------------------
@@ -534,10 +574,4 @@ function r = m1_hole_radius_(t, margin)
     if ~isempty(hit), r = margin * max(hit); end
 end
 
-function w = rms_waves(W, lam)
-    % the pupil is the engine's opd_mask, not W ~= 0: under the chief-ray
-    % reference a valid ray at the chief's path reads exactly 0 ((uuu)/(vvv))
-    v = W(macos.opd_mask() & isfinite(W) & abs(W) < 1e30);
-    if isempty(v), w = NaN; else, w = std(v)/lam; end
-end
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end

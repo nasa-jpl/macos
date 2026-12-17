@@ -280,10 +280,10 @@ fprintf(['    M1 hole r = %.4f m = max(the %.4f m secondary shadow, %.2f x the '
          '%.4f m\n        measured return-beam crossing) -- %.4f linear ' ...
          'obscuration\n'], r_hole, r_m2, P.hole_margin, hinfo.r_raw, 2*r_hole/D);
 % CLEARANCE IS JUDGED BEFORE add_pupil, exactly as the frontier judged it.
-% After it, the inserted FP_return/ExitPupil pair makes check_clipping
-% charge the focal plane with its own pupil-RETRACE legs -- design_report
-% excludes that case by name, and reading the post-pupil list here would
-% report a conflict that is bookkeeping rather than light.
+% (Until 2026-11-29 the inserted FP_return/ExitPupil pair made
+% check_clipping charge the focal plane with its own pupil-RETRACE legs,
+% bookkeeping rather than light; it now leaves those legs out for that
+% detector.  The order here is kept: it is the frontier's.)
 rep = t.check_clipping('noload', true, 'quiet', true);
 bad = {rep(~[rep.ok]).name};
 cleared = all(ismember(bad, {'M2'}));

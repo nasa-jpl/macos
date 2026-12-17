@@ -2,7 +2,7 @@ function r = get_ray_info(n_rays)
 %MACOS.GET_RAY_INFO  Read per-ray data from the most recent trace.
 %   r = macos.get_ray_info(N) returns a struct with fields:
 %       .pos       3×N double  — intersection position with current surface
-%       .dir       3×N double  — incoming direction at that surface
+%       .dir       3×N double  — direction of the ray as it LEAVES that surface
 %       .opl       N×1 double  — cumulative OPL from source
 %       .ok_trace  N×1 logical — true if the ray traced successfully
 %       .ok_pass   N×1 logical — true if the ray was not blocked by a mask

@@ -104,6 +104,8 @@ Fully supported — `make` (gfortran) and `run_mmacos_tests.sh` build a
 same groups from a clean clone (record: `../../MAC_PORT.md` Part 2).
 Darwin specifics are handled automatically (MATLAB at `/Applications/
 MATLAB_R*.app`, `maca64` arch, `-bundle`+dynamic_lookup link, `-mcpu=native`).
+The CMake project finds MATLAB in the same place; `-DMATLAB_DIR=/Applications/
+MATLAB_Rxxxx.app` chooses a release.
 Two things to know:
 
 - Toolchain is **gfortran only** (ifx has no arm64); `make` picks it up via

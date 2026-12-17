@@ -10,7 +10,7 @@
 %
 %   run_pupil_id                 % both cases (default)
 %   run_pupil_id('tma_onaxis')   % on-axis Korsch TMA (fully-lit pupil)
-%   run_pupil_id('sz_tma')       % tilted-Zernike M1 (zone map auto-skips)
+%   run_pupil_id('sz_tma')       % three folded sphere+Zernike mirrors
 %   run_pupil_id('both')
 %
 % Each case writes, beside its deck: <case>_xp.in (the revised Rx),

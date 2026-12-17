@@ -65,7 +65,7 @@ classdef tBeamDirHook < matlab.unittest.TestCase
             % control: the same DOFs and fields WITHOUT the direction rows
             ctl = tc.parent_();
             F = [0 1e-6];                                % a 1-urad field pair: the target is reachable at both fields
-            ctl.optimize('fields', F, 'elts', k3, 'dofs', [1 1 0 0 0 0 0 0], 'max_iters', 40);
+            ctl.optimize('fields', F, 'elts', k3, 'dofs', [1 1 0 0 0 0 0 0], 'max_iters', 40, 'hold_image', false);
             dc = tc.chief_dir_(ctl);
             tc.verifyGreaterThan(norm(dc - tgt), 1e-3, ...
                 sprintf('control: without beam_dir the chief must stay off the target (%.3e)', norm(dc - tgt)));
@@ -76,7 +76,9 @@ classdef tBeamDirHook < matlab.unittest.TestCase
             tc.verifyLessThan(norm(d1 - tgt), 2e-5, ...
                 sprintf('with beam_dir the chief must meet the target: |d - t| = %.3e (seed %.3e)', norm(d1 - tgt), norm(d0 - tgt)));
             % the rows must be OFF afterwards: a plain solve from here must not keep chasing tgt
-            tel.optimize('fields', F, 'elts', k3, 'dofs', [1 1 0 0 0 0 0 0], 'max_iters', 40);
+            % ('hold_image', false: the image hold, on by default since 2026-11-28, would keep the chief where the
+            % directed solve left it, and a leak could not be told from it)
+            tel.optimize('fields', F, 'elts', k3, 'dofs', [1 1 0 0 0 0 0 0], 'max_iters', 40, 'hold_image', false);
             d2 = tc.chief_dir_(tel);
             tc.verifyGreaterThan(norm(d2 - tgt), 1e-3, ...
                 sprintf('the direction rows leaked into the next solve: |d - t| = %.3e', norm(d2 - tgt)));
