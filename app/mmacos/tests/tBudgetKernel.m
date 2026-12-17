@@ -566,6 +566,37 @@ classdef tBudgetKernel < matlab.unittest.TestCase
             tc.verifyEqual(rc.total, rm.total, 'RelTol', 0.08);
         end
 
+        function test_table_cov_full_warns_that_it_is_iid(tc)
+            % A table row cannot carry a covariance matrix, so Cov = full
+            % or psd falls back to iid; that must be said, once per row,
+            % and an iid row must stay silent.
+            rng(5); Nw = 400;
+            dofs = {'Rx','Ry','Rz','Tx','Ty','Tz'}; cn = {}; iE = []; df = [];
+            for e = [3 4], for d = 1:6
+                cn{end+1} = sprintf('Elt %d %s', e, dofs{d}); iE(end+1)=e; df(end+1)=d-1; %#ok<AGROW>
+            end, end
+            ox = struct('dwdxall', randn(Nw,12), 'channel_names', {cn}, ...
+                'iElt', iE, 'dof_idx', df, 'kind', {repmat({'RigidBody'},12,1)}, ...
+                'w0_stacked', randn(Nw,1), 'cbm', 1e-3, 'base_units', 'mm');
+            M = macos.budget.assemble(ox, 'trans_per_metre', false);
+            vn = {'Name','Elements','DOFs','Modes','Param','Channel','Dist', ...
+                'Sigma','Units','Min','Max','Cov','Control'};
+            row = @(cv) cell2table({ ...
+                'Rot','all','Rx,Ry,Rz','','','dwdx','normal',50,'nrad',NaN,NaN,cv,''; ...
+                'Trans','all','Tx,Ty,Tz','','','dwdx','normal',100,'nm',NaN,NaN,'iid',''}, ...
+                'VariableNames', vn);
+            tc.verifyWarningFree(@() macos.budget.spec_from_table(row('iid'), M));
+            for cv = {'full', 'psd'}
+                tc.verifyWarning(@() macos.budget.spec_from_table(row(cv{1}), M), ...
+                    'budget:spec:covNoData');
+            end
+            % the fallback itself is unchanged: an iid group
+            warning('off', 'budget:spec:covNoData');
+            restore = onCleanup(@() warning('on', 'budget:spec:covNoData'));
+            spec = macos.budget.spec_from_table(row('full'), M);
+            tc.verifyEqual(spec.groups(1).cm.type, 'iid');
+        end
+
         function test_base_harvest_converts_translation_per_metre(tc)
             % A dw_dx harvest with trans_output='base' (the dw_dx default
             % since 2026-10-06: translation columns per BaseUnit) must give

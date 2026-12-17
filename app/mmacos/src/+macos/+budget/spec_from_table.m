@@ -19,7 +19,10 @@ function spec = spec_from_table(T, M, varargin)
 %     Sigma             1-sigma (normal), engineering units
 %     Units             nrad|urad|nm|um|mm|m|...        (default by class)
 %     Min, Max          range for uniform/worstcase
-%     Cov               iid | full | psd               (default iid)
+%     Cov               iid | full | psd               (default iid; a
+%                       table carries no covariance matrix, so a full or
+%                       psd row is treated as iid and warns
+%                       budget:spec:covNoData)
 %     Control           ''|WFC|MET  (tags the actuator DOFs: any non-empty
 %                       value makes the group a control group)
 %     Section           optional: the budget section the row sits in (the
@@ -91,6 +94,11 @@ for r = 1:nrow
     % statistics -> covariance descriptor in native units
     gg = stat_(T(r, :));
     gg.name = g.name;
+    if any(strcmpi(gg.cov, {'full', 'psd'}))
+        warning('budget:spec:covNoData', ...
+            ['group "%s": Cov = %s, but a table carries no covariance ' ...
+             'matrix -- the group is treated as iid'], g.name, gg.cov);
+    end
     g.cm = macos.budget.covariance_model(gg, M, cols);
     groups(end+1) = g; %#ok<AGROW>
 end

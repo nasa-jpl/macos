@@ -170,6 +170,8 @@ function art = run_sensitivities(rx_in, opts)
 %                  and the hard panel cap (defaults [16 9], [32 20], 24)
 %
 %   art: ox/oz/og + artifact paths + conditioning table.
+%   The report has a UNITS block and the artifact and <name>_sens.mat carry
+%   `units`.
 %
 %   See also: macos.dw_dx_multi, macos.dw_dz_zernike_multi,
 %             macos.dw_dgrid_multi, macos.design.grid_augment_rx,
@@ -412,6 +414,7 @@ if ncfg > 0
 end
 
 ox = [];  oz = [];  og = [];  os = [];  rxg = '';
+units = [];                                % the UNITS record, set once a deck is loaded
 %% dwdx
 if any(opts.channels == "dwdx")
     say('[dwdx] rigid-body 6-DOF per element, LOCAL triads...\n');
@@ -427,6 +430,7 @@ if any(opts.channels == "dwdx")
     ox = run_channel_(@(cf) macos.dw_dx_multi(m, char(rx_in), sup{:}, ...
         'configs', cf, 'dofs', opts.dofs, 'elts', opts.elts, g{:}, a{:}), ...
         'dwdx', CF, RD, say, XK);
+    units = units_once_(units, m, say, ox, true, rx_in);
     ngrp = 0;   % isfield guard: a checkpoint written before the
                 % supervisor carried 'kind' resumes without it
     if isfield(ox, 'kind'), ngrp = nnz(strcmp(ox.kind, 'Group')); end
@@ -447,6 +451,7 @@ if any(opts.channels == "dwdz") && nseg > 0
         'configs', cf, 'kinds', opts.zkinds, 'elts', opts.elts, ...
         'zmode_start', opts.zmodes_fig(1), ...
         'n_zcoef', opts.zmodes_fig(end), a{:}), 'dwdz', CF, RD, say, XK);
+    units = units_once_(units, m, say, oz, false, rx_in);
     say('    dwdzall %d x %d\n\n', size(oz.dwdxall, 1), size(oz.dwdxall, 2));
     say_pf_(say, oz, 'dwdz');
 end
@@ -457,6 +462,7 @@ if any(opts.channels == "dwdsurf")
     os = run_channel_(@(cf) macos.dw_dsurf_multi(m, char(rx_in), sup{:}, ...
         'configs', cf, 'params', opts.surf_params, 'elts', opts.elts, ...
         'remove_ptt', opts.surf_remove_ptt), 'dwdsurf', CF, RD, say, XK);
+    units = units_once_(units, m, say, os, false, rx_in);
     say('    dwdsall %d x %d\n\n', size(os.dwdxall, 1), size(os.dwdxall, 2));
     say_pf_(say, os, 'dwdsurf');
 end
@@ -478,6 +484,7 @@ if any(opts.channels == "dwdgrid") && (nseg > 0 || ~isempty(opts.influence))
                 nnz(ga.replaced));
         end
         nge = macos.load_rx(rxg);  tg = macos.trace(nge);
+        units = units_once_(units, m, say, [], false, rxg);
         say('    %s_grid.in: %d elts, %d/%d rays, gdx %.4g\n', name, nge, ...
             nnz(logical(macos.get_ray_info(tg.nRays).ok_pass)), tg.nRays, ga.gdx(1));
         if strcmp(opts.grid_basis, 'multi')
@@ -494,6 +501,7 @@ if any(opts.channels == "dwdgrid") && (nseg > 0 || ~isempty(opts.influence))
     og = run_channel_(@(cf) macos.dw_dgrid_multi(m, rxg, sup{:}, ...
         'configs', cf, 'influence', sgb, 'elts', opts.elts, ...
         a{:}), 'dwdgrid', CF, RD, say, XK);
+    units = units_once_(units, m, say, og, false, rxg);
     % persist the influence basis WITH the harvest: the basis is part
     % of the Jacobian's definition, and rebuilding it in a later
     % session is not bit-stable (the last G-S mode can come out
@@ -666,7 +674,7 @@ say(['\nfigures: %s_opdall/svspec + %d dW pages in %s_pages/ ' ...
 %% save
 matp = fullfile(od, [name '_sens.mat']);
 cfg = opts;
-save(matp, 'ox', 'oz', 'og', 'os', 'cfg', '-v7.3');
+save(matp, 'ox', 'oz', 'og', 'os', 'cfg', 'units', '-v7.3');
 say('\nDone: %s + %s_sens_report.txt\n', matp, name);
 
 % prune the checkpoints -- the run completed, the combined .mat above is
@@ -681,7 +689,39 @@ art = struct('ox', ox, 'oz', oz, 'og', og, 'os', os, 'mat', string(matp), ...
     string(fullfile(od, [name '_sens_report.txt'])), 'nseg', nseg, ...
     'conditioning', {tab}, 'nconfig', ncfg);
 art.pages = man;                                   % figure manifest
+art.units = units;
 art.page_index = string(fullfile(od, [name '_pages_index.txt']));
+end
+
+% ---------------------------------------------------------------------
+function u = units_once_(u, m, say, o, is_x, rx)
+%UNITS_ONCE_  Print the UNITS block once, as soon as a channel has run.
+%   O is the channel output just returned ([] before the grid harvest).
+%   The BaseUnits factor is the harvest's own (o.cbm) when it records one
+%   -- a resumed channel loads no deck -- else the loaded deck's; U stays
+%   [] while neither is known.  IS_X marks the rigid-body channel: its
+%   trans_output names the translation convention, and a harvest without
+%   the field is per meter (macos.dwdx_trans_per_metre).  A run with no
+%   rigid-body channel prints no rigid-body rows.  See runner_units.
+if ~isempty(u), return; end
+cbm = [];
+if isstruct(o) && isfield(o, 'cbm') && isscalar(o.cbm) && o.cbm > 0
+    cbm = o.cbm;
+else
+    try
+        cbm = m.cbm();
+    catch
+    end
+end
+if isempty(cbm), return; end
+to = 'n/a';
+if is_x
+    to = 'si';
+    if isstruct(o) && isfield(o, 'trans_output'), to = char(o.trans_output); end
+end
+if isempty(which('runner_units')), addpath(fileparts(mfilename('fullpath'))); end
+[u, L] = runner_units('deck', cbm, to, {}, rx);
+for i = 1:numel(L), say('%s\n', L{i}); end
 end
 
 % ---------------------------------------------------------------------

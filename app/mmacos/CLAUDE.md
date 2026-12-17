@@ -1248,6 +1248,26 @@ stage.  Gotchas:
   `/cbm`, Kc->dimensionless).  WFE comes out in BaseUnits; `rollup`/
   `to_coef` convert to nm via `cbm*1e9`.  Mirror of the `run_met`
   base-vs-SI equivalence (`tRunMet.test_base_and_legacy_si_jac...`).
+- **Runner units and fallbacks.**  `run_met`'s artifact (`dwdx`, `dwde`,
+  `dwdl`, `merits.*`, `rfd`) is SI, meters of OPD per rad / per meter,
+  whatever the deck's BaseUnits: the harvest's OPD numerator (BaseUnits) is
+  converted on load by the harvest's `cbm` (`run_met:unitsMismatch` if the
+  deck's differs).  `run_simulator`'s Strehl takes the wavelength in meters
+  from WaveUnits (`macos.sys_units`), not from `cbm`.  The tilt split falls
+  back to piston-only removal when the nominal map's finite pixels do not
+  match the Jacobian rows; it warns `run_met:detiltFallback`, prints a
+  `tilt split:` report line and records `merits.tilt_split` (`'pupil'` |
+  `'piston-only'` | `'unavailable'`).  A
+  table row with `Cov = full` or `psd` carries no matrix: it warns
+  `budget:spec:covNoData` and is treated as iid.
+  Every stage runner (`run_sensitivities`, `run_met`, `run_compare`,
+  `run_simulator`) prints a UNITS block in its report, built by
+  `design/runners/runner_units.m`, as soon as it knows the deck's units,
+  and puts the same facts in `art.units` and in its saved `.mat` (`units`).
+  The block names BaseUnits and WaveUnits and the convention (deck units
+  for the harvest, SI for the other three) and converts nothing.  It names
+  a WaveUnits only when the deck's text spells it so: `macos.sys_units`
+  reports a mixed-case spelling as m.
 - **cov == MC is the correctness gate** (paper Fig. 6): `tBudgetKernel`
   (pure algebra, no engine) and `tRunBudget` (real e5hex1 harvest, 317.4 nm
   cov == MC) both assert it.  (v1 reported 104 nm: `assemble` gated the

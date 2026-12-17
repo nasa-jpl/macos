@@ -3481,7 +3481,7 @@ def getRayInfo(nRays):   # ToDo -- testing
     :param    nRays: [1x1,I]: Number of traced rays (obtained via pymacos.trace_rays(...) )
 
     :return  rayPos:   [3xnRays,D]: = [[x1,y1,z1],...] Ray-Srf. Intersection Point
-    :return  rayDir:   [3xnRays,D]: = [[L1,M1,N1],...] Ray Direction before surface
+    :return  rayDir:   [3xnRays,D]: = [[L1,M1,N1],...] Ray Direction as it leaves the surface
     :return     opl:   [1xnRays,D]: Optical Path Length from Src. Srf to last traced Srf. (trace_rays)
     :return   rayOK:   [1xnRays,L]: (True=1) if valid ray; otherwise, (False=0)
     :return   RayPass: [1xnRays,L]: (True) if ray is not blocked; (False) otherwise
@@ -3508,7 +3508,7 @@ def setRayInfo(rayPos, rayDir, opl, rayOK):
     Replace Ray-Trace Data at current trace location.
 
     :param  rayPos:  [3xK,D]: = [[x1,y1,z1],...] Ray-Srf. Intersection Point
-    :param  rayDir:  [3xK,D]: = [[L1,M1,N1],...] Ray Direction before surface
+    :param  rayDir:  [3xK,D]: = [[L1,M1,N1],...] Ray Direction as it leaves the surface
     :param     opl:  [1xK,D]: Optical Path Length from Src. Srf to last traced Srf. (trace_rays)
     :param   rayOK:  [1xK,I]: (True=1) if valid ray; otherwise, (False=0)
                         where  K => # of rays to be traced

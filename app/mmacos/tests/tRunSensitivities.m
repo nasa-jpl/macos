@@ -671,6 +671,19 @@ classdef tRunSensitivities < matlab.unittest.TestCase
                         'segments %d/%d poke supports must not overlap', a2, b2));
                 end
             end
+            % the run states its units: the deck's own, here mm
+            un = art.units;
+            tc.verifyEqual(un.convention, 'deck');
+            tc.verifyEqual(un.base_unit, 'mm');
+            tc.verifyEqual(un.opd, un.base_unit);
+            tc.verifyEqual(un.translation, un.base_unit);
+            tc.verifyEqual(un.base_unit_m, art.ox.cbm, 'RelTol', 1e-12);
+            tc.verifyEqual(un.base_unit_m, 1e-3, 'RelTol', 1e-12);
+            txt = fileread(art.report);
+            tc.verifySubstring(txt, 'UNITS ----');
+            tc.verifySubstring(txt, 'wavefront (OPD)      mm (the deck''s BaseUnits)');
+            S = load(art.mat, 'units');
+            tc.verifyEqual(S.units, un);
         end
 
         % =============================================================

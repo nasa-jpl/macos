@@ -219,6 +219,7 @@ function art = run_simulator(seg_in, opts)
 %   art: .table (per-frame metrics), .t, .rms_wfe_unc, .rms_wfe_corr,
 %        .strehl_unc, .strehl_corr, .strehl_bb, .u, .u_bodies,
 %        .m_hist, .frames_dir, .gif, .report, .mat.
+%   The report has a UNITS block and the artifact carries `units`.
 %
 %   See also: run_compare, run_met, run_sensitivities,
 %             macos.compose, macos.intensity, macos.design.dmet_dfig.
@@ -393,6 +394,13 @@ end
 % mm deck under-commanded u by 1/cbm (tRunCompare time-history fail,
 % triaged 2026-08-28).
 Bc = Bc * cbm;
+% the report states the units its numbers are in (runner_units)
+if isempty(which('runner_units')), addpath(fileparts(mfilename('fullpath'))); end
+[units_, ulines_] = runner_units('si', cbm, 'base', ...
+    {'inputs', ['ts.x rad and m; ts.z, ts.g BaseUnits of the surface; ' ...
+                'meas_noise, state_prior SI; wavelengths in WaveUnits']}, ...
+    met_rx);
+for iu_ = 1:numel(ulines_), say('%s\n', ulines_{iu_}); end
 gmet = macos.met_geom();
 dmz = [];  dmg = [];
 if use_z || use_g
@@ -432,6 +440,7 @@ if ~use_g
     if l0.n == nl, engine_l = true;  l0b = l0.l; end
 end
 wvl0 = macos.get_src_wvl();
+wvl0_m = wvl0 * wave_unit_to_m_();         % meters: WaveUnits is not BaseUnits
 wband = opts.wavelengths;
 if isempty(wband), wband = wvl0 * [0.97 1 1.03]; end
 P0 = macos.intensity(psf_elt);
@@ -472,7 +481,7 @@ if opts.wfc
     for t = 1:T
         dWu_hist{t} = engine_delta_(t, zeros(6*nb, 1));
         rms_unc(t+1) = rms_(dWu_hist{t}(isfinite(dWu_hist{t}))) * 1e9;
-        st_unc(t+1) = strehl_opd_(dWu_hist{t}, cbm, wvl0);
+        st_unc(t+1) = strehl_opd_(dWu_hist{t}, wvl0_m);
         if t == 1                              % as-deployed display frame
             Pdep = macos.intensity(psf_elt);
             Cdep = macos.compose(psf_elt, wband, opts.npix, pix_dx);
@@ -711,7 +720,7 @@ for t = 0:T
     end
     k = t + 1;
     rms_cor(k) = rms_(dWc(isfinite(dWc))) * 1e9;
-    st_cor(k) = strehl_opd_(dWc, cbm, wvl0);        % exact aperture Strehl
+    st_cor(k) = strehl_opd_(dWc, wvl0_m);        % exact aperture Strehl
     st_bb(k) = max(C(:)) / c0max;                   % psf-peak (COMPOSE panel only)
     if ~opts.wfc, rms_unc(k) = rms_cor(k);  st_unc(k) = st_cor(k); end
     Tab(k) = struct('t', tv(k), 'rms_unc_nm', rms_unc(k), ...
@@ -774,6 +783,7 @@ art = struct('table', Tab, 't', tv, 'rms_wfe_unc', rms_unc, ...
     'wavelengths', wband, 'npix', opts.npix, 'pix_dx', pix_dx, ...
     'psf_elt', psf_elt, 'dt', dt, 'engine_l', engine_l);
 art.m_hist = Mh;  art.ts = ts;
+art.units = units_;
 if use_z, art.dmdz = dmz; end
 if use_g, art.dmdgrid = dmg; end
 save(art.mat, '-struct', 'art', '-v7.3');
@@ -876,16 +886,31 @@ function v = rms_(x)
 if isempty(x), v = 0; else, v = sqrt(mean(x(:).^2)); end
 end
 
-function s = strehl_opd_(dW, cbm, wvl0)
+function s = strehl_opd_(dW, wvl_m)
 %STREHL_OPD_  Exact aperture Strehl from the OPD deviation (<= 1 always).
 %   S = |<exp(i 2pi W/lambda)>|^2 over the valid pupil pixels, W the
 %   piston-removed wavefront deviation from nominal.  dW is in SI metres
-%   (opd*cbm); the raw WaveUnits OPD is dW/cbm and lambda (wvl0) is in
-%   WaveUnits, so W/lambda = (dW/cbm)/wvl0 is dimensionless (waves).
+%   (opd*cbm, BaseUnits -> m) and so is the wavelength WVL_M (the source
+%   wavelength in WaveUnits times meters per WaveUnit,
+%   wave_unit_to_m_), so W/lambda = dW/wvl_m is dimensionless (waves).
 %   Robust to the sub-pixel psf-peak sampling that let max(P)/max(P0)
 %   read marginally > 1 (Dave 2026-07-21).
-w = dW(isfinite(dW)) / (cbm * wvl0);
+w = dW(isfinite(dW)) / wvl_m;
 if isempty(w), s = 1; else, s = abs(mean(exp(1i * 2 * pi * w)))^2; end
+end
+
+function c = wave_unit_to_m_()
+%WAVE_UNIT_TO_M_  Meters per WaveUnit of the loaded Rx (the engine's CWM).
+%   The factors are the ones the Rx reader sets for WaveUnits=
+%   (src/msmacosio.inc:601-627, the WaveUnits branch: cm 1e-2, mm 1e-3, um 1e-6,
+%   nm 1e-9, m 1, A 1e-10, in 2.54e-2; 'none' and an unknown unit 1),
+%   indexed by the id macos.sys_units returns (macos_api_mod.F90
+%   sys_units: 1 m, 2 cm, 3 mm, 4 um, 5 nm, 6 A, 7 in, 0 none).  sys_units
+%   matches the unit's spelling exactly (lower or upper case), so a deck
+%   spelling WaveUnits in mixed case (Um) is reported as m.
+f = [1, 1e-2, 1e-3, 1e-6, 1e-9, 1e-10, 2.54e-2];
+u = macos.sys_units();  id = u.wave_unit_id;
+if id >= 1 && id <= numel(f), c = f(id); else, c = 1; end
 end
 
 function s = rel_txt_(v)
