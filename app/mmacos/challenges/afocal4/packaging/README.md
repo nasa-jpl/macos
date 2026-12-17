@@ -318,4 +318,4 @@ Model size 256, one MATLAB process per model size.
    authoritative is Dave's call, and nothing under `challenges/afocal4/` was touched.
 4. **Slide 12.** Its footnote already says packaging was not driven to completion.
    The measured replacements are in §1 and §3 above; the slide edit is outward-facing
-   and waits on sign-off (`doc/STYLE_REPORTS.md` §5).
+   and waits on sign-off (`docs/STYLE_REPORTS.md` §5).

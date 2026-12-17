@@ -14,7 +14,7 @@ Run:  python3 deck_rodgers3.py
 Writes deck_rodgers3.md (the slide source, make_brief_slides dialect)
 and deck_rodgers3.pptx beside this script.  Never hand-edit the .pptx.
 
-Style: doc/STYLE_REPORTS.md governs; outward-facing -- Dave signs off
+Style: docs/STYLE_REPORTS.md governs; outward-facing -- Dave signs off
 on the source before the deck leaves the repo.
 """
 import os

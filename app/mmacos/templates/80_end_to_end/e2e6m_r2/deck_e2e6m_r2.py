@@ -6,7 +6,7 @@ round-2 additions folded in: the DM-bearing coronagraph, the masks and
 DMs as physical objects, the metrology truss, and the closed-loop
 drift series.  Every number is parsed from the committed stage reports
 (e2e6m_r2_records.py, loud on any miss); figures are the committed
-stage PNGs, autocropped, never redrawn.  Governed by doc/DECK_STYLE.md.
+stage PNGs, autocropped, never redrawn.  Governed by docs/DECK_STYLE.md.
 
 Usage:  python3 deck_e2e6m_r2.py
 Writes deck_e2e6m_r2.md and deck_e2e6m_r2.pptx beside this file.

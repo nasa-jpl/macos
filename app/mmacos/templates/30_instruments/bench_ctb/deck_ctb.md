@@ -15,7 +15,7 @@
      PLAN_CONSOLIDATION 3a).  v8: slide numbers dropped from the titles,
      the text tightened, two new telescope slides (the views, the station
      walk), sub-bullets ("  - ") rendered by make_brief_slides.py.
-     Style: doc/DECK_STYLE.md + STYLE_REPORTS.md section 5.             -->
+     Style: docs/DECK_STYLE.md + STYLE_REPORTS.md section 5.             -->
 
 # The Coronagraph Testbed – and Telescope
 End-to-end diffraction on an all-reflective testbed — eight off-axis parabolas, two deformable mirrors — then added to a 4 meter aperture telescope
