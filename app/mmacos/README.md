@@ -79,7 +79,9 @@ notation.  No per-instance Fortran state (libsmacos.a owns it).
 ## Build
 
 Requires:
-- MATLAB R2024a or newer (auto-detected under `/usr/local/MATLAB`)
+- MATLAB R2024a or newer (auto-detected under `/usr/local/MATLAB`).  Tested: R2026a on Linux,
+  R2024a on macOS; earlier releases are untested.  The mex must be built against the MATLAB
+  that runs it (`make MATLAB_DIR=...`)
 - A built macos tree at `~/dev/macos/build_release_gfortran/` (default)
   — `cd ~/dev/macos && source ./makegfortran.sh release` gets you there
 - gfortran (default) OR Intel oneAPI ifx; both produce numerically
