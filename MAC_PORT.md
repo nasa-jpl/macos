@@ -45,11 +45,11 @@ These arms are **already committed**; nothing needs editing on a fresh clone:
 - **`makems.sh`** — Darwin-guarded: a portable job count (`sysctl
   hw.logicalcpu`, since `nproc` is Linux-only) and the Linux-only bundled-
   readline bootstrap is **skipped on Darwin** (CMake links Homebrew readline).
-- **`mmacos/Makefile` + `mmacos/CMakeLists.txt`** — Darwin arm: `maca64` /
+- **`app/mmacos/Makefile` + `app/mmacos/CMakeLists.txt`** — Darwin arm: `maca64` /
   `.mexmaca64`, bundle + `-Wl,-undefined,dynamic_lookup`, plain `-lmx -lmex
   -lmat`, `-mcpu=native`, `-lc++`, libgfortran on rpath; `FC` default via
   `ifeq ($(origin FC),default)`.
-- **`pymacos/src/cmake/CMakeLists.txt`** — `elseif(APPLE)` → MACOS64, gfortran
+- **`app/pymacos/src/cmake/CMakeLists.txt`** — `elseif(APPLE)` → MACOS64, gfortran
   flags, `-E -cpp -P` preprocess.
 
 ### Build commands (verified 2026-10-19)
@@ -59,48 +59,71 @@ cd <clone>/macos && source ./makems.sh release gfortran
 #    outputs: build_release_gfortran/{lib/libsmacos.a, bin/macos}
 
 # 2. mmacos mex (shell FC may be gfortran-16; pass FC=gfortran explicitly)
-cd <clone>/MACOS_resources/mmacos
+cd <clone>/macos/app/mmacos
 rm -f src/mmacos.mexmaca64
 MACOS_BUILD_DIR=<clone>/macos/build_release_gfortran FC=gfortran make
-MACOS_HOME=<clone>/macos/macos_f90 \
 MACOS_BUILD_DIR=<clone>/macos/build_release_gfortran ./run_mmacos_tests.sh fast
 
 # 3. pymacos (f2py; venv python 3.13)
-cd <clone>/MACOS_resources/pymacos/src/cmake
+cd <clone>/macos/app/pymacos/src/cmake
 PATH="$HOME/.venv/pymacos/bin:$PATH" cmake -B build_mac -S . \
   -DCMAKE_Fortran_COMPILER=gfortran-16 \
   -DMACOS_BUILD_DIR=<clone>/macos/build_release_gfortran \
   -DPython_EXECUTABLE=$HOME/.venv/pymacos/bin/python
 PATH="$HOME/.venv/pymacos/bin:$PATH" cmake --build build_mac
-cd <clone>/MACOS_resources/pymacos/tests
-MACOS_HOME=<clone>/macos/macos_f90 \
-PYTHONPATH=<clone>/MACOS_resources/pymacos/src \
+cd <clone>/macos/app/pymacos/tests
+PYTHONPATH=<clone>/macos/app/pymacos/src \
 ~/.venv/pymacos/bin/python -m pytest --ignore=proper_compare -q
 ```
 
+### GMI (ported 2026-11-18, awaiting its first Mac build)
+
+`app/GMI/Makefile` gained a Darwin branch that follows the mmacos Makefile; `makegmi.sh`
+forwards `MATLAB_DIR`; `app/GMI/regression/run_regression.sh` finds MATLAB under
+`/Applications`. Until then GMI had never been built on a Mac: the Makefile called
+`uname -i`, looked for MATLAB only under `/usr/local/MATLAB`, and linked with GNU-ld
+options.
+
+```bash
+source ./makems.sh release gfortran      # the engine, as above
+source ./makegmi.sh                      # -> app/GMI/GMI.mexmaca64
+app/GMI/regression/run_regression.sh     # against references made on Linux x86-64
+```
+
+The port was written on Linux, where the build and the regression are unchanged.
+First Mac build, 2026-11-18 (CCMac, R2024a, arm64): builds with `MATLAB_DIR` set and with
+MATLAB auto-detected, loads, runs and exits MATLAB cleanly. Against the Linux references the
+maps differ by 6 to 12 units of round-off of the chief-ray path, eps x L (e2e_pie
+5.7e-14 and 8.5e-14 m; e5hex1 1.2e-10 and 8.7e-11 mm). The regression's tolerance was a fixed
+1e-12, which the e5hex1 pair missed; it is now 32 of those units for each prescription
+(`app/GMI/regression/lib/ref_tolerance.m`), the same rule in both decks' units.
+
 ### The load-bearing gotchas (still bite)
-- **`macos_param.txt` + MEX = SIGSEGV.** `init` loads `macos_param.txt` from
-  cwd, exe dir, `$MACOS_HOME`, then a dead compile-time `BUILD_LOC`. `matlab
-  -batch` runs where there is no param file, and inside the MEX a *missing*
-  param file turns the engine's clean abort into a hard SIGSEGV on the MCR
-  thread (empty fault stack — looks like codegen, is not). **Fix: set
-  `MACOS_HOME` at the clone's `macos_f90/`.** A standalone Fortran driver shows
-  a clean "could not be found, bye!" for the same condition.
-- **`run_mmacos_tests.sh` defaults `MACOS_HOME` to `$HOME/dev/macos/macos_f90`**
-  (and `MACOS_BUILD_DIR` to `build_release_gfortran`). A clone elsewhere must
-  set these, or the MEX SIGSEGVs per the gotcha above.
-- **CLI corpus lists carry absolute paths.** `cli_tests/corpus_core.txt` /
-  `corpus_committed.txt` are committed with the author's absolute paths; on any
-  other machine **run `cli_tests/make_corpus.sh` first** (it rebuilds the lists
-  from the local tree and resolves `MACOS_RESOURCES` as the sibling clone, so
-  clone both repos side by side).
+- **`macos_param.txt` + MEX = SIGSEGV — closed for a build run in its own
+  tree.** `init` loads `macos_param.txt` from cwd, exe dir, `$MACOS_HOME`, then
+  the data directory the build recorded at configure time (`BUILD.md`, "Where
+  the engine finds its data files"), so `MACOS_HOME` need not be set.  The
+  fourth place used to be a dead `BUILD_LOC`; then `matlab -batch`, which runs
+  where there is no param file, hit the engine's abort, and inside the MEX
+  that abort is a hard SIGSEGV on the MCR thread (empty fault stack — looks
+  like codegen, is not).  It can still happen to a MEX copied away from its
+  build tree: set `MACOS_HOME` to a directory that holds the file.
+- **`run_mmacos_tests.sh` defaults `MACOS_BUILD_DIR` to
+  `build_release_gfortran`** under `$HOME/dev/macos`. A clone elsewhere must
+  set it.  (It no longer sets `MACOS_HOME`.)
+- **CLI deck lists are written on every run.** `tests/cli/corpus_core.txt` /
+  `corpus_committed.txt` hold absolute paths and are no longer tracked:
+  `tests/cli/run_cli_tests.sh` calls `make_corpus.sh` at the start of every
+  `load`, `corpus` and `extended` run, so there is nothing to regenerate by
+  hand (until 2026-11 the lists were committed and had to be rebuilt on every
+  other machine).
   - It runs to its last line and prints `core: 165` on macOS since `3df6b4c9`
     (2026-11-02). Before that its `is_rx()` helper returned the status of whatever
     file sorted last under `set -o pipefail`, and on a Mac the script aborted
     after `corpus_committed.txt` and before `corpus_core.txt` (gate 14's finding,
     the re-check's confirmation in Part 2). If an older checkout shows that abort,
     update it; do not hand-build the core list.
-- **BSD vs GNU in test journals.** A `cli_tests/cmd/*.jou` that shells out with
+- **BSD vs GNU in test journals.** A `tests/cli/cmd/*.jou` that shells out with
   `sed -i -e` (GNU form) fails on BSD/macOS sed (`sed -i '' -e` is the Mac
   form). One journal (`OBS_POLYGON.jou`) hits this.
 - **macOS `$TMPDIR` is long** (`/var/folders/…/T/…`); the cmd-gate pty is 80
@@ -116,8 +139,57 @@ PYTHONPATH=<clone>/MACOS_resources/pymacos/src \
 
 ## Part 2 — Validation record
 
+### 2026-11-18 — full gate on the merged `mr_merge` (`b5b37c34`, fresh clone, gfortran 16.1.0, MATLAB R2024a arm64)
+The whole reorganization (#75–#82, #87), the GMI Mac port, the rebuilt manuals and the print fix,
+tested together for the first time. Fresh clone, `MACOS_HOME` unset, everything built from nothing
+(engine, `smacos_dvr`, mmacos mex, pymacos, GMI, SegMirMaker). **Every expected count met:** start-up
+probe finds `data/` with `MACOS_HOME` unset and warns-then-falls-through when it is stale; CLI load
+**166/166** (0 compared — a fresh clone path has no prior record, the gate says so); CLI cmd
+**122/122** + 3 must-fail; pymacos **6987/0/1 skip** (incl. `test_data_dir.py` 2/2); mmacos fast
+**813/0/3** (the three by-design arm64 incompletes `tCalibStop`-OptTol + two `tBudgetKernel`); GMI
+regression **7/7** under `32×eps×L`. After the runs `git status` was clean (the ctb suite rewrote the
+tracked fixture `app/mmacos/templates/30_instruments/bench_ctb/ctb_dm.in` in place — the engine adds an
+explicit `GridSrfOrder=1` on save-roundtrip — restored).
+
+**The known spot_centroid NaN** (`spot_get`/uninitialized `RaySpot`, fix on `mr_merge_spot_centroid`)
+did not surface this run; it is memory-recycling dependent.
+
+**The non-fast mmacos groups, run on the Mac for the first time** (the Mac gate had been size-128
+`fast` only). masks (128) **62/0/0** clean. The size-256+ groups fail only on the known Apple-Silicon
+floating-point-print/tolerance class against x86_64-minted references, plus two pre-existing
+non-arm64 items — no engine regression in the merged content:
+- freeform (256) **201/12**: 4 byte-for-byte `.in` reproduction mismatches (last-digit), 3
+  numeric-tolerance, one `tRodgers3` setup assertion (byte-repro, cascading to its 6 tests), one
+  `tPolContrast` overcoat-trade (sign flip across the quarter-wave boundary).
+- ctb (512) **43/1/2**: `tCtbProp/test_generator_reproduces_hand_decks` misses at ~1e-7 relative; two
+  `tE2eSensing` incomplete.
+- polfloor (256/512) **20/1**: the same `tPolContrast/test_overcoat_trade_reverses...` test.
+- proper (512/1024) **1/22**: every `tProperCompare*` loads a deck from the pre-merge path
+  `~/dev/MACOS_resources/pymacos/tests/Rx/...` (the `MACOS_resources` stale-default class CC's #79
+  note lists as a separate fix), not an arm64 or engine issue.
+- bench1024 (1024) **0/9**: all `tCophiBench` need the pre-generated fixture `redo96_lens_tail.mat`,
+  which is not in the repository.
+
+If the size-256+ groups are to join the Mac gate, their references/fixtures need the same
+numeric-comparison treatment already applied to `tSegMirMaker` (#77) and the GMI regression.
+
+### 2026-11-18 — GMI's first Mac build (branch `mr_merge_gmi_mac`, gfortran 16.1.0, MATLAB R2024a arm64)
+
+First time GMI has been built on Apple Silicon. `source ./makegmi.sh` builds `app/GMI/GMI.mexmaca64`
+both with `MATLAB_DIR` set and with MATLAB auto-detected under `/Applications`; the two CCMac-reported
+blockers (`uname -i`, `MATLAB_DIR` not forwarded) and the Linux-only `/usr/local/MATLAB` path and GNU-ld
+options are all resolved. Compile flags are the mmacos Mac set; link is `-bundle -undefined dynamic_lookup`
+with `-lmx -lmex -lmat` and maca64 + libgfortran rpaths. Only diagnostic is the benign `GMIG.F:491`
+rank-mismatch warning (absorbed by `-fallow-argument-mismatch`, as on Linux). The mex loads in MATLAB
+with no missing symbol and `matlab -batch` exits cleanly. **Regression 7/7** against the Linux x86-64
+references under the new path-scaled tolerance `32 x eps x L` (`ref_tolerance.m`): e2e_pie tests 02/03 at
+5.684e-14 / 8.527e-14 (tol 2.271e-13 m); e5hex1 tests 05/06 at 1.164e-10 / 8.731e-11 (tol 4.911e-10 mm) —
+the e5hex1 differences that overran the old fixed 1e-12 are last-ULP cross-architecture round-off on a
+69,121 mm path, and sit at 7.6 and 5.7 in units of eps x L; test07 refuses half-tolerance-pass / twice-fail
+for both decks. No reference re-made, no tolerance hand-edited.
+
 ### 2026-11-02 (14) — release gate part A, clean clone (pair macos `0984cd34` + resources `ef2d7f9a`)
-Full record: `cli_tests/records/mac_gate_gfortran_0984cd34.md`. The full clean-clone gate on the pair the
+Full record: `tests/cli/records/mac_gate_gfortran_0984cd34.md`. The full clean-clone gate on the pair the
 release is cut from, before Andy's repo consolidation (part B — re-clone the rewritten repo, gate from
 `main`+`dev` — is the Mac's release sign-off). **Gate (14), not (12):** the queued pairs 12 (`08b92085`)
 and 13 (`c6c83d55`) were never gated on this Mac (no clone/log/record/commit for either); per Dave they
@@ -137,7 +209,7 @@ No engine-source defect.
 
 **2026-11-02 freeze re-check (pair macos `3c5018de` + resources `e66e2c8`, six docs/tooling commits above
 gate 14; no engine Fortran change).** A short re-check, not the full gate (that reruns as release part B on
-the rewritten repo). All three gate-14 findings confirmed fixed: (1) `cli_tests/make_corpus.sh` now runs to
+the rewritten repo). All three gate-14 findings confirmed fixed: (1) `tests/cli/make_corpus.sh` now runs to
 its final line and prints `core: 165`, the list fully resolved to the clone (0 stale paths) — resources/macos
 freeze fix `3df6b4c9`; (2) `./run_mmacos_tests.sh -j 2 tSessionModes` reads **"31 GB available, 10 cores"**
 (not 0) and runs **2 of 2 shards at once**, tSessionModes **6/0/0** — the near-zero `test_fex_follows_the_session_axis`
@@ -147,7 +219,7 @@ second shard's "NO RESULTS" exit-1 is the known runner quirk. (3) the camera/vie
 `0984cd34..3c5018de`); re-check done on a rebuilt engine+mex at the freeze SHAs.
 
 ### 2026-10-23 (11) — re-gate (pair macos `0c0c98c7` + resources `0b39b0a`) — the (ee) message buffer
-Full record: `cli_tests/records/mac_gate_gfortran_0c0c98c7.md`. Engine changed: TO's round 2, the api
+Full record: `tests/cli/records/mac_gate_gfortran_0c0c98c7.md`. Engine changed: TO's round 2, the api
 message buffer (`emsg_mod`, `messages_count/get/clear`) that resolves 1.2 (ee) — the root cause found at
 gate 4 (Fortran unit 6 does not cross the FFI on macOS). On Mac: load **165/165** (0 movers); cmd
 **118/118** + 2 must-fail (COAT_legacy bounded now, zero genuine fails); mmacos fast **659/0** (up from
@@ -160,7 +232,7 @@ buffer). **With (ff) closed at gate 9 and (ee) closed here, the Mac line has no 
 Darwin-guarded test left but the one by-design parity skip.** The root cause reported at gate 4 is fixed at source.
 
 ### 2026-10-22 (10) — re-gate (pair macos `b7556b81` + resources `d436b9c`) — TO's cleanup round 1
-Full record: `cli_tests/records/mac_gate_gfortran_b7556b81.md`. Engine changed (31 commits: TO's cleanup +
+Full record: `tests/cli/records/mac_gate_gfortran_b7556b81.md`. Engine changed (31 commits: TO's cleanup +
 Dave's 10-22 rulings); tests that the gate-9 "no engine defect" state holds. On Mac: load **165/165** with
 the **15 GridFile movers present and reading Linux's numbers** (the (f) ruling — grid looked up beside the
 deck; SegDemo3 49286/6.66 mm/lost 32, etc., all == Linux; the one near-zero SegDemo.in 6.179D-12 shares 6
@@ -172,9 +244,9 @@ arm64 reads `1.293491396D-12` (the recurring 1e-12 class) — widen to `1\.293\d
 PGD_reopen_units/WLENS_SWL/ZABERR. No (ff)-class miss remains; the Mac line stays engine-defect-free.
 
 ### 2026-10-21 (9) — re-gate (pair macos `ad4161fa` + resources `00697be`) — NO ENGINE MISS LEFT
-Full record: `cli_tests/records/mac_gate_gfortran_ad4161fa.md`. Engine changed by **one line** since
+Full record: `tests/cli/records/mac_gate_gfortran_ad4161fa.md`. Engine changed by **one line** since
 gate 8 — the (ff) `LocalCoord` fix (`0efc2dec`), from the source-level bisection in
-`cli_tests/records/mac_ff_localcoord.md`. On Mac: load **164/164** (0 movers); cmd **115/115**
+`tests/cli/records/mac_ff_localcoord.md`. On Mac: load **164/164** (0 movers); cmd **115/115**
 (113 journals + 2 must-fail red; **zero genuine failures**); mmacos fast **656/0**; pymacos **6961/0**
 (+2 skip); /png clean; self-contained. **COORD_ACOOR passes on Apple Silicon for the first time**
 (coaxial frame now `(0,0,1)` not the 76.5° rotation), and the new `COORD_offaxis_frame.jou` reads the
@@ -188,7 +260,7 @@ round-off kept within the shared-digit pin policy; every real optical signal agr
 figures and every engine-command frame — COORD included — now matches.
 
 ### 2026-10-20 (8) — re-gate (pair macos `3ead7473` + resources `00697be`)
-Full record: `cli_tests/records/mac_gate_gfortran_3ead7473.md`. **Engine changed**
+Full record: `tests/cli/records/mac_gate_gfortran_3ead7473.md`. **Engine changed**
 since gate 7 — the Zernike-repair line and the CLI startup model-size prompt
 (Dave's rulings 1.2 (tt)–(yy)). On Mac: load **164/164** (0 movers vs fcc648c5);
 cmd **111/112** (only COORD_ACOOR = (ff); 2 must-fail red; the four new journals
@@ -201,8 +273,8 @@ rc=1`, `eof rc=1`, no forrtl). The (tt)–(yy) engine changes land clean on Appl
 Silicon; no cross-architecture `ZerntoMon*`/hzdef difference. (ff) persists unchanged (TO).
 
 ### 2026-10-20 (7) — re-gate (pair macos `9a971d25` + resources `bcf351c`)
-Full record: `cli_tests/records/mac_gate_gfortran_9a971d25.md`. **Engine
-byte-identical to gate 6** (`macos_f90/` + CMakeLists untouched since `814082d4`),
+Full record: `tests/cli/records/mac_gate_gfortran_9a971d25.md`. **Engine
+byte-identical to gate 6** (`src/` + CMakeLists untouched since `814082d4`),
 so this gate confirms the manual/Zernike/binding-veneer additions land clean on
 Apple Silicon. On Mac: load **163/163** (0 movers vs fcc648c5); cmd **107/108**
 (only COORD_ACOOR = (ff); 2 must-fail red); mmacos fast **656/0**; pymacos
@@ -213,7 +285,7 @@ self-contained. The four Zernike findings (tt)–(ww) in front of Dave show the 
 on arm64 as Linux (nothing to add from the Mac). (ff) persists unchanged (TO).
 
 ### 2026-10-20 (6) — re-gate (pair macos `814082d4` + resources `2ccaeff`)
-Full record: `cli_tests/records/mac_gate_gfortran_814082d4.md`. Engine unchanged
+Full record: `tests/cli/records/mac_gate_gfortran_814082d4.md`. Engine unchanged
 in LocalCoord from gate 5; carries the day's dialog fixes and the folded gate 3–5
 re-pins + **tOpdRef bound 1e-13**. On Mac: load **163/163** (0 movers vs
 fcc648c5); cmd **105/108** (2 must-fail red; 3 fail = COORD_ACOOR (ff), plus two
@@ -233,7 +305,7 @@ AbsTol 1e-6), tPolElement material-flip (isequaln 1-ulp), spot_centre leftover
 exact-pins (sign-unstable 2nd component). (ff) persists unchanged (TO).
 
 ### 2026-10-19 (5) — re-gate (pair macos `5aff70d` + resources `629a2d2`)
-Full record: `cli_tests/records/mac_gate_gfortran_5aff70d.md`. Adds the SAVE DM
+Full record: `tests/cli/records/mac_gate_gfortran_5aff70d.md`. Adds the SAVE DM
 fix (AOExample frame restored, UDSINIT re-pinned) + CC's two gate-4 journal
 widenings. On Mac: **EXPORT and UDSINIT now pass** (BSD-`wc` fix + the DM fix
 work on arm64); cmd 96→**97/103**; load clean 161/161; mmacos 650/7 and pymacos
@@ -246,7 +318,7 @@ all still rotated; correct only at −O0) → a deterministic gfortran-16 arm64 
 codegen miscompile in `LocalCoord`, TO's lane.
 
 ### 2026-10-19 (4) — re-gate (pair macos `36699d3` + resources `629a2d2`)
-Full record: `cli_tests/records/mac_gate_gfortran_36699d3.md`. The macos tip
+Full record: `tests/cli/records/mac_gate_gfortran_36699d3.md`. The macos tip
 advanced past pair 3 (SRS gg, ORS+RSTRACE ii, manual rebuild); resources
 `629a2d2` is unchanged, so the binding residual is identical to pair 3 by
 construction. Verified: the **gg/ii engine fixes work on arm64** — the new
@@ -258,7 +330,7 @@ mmacos 650/7, pymacos 6939/2 (+2 skipped). Residual = the round-3 re-pins/
 sub-asserts + the two engine items (−O2 LocalCoord, unit-6-across-FFI).
 
 ### 2026-10-19 (3) — re-gate (pair macos `d3f2777`/`725e0389` + resources `629a2d2`)
-Full record: `cli_tests/records/mac_gate_gfortran_d3f2777.md`. Deltas: cmd **87→96**
+Full record: `tests/cli/records/mac_gate_gfortran_d3f2777.md`. Deltas: cmd **87→96**
 pass, mmacos fail **10→7**, pymacos fail **4→2**; glyph still `1x10-10`; ImageDemo
 repaired (Mac 578/163 == Linux). The (ee) subprocess/capfd Darwin guards work
 (filtered/skipped with reason). Two investigations landed: **(ff) COORD** is an
@@ -273,7 +345,7 @@ re-pins/sub-asserts and one coreutils item (BSD `wc` leading space in EXPORT.jou
 ### 2026-10-19 (2) — re-gate after the fixes (pair macos `3ff1d55` + resources `cd006b2e`)
 Second clean-clone gate, on the pair carrying the glyph fix, harness fixes,
 cross-architecture re-pins and the lifted 128-char path limit. Full record:
-`cli_tests/records/mac_gate_gfortran_3ff1d55.md`. Headline deltas from pair 1:
+`tests/cli/records/mac_gate_gfortran_3ff1d55.md`. Headline deltas from pair 1:
 cmd **70→87** pass, mmacos fail **15→10**, pymacos fail **8→4**; finding 1.2(t)
 **fixed** (`spot 5` on /png reads `1x10-10`, was the box); psiElt dead band
 dropped the Mac load ulp-settle **8→1**. Residual, for round 2: 14 cmd journals
@@ -325,8 +397,8 @@ tracks the lost rays).
 regexes on near-zero / precision-sensitive numeric prints differing in the
 trailing digits (e.g. the recurring Cassegrain `1.293791606D-12`); 2 are
 harness portability — `GPERTURB.jou` references an **untracked** fixture
-`pymacos/tests/Rx/Rx_e5hex1.in` (the committed tree has `e5hex1.in`;
-`Rx_e5hex1.in` lives only under `GMI/regression/`), and `OBS_POLYGON.jou` uses
+`app/pymacos/tests/Rx/Rx_e5hex1.in` (the committed tree has `e5hex1.in`;
+`Rx_e5hex1.in` lives only under `app/GMI/regression/`), and `OBS_POLYGON.jou` uses
 GNU `sed -i -e` in a `!`-escape.
 
 **#4 / #5 — the pin fails** are tight-tolerance / `isequaln` / exact-string

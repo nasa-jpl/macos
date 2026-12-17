@@ -1,0 +1,21 @@
+==================== e2e6m S2 -- segment the primary
+parent /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s1_telescope.in
+tiling hex, 2 rings -> 19 segments, gap 0.025 m
+
+[runner] /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s2_segmented_seg_report.txt
+    segmented Rx  /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s2_segmented.in
+    edge sidecar  /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s2_segmentedHx.m
+    [0] parent: 1185 src rays, 1185 pass, rmsWFE 4.429e-10 (WaveUnits)
+    [1] 19 segments, width 1.2 flat-to-flat, 24 elements
+    bare segmented: 985 src rays, 985 pass, rmsWFE 3.084e-10 (parent 4.429e-10, -30.37%)
+    [3] physical apertures (pad 0): 983 pass (bare 985) -- 2 gap/rim rays clip
+    first-fail elements [8 10]; rmsWFE 3.014e-10 (-31.94% vs parent)
+    [5] artifact /home/dcr/dev/MACOS_sandbox/mr_merge_review/wfpupil/app/mmacos/templates/80_end_to_end/e2e6m_r3/s2_segmented.in: standalone reload 24 elts, 983/985 rays pass -> VERIFIED
+
+[gate] one-segment poke localizes in dW:
+    poked segment elt 2, poke 1e-08 m
+    |dW| inside  the poked segment: rms 1.992e-08 m over 52 rays
+    |dW| outside the poked segment: rms 0 m over 930 rays
+    ratio out/in 0  [PASS]
+
+S2 DONE in 0.7 min

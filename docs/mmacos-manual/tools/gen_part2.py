@@ -16,7 +16,7 @@ MAN = Path(__file__).resolve().parent.parent
 SPECS = MAN / "tools" / "part2" / "specs"
 ORDER = MAN / "tools" / "part2" / "order.txt"
 KEPT = MAN / "part2"                               # README text for templates without one
-TPL = Path.home() / "dev" / "MACOS_resources" / "mmacos" / "templates"
+TPL = MAN.parent.parent / "app" / "mmacos" / "templates"   # this repository
 FIRST_FIGURE = 33                                  # Part I ends at FIGURE 32
 
 INTRO = """## SECTION 9: The Template Catalog
@@ -64,7 +64,7 @@ def page(name, fig_no):
     s = json.loads((SPECS / f"{name}.json").read_text())
     title, intro = readme_intro(name, s["section"], s.get("intro_from"))
     out = [f"### `{name}`: {title}", "", intro, ""]
-    cd = f"cd('<path-to>/mmacos/templates/{s['section']}/{name}');"
+    cd = f"cd('<path-to>/macos/app/mmacos/templates/{s['section']}/{name}');"
     if "refusal" in s:                             # the bare call refuses today: that is printed first
         out += ["**Run it, as it stands today.**", "", "```matlab", cd, s["refusal"]["entry"], "```", ""]
         out += ["**It refuses:**", "", f"<!-- transcript: p2_{name}_refusal -->", ""]
@@ -173,7 +173,8 @@ def tools_tables():
         for kind, fs in (("Function", fn), ("Entry script", sc)):
             if fs:
                 hl += [f"| {kind} | What its help line says |", "|---|---|"]
-                hl += [f"| `{f.stem}` | {re.sub(r'^--\s*', '', h1_line(f)).replace('|', '/') or '(no help line)'} |" for f in fs]
+                lead = re.compile(r'^--\s*')   # outside the f-string: a backslash in one needs Python 3.12
+                hl += [f"| `{f.stem}` | {lead.sub('', h1_line(f)).replace('|', '/') or '(no help line)'} |" for f in fs]
                 hl.append("")
     return "\n".join(out), "\n".join(hl)
 

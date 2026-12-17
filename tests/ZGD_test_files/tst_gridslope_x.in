@@ -1,0 +1,92 @@
+% tst_gridslope_x.in -- the grid slope frame gate (2026-12): a collimated beam along +z meets a flat MIRROR at
+% z = 0.2 whose GridData figure is a ramp of slope 1e-4 along the grid's x (tst_gridslope_rampx.txt).  The grid's height
+% is along the mirror's normal, toward the source, so the surface is z = 0.2 - 1e-4 x; the textbook
+% reflection of a ray (0,0,1) from it travels along (-2e-4 x-hat, -1), and on the detector 0.1 back
+% along the beam the spot's centroid is at x = -2.0000e-5, the other coordinate 0.
+% The deck gives the grid's own frame (pData..zData) and no pMon..zMon frame.
+        ChfRayDir=  0.0E+00  0.0E+00  1.0E+00
+        ChfRayPos=  0.0E+00  0.0E+00  -1.0E+00
+          zSource=1.0E+21
+        BaseUnits=  m
+        WaveUnits=  m
+           IndRef=1.0E+00
+           Extinc=0.0E+00
+          Wavelen=1.0E-06
+             Flux=1.0E+00
+         Aperture=1.0E-02
+         Obscratn=0.0E+00
+         GridType=  Circular
+         nGridpts=  33
+            xGrid=  1.0E+00  0.0E+00  0.0E+00
+            yGrid=  0.0E+00  1.0E+00  0.0E+00
+             nElt=  3
+
+             iElt=  1
+          EltName=  Stop
+          Element=  Obscuring
+          Surface=  Flat
+            KrElt=-1.0E+20
+            KcElt=0.0E+00
+           psiElt=  0.0E+00  0.0E+00  -1.0E+00
+           VptElt=  0.0E+00  0.0E+00  0.0E+00
+           RptElt=  0.0E+00  0.0E+00  0.0E+00
+           IndRef=1.0E+00
+           Extinc=0.0E+00
+            nCoat=  0
+             xObs=  1.0E+00  0.0E+00  0.0E+00
+             nObs=  0
+           ApType=  Circular
+            ApVec=  4.0E-03  0.0E+00  0.0E+00
+         PropType=  Geometric
+             zElt=0.0E+00
+          nECoord= -6
+
+             iElt=  2
+          EltName=  Mirror
+          Element=  Reflector
+          Surface=  GridData
+            KrElt=-1.0E+20
+            KcElt=0.0E+00
+           psiElt=  0.0E+00  0.0E+00  -1.0E+00
+           VptElt=  0.0E+00  0.0E+00  2.0E-01
+           RptElt=  0.0E+00  0.0E+00  2.0E-01
+           IndRef=1.0E+00
+           Extinc=1.0E+22
+            nCoat=  0
+         nGridMat=  16
+         GridFile=  tst_gridslope_rampx.txt
+        GridSrfdx=  6.666667E-04
+            pData=  0.0E+00  0.0E+00  2.0E-01
+            xData=  1.0E+00  0.0E+00  0.0E+00
+            yData=  0.0E+00  1.0E+00  0.0E+00
+            zData=  0.0E+00  0.0E+00  -1.0E+00
+             nObs=  0
+           ApType=  None
+         PropType=  Geometric
+             zElt=1.0E-01
+          nECoord= -6
+
+             iElt=  3
+          EltName=  Det
+          Element=  Reference
+          Surface=  Flat
+            KrElt=-1.0E+20
+            KcElt=0.0E+00
+           psiElt=  0.0E+00  0.0E+00  1.0E+00
+           VptElt=  0.0E+00  0.0E+00  1.0E-01
+           RptElt=  0.0E+00  0.0E+00  1.0E-01
+           IndRef=1.0E+00
+           Extinc=0.0E+00
+            nCoat=  0
+             nObs=  0
+           ApType=  None
+         PropType=  Geometric
+             zElt=1.0E-01
+          nECoord= -6
+
+         nOutCord=  5
+             Tout=  1.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00
+                    0.0D+00  1.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00
+                    0.0D+00  0.0D+00  0.0D+00  1.0D+00  0.0D+00  0.0D+00  0.0D+00
+                    0.0D+00  0.0D+00  0.0D+00  0.0D+00  1.0D+00  0.0D+00  0.0D+00
+                    0.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00  0.0D+00  1.0D+00

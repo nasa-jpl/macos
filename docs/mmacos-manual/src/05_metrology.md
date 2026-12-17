@@ -16,13 +16,13 @@ sensors see the motions that matter to the wavefront, and moves the launchers to
 
 ### The assistant reads
 
-- `MACOS_resources/mmacos/templates/80_end_to_end/e2e/README.md`, the `s5_met.m` row -- the truss,
+- `app/mmacos/templates/80_end_to_end/e2e/README.md`, the `s5_met.m` row -- the truss,
   the edge-sensor model (two locations per shared edge, three axes each: piston, gap, shear), why
   the headline metrics are dimensionless, and the 50 mm separation rule a layout must keep.
-- `MACOS_resources/mmacos/templates/80_end_to_end/e2e/s5_met.m`, its header -- the geometry note:
+- `app/mmacos/templates/80_end_to_end/e2e/s5_met.m`, its header -- the geometry note:
   the aft ring sits on the fold, at the secondary's radius, because a ring at M3 would have no line
   of sight through the hole.
-- `MACOS_resources/mmacos/design/runners/run_met.m` -- the stage runner: the as-built truss, the
+- `app/mmacos/design/runners/run_met.m` -- the stage runner: the as-built truss, the
   `dldx` engine check, the scoring, the shape-class layout optimizer, the Monte-Carlo acceptance.
 
 ### It runs
@@ -38,7 +38,7 @@ script with that block, and only that block, removed. The presets were checked b
 and after the run: this manual's run does not touch them.
 
 ```matlab
-run('<path-to>/mmacos/templates/80_end_to_end/e2e/s5_met.m')   % less its preset promotion
+run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s5_met.m')   % less its preset promotion
 ```
 
 The report (numbers that are numerical zeros are printed as their bounds):

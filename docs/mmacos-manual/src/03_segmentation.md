@@ -15,15 +15,15 @@ and control: every segment becomes an element with its own frame and its own six
 
 ### The assistant reads
 
-- `MACOS_resources/mmacos/templates/80_end_to_end/e2e/README.md`, the `s3_segmentation.m` row --
+- `app/mmacos/templates/80_end_to_end/e2e/README.md`, the `s3_segmentation.m` row --
   the two variants, the knob that picks the one stages 4 to 6 consume, and the gotchas this stage
   flushed out (a Zernike parent's figure that SegMirMaker would drop; the heritage `xGrid` frame the
   tiling contract needs).
-- `MACOS_resources/mmacos/design/runners/run_segmentation.m`, its help text -- the general stage
+- `app/mmacos/design/runners/run_segmentation.m`, its help text -- the general stage
   runner the e2e stage is a thin driver over, its artefacts, and its verification ladder: a parent
   baseline, a bare segmentation trace, engine-truth footprints, the trace with physical apertures,
   and a standalone reload of the emitted deck.
-- `MACOS_resources/mmacos/templates/20_segmentation/` (`e5_pie`, `e5_seg`) -- the segmentation
+- `app/mmacos/templates/20_segmentation/` (`e5_pie`, `e5_seg`) -- the segmentation
   templates of the library, at twice this aperture.
 
 ### It runs
@@ -36,7 +36,7 @@ sizes a segment as the aperture over (2 × rings + 1), so the tiling scales with
 Then the stage script, unchanged, in the directory Sections 1 and 2 left their products in:
 
 ```matlab
-run('<path-to>/mmacos/templates/80_end_to_end/e2e/s3_segmentation.m')
+run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s3_segmentation.m')
 ```
 
 Each variant goes through `run_segmentation` once. The stage report:

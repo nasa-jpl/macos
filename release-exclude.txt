@@ -1,37 +1,37 @@
+# The developer notes: plans, briefs, notes, reviews, runbooks, drafts and reports that were at the
+# top of the repository until issue #78 (2026-11).  One line strips them all.
+devnotes
 CURRENT_SLICE.md
-PLAN.md
-PLAN_DESIGN_LAYER.md
-PLAN_POLARIZATION.md
-POLARIZATION_PHASE0_AUDIT.md
-ENGINE_ISSUES.md
-DEV_FILES.md
 release-exclude.txt
-NOTES
-REVIEW_POL_2026-07-26.md
-REVIEW_POL_2C_2026-07-27.md
-REVIEW_POL_ELEMENTS_2026-07-27.md
-REVIEW_POL_EXTERNAL_2026-07-28.md
-REVIEW_POL_IFO_SLICE1_2026-07-27.md
-REVIEW_POL_IFO_SLICE2_2026-07-27.md
-REVIEW_POL_IFO_SLICE3_2026-07-28.md
-REVIEW_POL_OVERCOAT_CHROMATIC_2026-07-28.md
-REVIEW_POL_RADIOMETRIC_2026-07-28.md
-REVIEW_POL_SP_SIGN_2026-07-27.md
-macos_f90/SAVE_KEYWORD_AUDIT.md
-docs/macos-manual/FIGURE_RESCUE_LOG.md
+src/SAVE_KEYWORD_AUDIT.md
 docs/macos-manual/RECONCILE_4_01.md
 docs/macos-manual/src/_dropped_legacy_index.md
 docs/Archive/dev_optimization_surfsub
 BRIEF_*.md
-DRAFT_email_*.md
 REPORT_*.md
 RUNBOOK_*.md
 NOTES_*.md
-MERGE_HANDOFF_*.md
-demo_session
 NOTE_*.md
-MR_*.md
-docs/macos-manual/audit_4.1beta.txt
-# 2026-10-21 (Dave): the CLAUDE.md set, macos_f90/notes/ and MAC_PORT.md SHIP (agent use by MACOS users); the plans, slice and process files stay on dev
+# 2026-10-21 (Dave): the CLAUDE.md set, src/notes/ and MAC_PORT.md SHIP (agent use by MACOS users); the plans, slice and process files stay on dev
 PLAN_*.md
-RELEASE_EXCLUSIONS_REVIEW.md
+# via MACOS_resources merge
+tools/segmirmaker/.vscode/launch.json
+tools/segmirmaker/.vscode/tasks.json
+docs/STYLE_REPORTS.md
+# 2026-12-16 (Dave): the deck style guide stays on dev too, beside the report style rules
+docs/DECK_STYLE.md
+app/mmacos/challenges/rodgers1/OPTFEX_REDO_LIST.md
+app/mmacos/templates/40_benches/vsg_wip/VSG2_review.md
+# 2026-10-21 (Dave): the per-package CLAUDE.md files, the optical_design agent guides / rules / references / fixtures and docs/mmacos_pymacos_parity.md SHIP; plans, status, briefs and .vscode stay on dev
+# 2026-10-27 (CC, release-gate dry run): the lane process files by PATTERN, as macos's list
+# does -- a glob without '/' matches the basename anywhere.  The dry run found 17 dyson5
+STATUS_*.md
+SESSION_STATE_*.md
+# 2026-10-27 (Dave): the six template REPORT_*.md (bench_ctb/REPORT_field_servo, pdi_dm96/REPORT_gauge_pdi, tg_psi_dm96_oap/REPORT_{bench_realism,gauge_ifo,oap,reflective}) do NOT ship; they stay on dev-candidate and in the local clones.  The README links to them break on the release surface; to rethink before the re-clone.
+# 2026-11-02 (CCL, release-gate dry run on the freeze pair ef2d7f9): the suffix forms of the same families -- the
+# challenge and template run reports (dyson5/t3, rodgers3, offset_imager t4/t5, e2e2), the e2e6m run logs,
+# rodgers3's DECK2_PLAN and segmirmaker's SEG_AUDIT_STATUS -- are process records, not user documentation.
+*_REPORT.md
+*_LOG.md
+*_PLAN.md
+*_STATUS.md

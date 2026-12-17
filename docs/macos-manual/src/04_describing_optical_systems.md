@@ -611,7 +611,7 @@ Segments 3 to 6 are entered the same way, each with its own rotation point; NEW 
 
 #### Generating segmented prescriptions: SegMirMaker
 
-Hand-editing a .in file to define every segment of a 7- or 19-segment mirror is tedious. MACOS v4.00 ships with a separate tool, SegMirMaker, in MACOS_resources/segmirmaker/, that generates a .presc (suitable for inclusion in a .in file) and an Hx.m edge-sensor measurement matrix from a parent prescription.
+Hand-editing a .in file to define every segment of a 7- or 19-segment mirror is tedious. MACOS v4.00 ships with a separate tool, SegMirMaker, in tools/segmirmaker/, that generates a .presc (suitable for inclusion in a .in file) and an Hx.m edge-sensor measurement matrix from a parent prescription.
 
 SegMirMaker accepts:
 
@@ -625,7 +625,7 @@ SegMirMaker accepts:
 
 For FreeForm parents, SegMirMaker copies the parent's lFF, FFCoef, FF coordinate frame, grid data, and grid frame verbatim into every segment, so all segments share the parent's underlying FreeForm shape. Each segment's Mon slot is left empty (MonZernCoef = 0) but with lMon = L2 (half the segment width); the user can later add per-segment figure error via the Mon Zernike coefficients without re-running SegMirMaker.
 
-SegMirMaker is the modernized successor to the SMPGe ('Segmented Mirror Prescription Generator') VAX Fortran tool from 1992; the original is preserved in MACOS_resources/segmirmaker/Archive/SMPGe.for. See MACOS_resources/segmirmaker/README.md for full usage.
+SegMirMaker is the modernized successor to the SMPGe ('Segmented Mirror Prescription Generator') VAX Fortran tool from 1992; the original is preserved in tools/segmirmaker/Archive/SMPGe.for. See tools/segmirmaker/README.md for full usage.
 
 #### Flower Segmented Mirrors
 
@@ -874,7 +874,7 @@ nGridMat columns. The data is read in using the following Fortran READ sequence:
 
 The i and j indices correspond to the xMon and yMon coordinates, respectively:. The matrix is assumed centered at the pMon point. Increasing index values represent steps of size GridSrfdx along that axis. The maximum extent of the surface is ±(nGridMat/ 2)\*GridSrfdx in either direction. Rays that fall outside the covered area are passed, but using only the base conic to determine direction and pathlength.
 
-The grid spans (nGridMat − 1)·GridSrfdx base units in each direction, centered on the grid frame origin pData; a ray outside the span sees no figure (this is not an error), so a GridSrfdx too small for the element leaves figure only near its center. A grid declared larger than the compile-time mGridMat is not traced: the file is declined by name at load and the grid term is inert. When an element carries both a grid and Zernike terms, the grid frame xData, yData should equal the Zernike frame xMon, yMon, or a figure applied to one segment will not localize.
+The grid spans (nGridMat − 1)·GridSrfdx base units in each direction, centered on the grid frame origin pData; a ray outside the span sees no figure (this is not an error), so a GridSrfdx too small for the element leaves figure only near its center. A grid declared larger than the compile-time mGridMat is not traced: the file is declined by name at load and the grid term is inert. When an element carries both a grid and Zernike terms, the grid frame xData, yData should equal the Zernike frame xMon, yMon, or a figure applied to one segment will not localize. The grid's height is read at a ray's place along xData and yData, and the slope that turns the ray is applied along the same two axes; the height itself is added along zMon. (Before 2026-12 the slope was applied along xMon and yMon: a prescription that gave the grid frame alone, or two frames that differed, had the right path through the grid and the wrong ray direction behind it.)
 
 Between the nodes the surface is interpolated bilinearly by default: the height is continuous across the cells, the slope is not, and a ray whose footprint moves across a cell edge by a few nanometres (a deformable-mirror probe, a late control step) takes the two cells' slope difference as a kink. `GridSrfOrder= 3` selects a C1 bicubic interpolation (Catmull-Rom on the 4 by 4 nodes around the cell; the grid's outer ring of cells stays bilinear): the slope is continuous everywhere and the sag error of a smooth figure sampled at a few cells per feature drops by an order of magnitude. `GridSrfOrder= 1` is the default and the value a prescription without the keyword gets; SAVE writes the keyword only when it is 3.
 
@@ -1097,7 +1097,7 @@ the same square is `ObsVec= 0 0 4` followed by `0.5 0.5`, `-0.5 0.5`,
 `-0.5 -0.5`, `0.5 -0.5`.  On the Cassegrain example (4 m aperture, 51-point
 grid, 1877 rays) the secondary obscuration — a circle of radius 0.5 and its
 spider — loses 121 rays; this 1 m square in its place loses 145 in all three
-forms, the ray density of the grid times its area (`cli_tests/cmd/OBS_POLYGON.jou`).
+forms, the ray density of the grid times its area (`tests/cli/cmd/OBS_POLYGON.jou`).
 Apertures have the same polygon forms under `ApType= Polygonal` with
 `PolyApVec=`, but there `xObs=` must still come first.
 

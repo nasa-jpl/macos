@@ -55,7 +55,7 @@ else
 fi
 
 # --- Readline bootstrap (one-time, on first clone) ---
-READLINE_DIR="${SCRIPT_DIR}/macos_f90/readline-8.2"
+READLINE_DIR="${SCRIPT_DIR}/external/readline-8.2"
 if [ ! -f "${READLINE_DIR}/libreadline.a" ]; then
   echo "makeall: bootstrapping bundled readline (one-time setup) ..."
   ( cd "${READLINE_DIR}" && ./configure -q && make -j"$(nproc)" ) \
@@ -98,7 +98,7 @@ cmake --build "${BUILD_DIR}" -j"$(nproc)" \
 # --- Build GMI via its own Makefile — the single GMI builder here
 #     (cmake BUILD_GMI is OFF above to avoid a duplicate mex build; the
 #     Makefile handles MATLAB detection + ifx -reentrancy=none itself) ---
-GMI_DIR="$(realpath "${SCRIPT_DIR}/../MACOS_resources/GMI" 2>/dev/null || (cd "${SCRIPT_DIR}/../MACOS_resources/GMI" && pwd))"
+GMI_DIR="${SCRIPT_DIR}/app/GMI"
 GMI_MEX="${GMI_DIR}/GMI.mexa64"
 if [ -f "${GMI_DIR}/Makefile" ]; then
   echo "makeall: building GMI via ${GMI_DIR}/Makefile (FC=ifx) ..."
@@ -106,7 +106,7 @@ if [ -f "${GMI_DIR}/Makefile" ]; then
   # Makefile defaults to gfortran; use makegfortran.sh for the
   # all-four gfortran build.
   make -C "${GMI_DIR}" FC=ifx \
-    macossrc_dir="${SCRIPT_DIR}/macos_f90" \
+    macossrc_dir="${SCRIPT_DIR}/src" \
     MACOS_BUILD_DIR="${BUILD_DIR}" \
     || { echo "makeall: WARNING — GMI build failed (continuing)"; }
 else

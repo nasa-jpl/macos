@@ -10,8 +10,8 @@
 
     ==== stage-3 summary ====
     name    nseg   width_m   pass/src   clipped    rmsWFE d%
-    pie        7     1.333  11950/12128        0       +3.44
-    hex2      19       0.8   9698/9876         0      -25.48
+    pie        7     1.333  11950/12128        0       +1.36
+    hex2      19       0.8   9698/9876         0       -8.31
     (rmsWFE deltas vs parent = pupil-sampling coverage: the segment tilings
      sample the pupil differently from the parent Circular grid)
     downstream variant (P.seg.variant) = "pie" -> stages 4-6 consume e2e_pie.in

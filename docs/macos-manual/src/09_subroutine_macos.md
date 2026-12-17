@@ -104,7 +104,7 @@ SMACOS uses the following dummy variables to pass output:
 
 #### Sharing Data via Fortran Modules
 
-SMACOS shares data with the calling program through a small set of Fortran 90 modules. This replaces the COMMON-block / .cmn include-file mechanism used in MACOS 2.x; calling programs only need a list of \`use\` statements -- no manual array sizing, no shared-memory layout to keep in sync, no preprocessor model-size switches. The canonical reference implementation is MACOS_resources/GMI/GMI.F (the MATLAB MEX interface), which exercises every module described here.
+SMACOS shares data with the calling program through a small set of Fortran 90 modules. This replaces the COMMON-block / .cmn include-file mechanism used in MACOS 2.x; calling programs only need a list of \`use\` statements -- no manual array sizing, no shared-memory layout to keep in sync, no preprocessor model-size switches. The canonical reference implementation is app/GMI/GMI.F (the MATLAB MEX interface), which exercises every module described here.
 
 #### The SMACOS modules
 
@@ -136,7 +136,7 @@ macos_mod -- session state: ifPlot, ifGrid, ifBuild, macos_realloc, plus the mac
 
 smacos_mod -- the SMACOS subroutine plus its dispatch helpers. \`call SMACOS('OLD', CARG, DARG, IARG, LARG, RARG, OPDMat, RaySpot, RMSWFE, PixArray)\` is the call signature.
 
-math_mod -- helpers shared with macos_f90 internals: DMPROD (matrix product), DOT, DXPROD, DUNITIZE, DORTHOGANALIZE, etc.
+math_mod -- helpers shared with the engine's internals: DMPROD (matrix product), DOT, DXPROD, DUNITIZE, DORTHOGANALIZE, etc.
 
 #### Initializing the runtime
 
@@ -218,7 +218,7 @@ Programs that apply repeated perturbations (sensitivity loops, tolerancing) need
 
 #### Legacy COMMON-block support
 
-The old smacosvars.cmn / elt.cmn / src.cmn / param.cmn include files were retired in v3.2. Calling programs that still depend on them must be rewritten to \`use\` the modules above. In almost every case this is a one-for-one mapping: \`KrElt(i)\` from elt.cmn becomes \`use elt_mod, only : KrElt\` and the same subscript expression. See git history of macos_f90/elt_mod.F for the full alias map.
+The old smacosvars.cmn / elt.cmn / src.cmn / param.cmn include files were retired in v3.2. Calling programs that still depend on them must be rewritten to \`use\` the modules above. In almost every case this is a one-for-one mapping: \`KrElt(i)\` from elt.cmn becomes \`use elt_mod, only : KrElt\` and the same subscript expression. See git history of src/elt_mod.F for the full alias map.
 
 ### Specification of Model Size in SMACOS
 
@@ -841,7 +841,7 @@ CARG(1)=’YES’ (to overwrite if a file-writing plot type is selected and a fi
 
 ### GMI: MATLAB MEX interface (FreeForm updates)
 
-GMI (MACOS_resources/GMI/) is a thin MATLAB MEX wrapper around SMACOS, packaging perturbations and pulling back OPD / PIX / SPOT / complex-EF arrays into MATLAB. V4.00 changes:
+GMI (app/GMI/) is a thin MATLAB MEX wrapper around SMACOS, packaging perturbations and pulling back OPD / PIX / SPOT / complex-EF arrays into MATLAB. V4.00 changes:
 
 -   NRHS = 14 (was 13). Old call_GMI.m callers passing 13 arguments will fail with 'GMI requires 14 input arguments'. The new 14th argument is pmonzern, a MonZernCoef perturbation vector parallel to pzern for FreeForm surfaces.
 
@@ -853,4 +853,4 @@ GMI (MACOS_resources/GMI/) is a thin MATLAB MEX wrapper around SMACOS, packaging
 
 -   Nominal save/restore expanded to FreeForm frames. ObtainNominalSettings / SetToNominalSettings now snapshot and restore pFF/xFF/yFF/zFF and (when nGridMat \> 0) pData/xData/yData/zData alongside the existing pMon / psiElt / vptElt / TElt entries. This fixes a v3.x bug where per-call prb perturbations on FreeForm elements leaked the FreeForm coordinate frames forward, so the 'nominal-equivalent' OPD drifted across iterations of a sensitivity loop.
 
-See MACOS_resources/GMI/README.md and MACOS_resources/GMI/CLAUDE.md for full architecture details.
+See app/GMI/README.md and app/GMI/CLAUDE.md for full architecture details.

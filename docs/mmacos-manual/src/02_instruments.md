@@ -15,12 +15,12 @@ when *not* to split a design into a telescope and an instrument.
 
 ### The assistant reads
 
-- `MACOS_resources/mmacos/templates/80_end_to_end/e2e/README.md`, the `s2_instrument.m` row -- the
+- `app/mmacos/templates/80_end_to_end/e2e/README.md`, the `s2_instrument.m` row -- the
   stage's inputs (the stage-1 `.mat`), the relay types it offers, and the dead ends already walked
   (kept in `s2_instrument.m` so nobody re-walks them).
-- `MACOS_resources/mmacos/templates/00_INDEX.md`, tier T3 -- the imager rung *is* this stage until a
+- `app/mmacos/templates/00_INDEX.md`, tier T3 -- the imager rung *is* this stage until a
   standalone template is extracted.
-- `MACOS_resources/optical_design/OPTICAL_DESIGN_AGENT_GUIDE.md` -- the sphere-plus-Zernike solve
+- `optical_design/OPTICAL_DESIGN_AGENT_GUIDE.md` -- the sphere-plus-Zernike solve
   rules again, now for a joint telescope-and-relay solve.
 
 ### It runs
@@ -37,22 +37,27 @@ symmetry; the usable field is a ring, and the biased science field is an arc of 
 Section 1 left its products:
 
 ```matlab
-run('<path-to>/mmacos/templates/80_end_to_end/e2e/s2_instrument.m')
+run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s2_instrument.m')
 ```
 
 The stage reloads the stage-1 design, appends the relay, and solves the telescope and the relay
-together (the conics of M2 and M3 keep refining as the field widens). It then fits the best detector
-plane through a grid of measured field foci and finds the science-field center itself: one solve at
-a starting guess, a ±3′ map of the wavefront error, the chief ray moved to the centroid of the region
-under 0.02 waves, and one solve again there. Its report is the Section 1 report with an addendum:
+together (the figures of M2 and M3 keep refining as the field widens). It finds the science-field
+center itself: one solve at a starting guess, a ±3′ map of the wavefront error, the chief ray moved
+to the centroid of the region under 0.02 waves, and one solve again there. Last, it fits the best
+detector plane through a grid of measured field foci and polishes the figures once more on that
+detector, so that the report describes the design as it is saved. Its report is the Section 1 report
+with an addendum:
 
 <!-- transcript: ch02_report -->
 
 The ladder is in waves at 500 nm, with tilt removed, about the adopted field center (`bias` at the
 top of the field table). Every ring through 2′ is under the Maréchal bar of 0.071 waves, with room to
 spare: compare the 2′ row, and its Strehl ratio, with the Section 1 report's, where the telescope
-alone was just inside the bar. The last line of the addendum is what the relay does not fix:
-the distortion at the detector, which the M4 field-corrector solve leaves where it found it.
+alone was just inside the bar. The rings are nearly equal, the center included: the relay's field is
+curved across the ring's width, and the closing polish balances that curvature over the whole field
+and does not favor the center. The last line of the addendum is the distortion at the detector at
+three points of the stage: after the joint solve, after the M4 field-corrector solve (which stands
+down when the distortion is already under its bar), and after the closing polish.
 
 ![](media/ch02_views.png)
 
@@ -82,7 +87,7 @@ The question is whether it takes the telescope's beam as it stands.
   across) and the dark zone's inner edge, 8 λ/D.
 - `macos.design.append_rx`, its help text -- splicing a bench onto a telescope's prescription at its
   focus.
-- `MACOS_resources/optical_design/CORONAGRAPH_DESIGN_RULES.md` -- the coronagraph rules for
+- `optical_design/CORONAGRAPH_DESIGN_RULES.md` -- the coronagraph rules for
   prescriptions.
 
 It runs on the thread's stage-2 prescription, with the CTB's knobs read from the template, which is
@@ -177,7 +182,7 @@ mask, and a detector at the image of the DM pupil.
 > Lay out a folded test-arm bench in the X-Y plane with real angles of incidence: collimate onto the
 > DM, focus at a field mask, and put the detector at the DM's pupil image. Then optimize it.
 
-- `MACOS_resources/mmacos/CLAUDE.md`, the `Bench` entries -- among them, ask `Bench.station` where
+- `app/mmacos/CLAUDE.md`, the `Bench` entries -- among them, ask `Bench.station` where
   an element sits on the bench; an off-axis section's vertex is its parent's.
 - `templates/40_benches/bench_layout/example_bench_layout.m` -- its header: why the solve is
   staged, one conjugate condition per plane, so that a single wavefront solve at the detector

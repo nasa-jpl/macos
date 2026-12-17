@@ -5,9 +5,9 @@
         OPD reference: chief (the harvest's), piston removed on both sides
 
     [3] worst engine-vs-linear agreement per channel:
-        x     ( 54 pokes): w 2.83e-03 (Seg 3 Rz +100 nrad), l < 1e-05, e < 1e-06
-        z     ( 56 pokes): w 9.61e-04 (Seg 4 Z8 +100 nm), l     null, e     null
-        grid  ( 42 pokes): w 2.63e-01 (Seg 7 G5 +100 nm), l     null, e     null
+        x     ( 54 pokes): w 2.84e-03 (Seg 3 Rz +100 nrad), l < 1e-05, e < 1e-06
+        z     ( 56 pokes): w 6.12e-04 (Seg 7 Z8 +100 nm), l     null, e     null
+        grid  ( 42 pokes): w 6.89e-01 (Seg 4 G5 +100 nm), l     null, e     null
         (4 poke(s) below the 0.001 nm response floor -- no physical
          response, engine delta is FD noise; rel = null)
         (rel = engine-vs-linear residual over the engine response;

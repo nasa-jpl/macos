@@ -9,7 +9,7 @@
 #   release  — -O2 (default)
 #   gfortran — use gfortran instead of ifx
 #   npsol    — build with -DUSE_NPSOL=ON (constrained-optim path);
-#              requires macos_f90/npsol/ tree (only on opt-dev branch).
+#              requires src/npsol/ tree (only on opt-dev branch).
 #              Build dir gets _npsol suffix.
 #
 # Output locations (default build):
@@ -66,7 +66,7 @@ fi
 # macOS: the top-level CMakeLists links Homebrew's readline (brew install
 # readline); the bundled readline-8.2 tree is neither pre-built nor needed
 # there, so skip this Linux-only bootstrap on Darwin.
-READLINE_DIR="${SCRIPT_DIR}/macos_f90/readline-8.2"
+READLINE_DIR="${SCRIPT_DIR}/external/readline-8.2"
 if [ "$(uname -s)" != "Darwin" ] && [ ! -f "${READLINE_DIR}/libreadline.a" ]; then
   echo "makems: bootstrapping bundled readline (one-time setup) ..."
   ( cd "${READLINE_DIR}" && ./configure -q && make -j"${NJOBS}" ) \
