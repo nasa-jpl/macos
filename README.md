@@ -11,7 +11,7 @@ replacement for PGPLOT.
 > is gone.
 >
 > **SLSQP is the default constrained-optimization back end** (Kraft 1988,
-> BSD-licensed, vendored under `macos_f90/slsqp/`). It builds and runs out
+> BSD-licensed, vendored under `external/slsqp/`). It builds and runs out
 > of the box — no extra source tree, no license. The legacy NPSOL path is
 > still available behind `-DUSE_NPSOL=ON` for sites that have the Stanford
 > SOL source; default builds do not require it.
@@ -19,8 +19,9 @@ replacement for PGPLOT.
 ---
 
 ## Table of Contents
+- [What Is in This Repository](#what-is-in-this-repository)
 - [Directory Layout](#directory-layout)
-- [Clone the Repositories](#clone-the-repositories)
+- [Clone the Repository](#clone-the-repository)
 - [Linux](#linux)
 - [Windows](#windows)
 - [Build Options Reference](#build-options-reference)
@@ -31,35 +32,85 @@ replacement for PGPLOT.
 
 ---
 
+## What Is in This Repository
+
+MACOS is "Modeling and Analysis for Controlled Optical Systems", created at
+the Jet Propulsion Laboratory. One repository holds the engine and the
+interfaces built on it (the interfaces lived in the separate
+`MACOS_resources` repository until 2026-11).
+
+- **MACOS / SMACOS engine** (`src/`): the interactive `macos` program
+  and the `libsmacos.a` library that every interface links.
+- **Bundled third-party code** (`external/`): the giza graphics library,
+  readline, the SLSQP optimizer and the FITS writer. CMake builds them with
+  the engine.
+- **Generic MACOS Interface, GMI** (`app/GMI/`): uses MATLAB as a front end
+  for specific analyses.
+- **pymacos** (`app/pymacos/`): uses Python as a front end, and provides
+  linear model generation and wide-ranging test facilities.
+- **mmacos** (`app/mmacos/`): uses MATLAB as a front end, and provides
+  linear model generation and optical design layers. More versatile than GMI.
+- **SegMirMaker** (`tools/segmirmaker/`): generates segmented-mirror prescriptions.
+- **Prescription converters** (`tools/rx_converter/`): convert CODE V and Zemax
+  prescriptions.
+- **Manuals** (`docs/`): `macosMan.pdf`, `macosCmdRef.pdf`, `mmacosMan.pdf`
+  and their sources.
+
+The interfaces build against the engine in the same checkout, so an
+interface and its engine always match. Build the engine first.
+
+The directories are being reorganized in steps (GitHub issues #75 to #83);
+the layout below is the current one and changes with each step.
+`HOW_TO_COMPILE.md` is the copy-paste walkthrough; this file is the full
+option matrix.
+
+---
+
 ## Directory Layout
 
-Both repositories must be siblings under the same parent directory.
 Replace `<username>` with your login name throughout.
 
 ```
-MACOS_resources/                   (top-level resources repo)
-    GMI/                           (GMI MATLAB mex interface)
-    mmacos/                        (mmacos MATLAB mex interface -- CMakeLists.txt here)
-    pymacos/
-        src/
-            macos/                 (main MACOS/SMACOS source tree -- CMakeLists.txt here)
-                macos_f90/         (Fortran source files)
-                build/             (CMake build output -- generated)
+macos/                          (this repository -- CMakeLists.txt and make*.sh here)
+    src/                        (engine Fortran and C source)
+    data/                       (what the engine reads at start-up: macos_param.txt and
+                                 the glass table)
+    external/                   (bundled third-party code: giza, readline-8.2, slsqp,
+                                 fits_build)
+    app/                        (the interfaces built on the engine)
+        GMI/                    (GMI MATLAB mex interface)
+        mmacos/                 (mmacos MATLAB mex interface -- CMakeLists.txt here)
+        pymacos/                (pymacos Python interface)
+    tools/                      (stand-alone programs, and three maintenance scripts)
+        segmirmaker/            (segmented-mirror prescription generator)
+        rx_converter/           (CODE V and Zemax prescription converters)
+    optical_design/             (design rules and reference fixtures)
+    docs/                       (manuals and their sources)
+    tests/                      (the engine's own tests)
+        cli/                    (command-line regression gates)
+        ZGD_test_files/         (test prescriptions)
+    cmake/                      (CMake helpers)
+    devnotes/                   (developer notes: plans, briefs, reviews; on dev only, not in a release)
+    tools/                      (source generators and release scripts)
+    build_release/              (CMake build output -- generated)
 ```
 
 ---
 
-## Clone the Repositories
+## Clone the Repository
 
 ```bash
 mkdir -p ~/dev && cd ~/dev
 
 git clone git@github.com:nasa-jpl/macos.git
-git -C macos checkout joint-dev
-
-git clone git@github.com:nasa-jpl/MACOS_resources.git
-git -C MACOS_resources checkout dr-dev
 ```
+
+Do not clone with `--recursive`. Nothing else needs to be set: a build finds
+`macos_param.txt` and the glass table in the checkout it was built from, so
+`MACOS_HOME` is optional (`BUILD.md`, "Where the engine finds its data files").
+If you used the two-repository layout before, delete the old `macos` and
+`MACOS_resources` clones and remove `MACOS_HOME` and `MACOS_RESOURCES` from
+your shell start-up file.
 
 ---
 
@@ -94,7 +145,7 @@ For a gfortran build use `makegfortran.sh` instead — Intel oneAPI is not requi
 
 3. Build the bundled readline library (enables arrow-key history in macos):
    ```bash
-   cd macos_f90/readline-8.2
+   cd external/readline-8.2
    ./configure && make
    cd ../..
    ```
@@ -197,7 +248,7 @@ SLSQP is the default constrained-optim back end and is always built in;
 you only need this if you also want NPSOL available for A/B comparison or
 to honor existing journals that hardwired the NPSOL code path.
 Requires a separately-licensed Stanford SOL NPSOL source tree at
-`macos_f90/npsol/`.
+`src/npsol/`.
 ```bash
 rm -rf build_release_npsol
 cmake -B build_release_npsol -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DUSE_NPSOL=ON
@@ -248,7 +299,7 @@ For MATLAB, add the GMI directory to the MATLAB path in `startup.m` or via
 the MATLAB **Set Path** dialog:
 
 ```matlab
-addpath('~/dev/MACOS_resources/GMI')
+addpath('~/dev/macos/app/GMI')
 ```
 
 ### Linux Build Output Locations
@@ -258,7 +309,7 @@ addpath('~/dev/MACOS_resources/GMI')
 | `macos` executable | `build_release/bin/macos` |
 | `smacos_dvr` executable | `build_release/bin/smacos_dvr` |
 | `libsmacos.a` static library | `build_release/lib/libsmacos.a` |
-| `GMI.mexa64` MATLAB mex | `~/dev/MACOS_resources/GMI/GMI.mexa64` |
+| `GMI.mexa64` MATLAB mex | `app/GMI/GMI.mexa64` |
 | `mmacos.mexa64` MATLAB mex | `build_release/bin/mmacos.mexa64` |
 
 ### Linux Build Directory Names
@@ -283,7 +334,7 @@ addpath('~/dev/MACOS_resources/GMI')
 | Intel oneAPI HPC Toolkit | **2025.3.3 (icx) / 2025.3.2 (ifx)** | **2026.0** (clang-22 `mmintrin.h` regression — see Troubleshooting) | Fortran (`ifx`) and C (`icx`) compilers |
 | Visual Studio | **2022 Community** (stable) | **2026 Insiders** (preview channel, paired with Intel 2026.0 above) | Linker and Windows SDK |
 | CMake | **4.1.1** | **4.2.x, 4.3.x** (fail to set `CMAKE_Fortran_PREPROCESS_SOURCE` for `ifx` during ABI detection) | Build system |
-| MATLAB | R2024b or later | — | Required only for `mmacos.mexw64` / `GMI.mexw64` |
+| MATLAB | R2024a or later (R2024a, on macOS, is the oldest release tested; earlier releases are untested) | — | Required only for `mmacos.mexw64` / `GMI.mexw64` |
 
 > All other version combinations (other Intel 2025.x point releases, VS 2022
 > non-Community editions, CMake versions outside the two ranges above) are
@@ -305,10 +356,11 @@ addpath('~/dev/MACOS_resources/GMI')
 > **Confirmed broken:** Intel oneAPI **2026.0** (bundles clang 22) paired
 > with Visual Studio **2026 Insiders** reproducibly fails building
 > Giza/Cairo on Windows — see
-> [Troubleshooting: mmintrin.h errors](#troubleshooting) below. This is a
-> regression in Intel's bundled clang-22 headers in clang-cl/MSVC-compatible
-> mode (`mmintrin.h` `__builtin_shufflevector` errors), not something fixable
-> from this project's CMakeLists.txt. Earlier drafts of this README
+> [Troubleshooting: mmintrin.h errors](#troubleshooting) below. The same
+> `mmintrin.h` / `__builtin_shufflevector` errors also occur on 2025.3 unless
+> the `__attribute__` guard in `cairo-compiler-private.h` skips clang (see
+> Troubleshooting); that guard has not been tried on 2026.0, so the
+> 2026.0 verdict here predates it. Earlier drafts of this README
 > recommended 2026.0; that guidance was never actually verified against a
 > clean install and should be disregarded.
 >
@@ -444,7 +496,7 @@ cmake --build build_lean
 
 #### Build with NPSOL constrained optimization (opt-in)
 SLSQP is the default and is always built; only enable NPSOL if you have
-the Stanford SOL source available at `macos_f90/npsol/`.
+the Stanford SOL source available at `src/npsol/`.
 ```cmd
 rmdir /s /q build_release_npsol
 cmake -B build_release_npsol -G "Ninja" -DCMAKE_BUILD_TYPE=Release -DUSE_NPSOL=ON
@@ -493,7 +545,7 @@ Pass these to cmake with `-D<OPTION>=ON/OFF`:
 | `BUILD_MMACOS` | OFF | Build the MATLAB mmacos mex interface (Linux + Windows) |
 | `MMACOS_SRC_DIR` | auto-detected | Path to mmacos source directory containing `mmacos_mex.F` |
 | `MMACOS_FC` | (inherit) | Override Fortran compiler for mmacos only (e.g. `gfortran` while main build uses `ifx`) |
-| `USE_NPSOL` | OFF | Also build the NPSOL constrained-optim back end (opt-in). SLSQP is always built and is the default. Requires `macos_f90/npsol/` source tree |
+| `USE_NPSOL` | OFF | Also build the NPSOL constrained-optim back end (opt-in). SLSQP is always built and is the default. Requires `src/npsol/` source tree |
 | `MATLAB_ROOT` | `/usr/local/MATLAB/R2025b` | MATLAB installation path (for GMI build) |
 
 ---
@@ -527,17 +579,17 @@ pymacos is the Python interface to SMACOS. It must be built **after** SMACOS.
 
 #### Build
 ```bash
-cd ~/dev/MACOS_resources/pymacos/src/cmake
+cd ~/dev/macos/app/pymacos/src/cmake
 rm -rf build && mkdir build && cd build
 cmake -DCMAKE_C_COMPILER=icx -DCMAKE_CXX_COMPILER=icpx -DCMAKE_Fortran_COMPILER=ifx -S ..
 make
 ```
 
-Output: `pymacos/src/pymacos/pymacosf90.cpXXX-linux.so`
+Output: `app/pymacos/src/pymacos/pymacosf90.cpXXX-linux.so`
 
-Run tests from `pymacos/src`:
+Run tests from `app/pymacos/src`:
 ```bash
-cd ~/dev/MACOS_resources/pymacos/src
+cd ~/dev/macos/app/pymacos/src
 python -m pytest ../tests/ -v
 ```
 
@@ -550,7 +602,7 @@ python -m pytest ../tests/ -v
 
 #### Build
 ```cmd
-cd pymacos\src\cmake
+cd app\pymacos\src\cmake
 rmdir /s /q build
 mkdir build
 cd build
@@ -558,15 +610,15 @@ cmake -G "NMake Makefiles" -S ..
 nmake
 ```
 
-Output: `pymacos\src\pymacos\pymacosf90.cp314-win_amd64.pyd`
+Output: `app\pymacos\src\pymacos\pymacosf90.cp314-win_amd64.pyd`
 
-Run tests from `pymacos\src`:
+Run tests from `app\pymacos\src`:
 ```cmd
-cd pymacos\src
+cd app\pymacos\src
 python -m pytest ..\tests\ -v
 ```
 
-> **Note:** Tests must be run from `pymacos\src` so Python can find the `pymacos` package.
+> **Note:** Tests must be run from `app\pymacos\src` so Python can find the `pymacos` package.
 
 ---
 
@@ -578,17 +630,17 @@ pymacos — both wrap the same `macos_api_mod` module compiled into
 Python and MATLAB simultaneously.
 
 mmacos is built from its own `CMakeLists.txt` located in
-`MACOS_resources/mmacos/`. It can be built two ways:
+`app/mmacos/`. It can be built two ways:
 
 - **Integrated**: called automatically from the main `CMakeLists.txt` via
   `BUILD_MMACOS=ON` — SMACOS and mmacos are built in one step
-- **Standalone**: invoked separately from the `mmacos/` directory, pointing
+- **Standalone**: invoked separately from the `app/mmacos/` directory, pointing
   at a pre-built SMACOS tree via `MACOS_BUILD_DIR`
 
 ### Linux
 
 #### Prerequisites
-- MATLAB R2024b or later installed under `/usr/local/MATLAB/`
+- MATLAB R2024a or later installed under `/usr/local/MATLAB/` (tested: R2026a on Linux, R2024a on macOS; earlier releases are untested)
 - Intel oneAPI (ifx) or gfortran
 - SMACOS already built (or build together with `BUILD_MMACOS=ON`)
 
@@ -608,7 +660,8 @@ cmake --build build_release -j$(nproc)
 ```
 
 The build system automatically locates MATLAB under `/usr/local/MATLAB/R*`
-and picks the latest installed version. To specify a particular version:
+(on macOS, `/Applications/MATLAB_R*.app`) and picks the latest installed
+version. To specify a particular version:
 
 ```bash
 cmake -B build_release -G Ninja \
@@ -624,10 +677,10 @@ cmake --build build_release -j$(nproc)
 
 Use this when you want to rebuild mmacos without rebuilding SMACOS.
 `-DMMACOS_SRC_DIR` is only needed if mmacos is not at the standard
-relative path (`../../../mmacos` from `pymacos/src/macos/`):
+path (`mmacos` under the repository root):
 
 ```bash
-cd ~/dev/MACOS_resources/mmacos
+cd ~/dev/macos/app/mmacos
 rm -rf build
 cmake -B build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
@@ -658,7 +711,7 @@ cmake --build build_release -j$(nproc)
 ### Windows
 
 #### Prerequisites
-- MATLAB R2024b or later installed under `C:\Program Files\MATLAB\`
+- MATLAB R2024a or later installed under `C:\Program Files\MATLAB\` (R2024a, on macOS, is the oldest release tested; earlier releases are untested)
 - Intel oneAPI HPC Toolkit 2026.0 (ifx is the only supported compiler on Windows)
 - Visual Studio 2022 or 2026 with "Desktop development with C++"
 - CMake 4.1.1
@@ -670,7 +723,7 @@ cmake --build build_release -j$(nproc)
 Run from the **Intel oneAPI Command Prompt**:
 
 ```cmd
-cd C:\path\to\macos\pymacos\src\macos
+cd C:\path\to\macos
 rmdir /s /q build
 cmake -B build -G Ninja ^
   -DCMAKE_BUILD_TYPE=Release ^
@@ -698,11 +751,11 @@ cmake --build build
 #### Build mmacos standalone (after SMACOS is already built)
 
 ```cmd
-cd C:\path\to\MACOS_resources\mmacos
+cd C:\path\to\macos\mmacos
 rmdir /s /q build
 cmake -B build -G Ninja ^
   -DCMAKE_BUILD_TYPE=Release ^
-  -DMACOS_BUILD_DIR=C:\path\to\macos\pymacos\src\macos\build
+  -DMACOS_BUILD_DIR=C:\path\to\macos\build
 cmake --build build
 ```
 
@@ -712,19 +765,14 @@ cmake --build build
 
 ### Using mmacos in MATLAB
 
-After building, add the output directory to the MATLAB path and set the
-working directory to a folder containing `macos_param.txt`:
+After building, add the output directory to the MATLAB path. The engine
+finds `macos_param.txt` in the checkout it was built from, so the working
+directory can be anywhere:
 
 ```matlab
 % Add mmacos to MATLAB path
 addpath('C:\path\to\build\bin')   % Windows
 addpath('~/dev/macos/build_release/bin')  % Linux
-
-% Set working directory to folder containing macos_param.txt
-% macos_param.txt defines MACOS model dimensions and is required
-% by mmacos('init', ...) before any ray tracing can be performed
-cd('C:\path\to\MACOS_resources\mmacos')   % Windows
-cd('~/dev/MACOS_resources/mmacos')        % Linux
 
 % Initialize MACOS with a model size (number of elements)
 mmacos('init', 128)
@@ -742,16 +790,19 @@ opd = mmacos('opd', 11)    % OPD at element 11
 cf = mmacos('complex_field', 9)   % Complex wavefront at element 9
 ```
 
-> **Important:** `macos_param.txt` must be present in the MATLAB current
-> working directory before calling `mmacos('init', ...)`. This file defines
-> MACOS model parameters (array sizes, element limits, etc.). Without it,
-> MATLAB will exit without an error message.
+> **Important:** `mmacos('init', ...)` reads `macos_param.txt`, which defines
+> the model parameters (array sizes, element limits, etc.). The engine looks
+> in the current working directory, then in `$MACOS_HOME`, then in the
+> `data/` directory of the checkout it was built from (`BUILD.md`,
+> "Where the engine finds its data files"). If it finds the file nowhere,
+> which can happen to a MEX file copied to another machine, MATLAB exits
+> without an error message.
 
 ### Running the mmacos smoke test
 
 ```matlab
 % Quick smoke test using a Cassegrain prescription
-cd('C:\path\to\MACOS_resources\mmacos')
+cd('C:\path\to\macos\mmacos')
 addpath('C:\path\to\build\bin')
 test_mmacos('path/to/Rx_Cass_FarField.in')
 exit(0)   % explicit exit needed to prevent MATLAB hang in -batch mode
@@ -810,19 +861,24 @@ setx VS2022INSTALLDIR "C:\Program Files\Microsoft Visual Studio\<your-folder>\<E
 Then open a **new** terminal for it to take effect.
 
 **`mmintrin.h` / `__builtin_shufflevector` errors when building Cairo/Giza on Windows**
-This is a **confirmed regression in Intel oneAPI 2026.0's bundled clang-22
-backend** when operating in clang-cl/MSVC-compatible mode — not something
-fixable via compiler flags (`/arch:SSE2` etc. do not help; the flag reaches
-the compiler but the headers are internally broken regardless). The
-project's verified-working toolchain is **Intel oneAPI 2025.3.x**, which
-does not bundle clang 22 and does not exhibit this bug.
-**Fix: install Intel oneAPI 2025.3 instead of 2026.0** (side-by-side
-install is supported; point `setvars.bat`/your terminal at `compiler\2025.3`
-or whichever version's `latest` symlink resolves there). Re-verify with
-`icx --version` — it should report `2025.3.x`, not `2026.0`.
+The failing files are `cairo-win32-*.c`, with errors such as "subscripted
+value is not an array, pointer, or vector" in clang's own `mmintrin.h`.
+`icx` in MSVC mode does not define `__GNUC__`, and
+`external/giza/src/subprojects/cairo/src/cairo-compiler-private.h` then
+defines `__attribute__(x)` as nothing. These files include `cairoint.h`
+before `<wchar.h>`, and `wchar.h` pulls in clang's `mmintrin.h`, which needs
+`__attribute__((vector_size(...)))`; with the attribute blanked, the vector
+types collapse to scalars. Compiler flags (`/arch:SSE2` etc.) do not help.
+**Fix:** the guard in `cairo-compiler-private.h` must also skip clang:
+`#if !defined(__GNUC__) && !defined(__clang__)` (it used to read
+`#ifndef __GNUC__`). With that guard, Intel oneAPI **2025.3.x** (the
+verified toolchain) builds the engine and the MATLAB interfaces.
+Intel oneAPI 2026.0 has not been rebuilt with the guard, so whether it also
+needs the older "install 2025.3 instead" advice is untested. Check which
+compiler you are using with `icx --version`.
 
 **`pgplot_mod` not found**
-`pgplotdummy.F` must be present in the `macos_f90/` directory. It provides
+`pgplotdummy.F` must be present in the `src/` directory. It provides
 stub graphics module definitions needed by the smacos library.
 
 **`ifx: command not found`**
@@ -833,7 +889,7 @@ Source the Intel oneAPI environment first:
 **`libreadline.a` not found warning (Linux)**
 Arrow-key history in the macos prompt will be disabled. To fix:
 ```bash
-cd macos_f90/readline-8.2 && ./configure && make
+cd external/readline-8.2 && ./configure && make
 ```
 
 **MATLAB root not found (GMI or mmacos build)**
@@ -841,6 +897,11 @@ Set the MATLAB installation path explicitly:
 ```bash
 # Linux
 cmake -B build_release -DMATLAB_DIR=/usr/local/MATLAB/R2025b \
+      -DBUILD_MMACOS=ON -DCMAKE_BUILD_TYPE=Release
+```
+```bash
+# macOS
+cmake -B build_release -DMATLAB_DIR=/Applications/MATLAB_R2025b.app \
       -DBUILD_MMACOS=ON -DCMAKE_BUILD_TYPE=Release
 ```
 ```cmd
@@ -855,23 +916,24 @@ Ensure you are using the latest `CMakeLists.txt` which includes
 stubs for Linux-only functions.
 
 **mmacos: MATLAB exits without error after `mmacos('init', ...)`**
-`macos_param.txt` is missing from the MATLAB current working directory.
-This file is required by `param_mod_init` during SMACOS initialization.
-Copy it from `MACOS_resources/mmacos/macos_param.txt` to your working
-directory, or `cd` to the mmacos directory before calling `init`:
+The engine could not find `macos_param.txt`, which `param_mod_init` reads
+during SMACOS initialization. A MEX file run in the checkout it was built
+from finds the file by itself; one that was copied elsewhere does not. Set
+`MACOS_HOME` to a directory that holds the file, or copy
+`data/macos_param.txt` to the working directory:
 ```matlab
-cd('path/to/MACOS_resources/mmacos')
+setenv('MACOS_HOME', 'path/to/macos/data')
 mmacos('init', 128)
 ```
 
 **mmacos: "Gateway function is missing" on Windows**
-The MEX file was built with an older `mmacos/CMakeLists.txt`. Rebuild with
+The MEX file was built with an older `app/mmacos/CMakeLists.txt`. Rebuild with
 the latest version which correctly exports `mexFunction` via the linker.
 
 **mmacos: "unknown command" for valid commands**
 The string dispatch in `mexFunction` is not receiving the command correctly.
 This is a known issue with some compiler/MATLAB version combinations. Ensure
-you are using the latest `mmacos/CMakeLists.txt` which uses `MX_COMPAT_32`
+you are using the latest `app/mmacos/CMakeLists.txt` which uses `MX_COMPAT_32`
 and the correct MATLAB API symbol aliases.
 
 **`error #7002: Error in opening the compiled module file` / `error #6580: Name in only-list does not exist`**
@@ -882,7 +944,7 @@ never built. This typically happens when a newer branch adds a new Fortran
 module that the `CMakeLists.txt` hasn't been updated to include yet. Find
 the missing file and add it to `COMMON_SOURCES`:
 ```cmd
-dir /s /b macos_f90\\*MODULENAME*
+dir /s /b src\\*MODULENAME*
 ```
 (replace `MODULENAME` with the actual module name). Then add
 `${smacos_src_dir}/MODULENAME.F` to the `COMMON_SOURCES` list, anywhere
@@ -890,19 +952,19 @@ before the targets that consume it (CMake's Fortran dependency scanner
 generally orders compilation correctly once a file is present in the
 sources list — exact position rarely matters). If you're tracking a branch
 that adds new modules over time, periodically diff the contents of the
-`macos_f90` folder's `.F` and `.F90` files against what's listed in
+`src` folder's `.F` and `.F90` files against what's listed in
 `COMMON_SOURCES` to catch additions before they surface as build errors
 one at a time.
 
 **`mmacos_mex.F not found` during configure**
-Set `-DMMACOS_SRC_DIR` to the full path of the `mmacos/` directory:
+Set `-DMMACOS_SRC_DIR` to the full path of the `app/mmacos/` directory:
 ```cmd
-cmake -B build -DMMACOS_SRC_DIR=C:\path\to\MACOS_resources\mmacos
+cmake -B build -DMMACOS_SRC_DIR=C:\path\to\macos\mmacos
 ```
-Newer `mmacos` checkouts moved Fortran sources into `mmacos/src/` (mirroring
-pymacos's `src/pymacos` layout) instead of keeping them directly in `mmacos/`.
-Both this project's main `CMakeLists.txt` and `mmacos/CMakeLists.txt` check
-both locations automatically (`mmacos/src/mmacos_mex.F` first, falling back
+Newer `mmacos` checkouts moved Fortran sources into `app/mmacos/src/` (mirroring
+pymacos's `src/pymacos` layout) instead of keeping them directly in `app/mmacos/`.
+Both this project's main `CMakeLists.txt` and `app/mmacos/CMakeLists.txt` check
+both locations automatically (`app/mmacos/src/mmacos_mex.F` first, falling back
 to `mmacos/mmacos_mex.F`), so this should resolve itself on a current
 checkout. If you still hit this error, confirm `mmacos_mex.F` actually
 exists at one of those two locations in your checkout.
@@ -923,7 +985,7 @@ check both:
    the same process causes a silent exit during runtime initialization,
    before any of your code runs. This is caused by a stray
    `/reentrancy:none` compile flag on the **Windows** branch of
-   `mmacos/CMakeLists.txt`'s Fortran compile options. `/reentrancy:none`
+   `app/mmacos/CMakeLists.txt`'s Fortran compile options. `/reentrancy:none`
    is correct and required on **Linux** (see the `mmacos` Makefile's own
    `LDFLAGS`, which uses `-reentrancy=none` deliberately to avoid a
    different SIGSEGV-at-exit issue) but must **not** appear in the Windows
@@ -949,12 +1011,12 @@ crash-dump frame analysis for this symptom.
 `macos.Session(...)` is a MATLAB package-qualified call resolved via a
 `+macos/Session.m` file. For MATLAB to find it, the **parent** directory
 of the `+macos` folder must be on the MATLAB path — typically
-`mmacos/src/`, not `mmacos/` itself and not the CMake `build/bin/` output
+`app/mmacos/src/`, not `app/mmacos/` itself and not the CMake `build/bin/` output
 folder. You need **both** on the path: `build/bin` (for the compiled
-`mmacos.mexw64`) and `mmacos/src` (for the `+macos` package `.m` files):
+`mmacos.mexw64`) and `app/mmacos/src` (for the `+macos` package `.m` files):
 ```matlab
-addpath('path/to/pymacos/src/macos/build/bin')
-addpath('path/to/MACOS_resources/mmacos/src')
+addpath('path/to/macos/build/bin')
+addpath('path/to/macos/app/mmacos/src')
 rehash
 m = macos.Session(256);
 ```

@@ -37,12 +37,17 @@ endif()
 
 project(SMACOS LANGUAGES Fortran C)
 
+# Registers the tests the interfaces add (mmacos' smoke), so that
+# `ctest --test-dir build` finds them from the top of the build tree.
+enable_testing()
+
 option(BUILD_MACOS       "Build the MACOS executable"          ON)
 option(BUILD_SMACOS      "Build the SMACOS static library"     ON)
 option(BUILD_SMACOS_LEAN "Build the SMACOS static library"     OFF)
 option(BUILD_SMACOS_DVR  "Build the smacos_dvr test driver"    OFF)
 option(BUILD_GMI         "Build the GMI Matlab mex interface"  OFF)
 option(BUILD_MMACOS      "Build the mmacos MATLAB MEX interface" OFF)
+option(BUILD_PYMACOS     "Build the pymacos Python extension (needs Python >= 3.13 with NumPy)" OFF)
 set(MMACOS_FC "" CACHE STRING
     "Fortran compiler for mmacos (gfortran or ifx). Empty = inherit parent compiler.")
 option(USE_NPSOL         "Build NPSOL-backed constrained optimization" OFF)
@@ -82,6 +87,7 @@ if(BUILD_SMACOS_LEAN)
   set(BUILD_SMACOS_DVR OFF)
   set(BUILD_GMI        OFF)
   set(BUILD_MMACOS     OFF)
+  set(BUILD_PYMACOS    OFF)
   set(CMAKE_BUILD_TYPE Debug)
   message(STATUS "CMAKE_BUILD_TYPE: ${CMAKE_BUILD_TYPE}")
 endif()
@@ -92,7 +98,7 @@ endif()
 if(CMAKE_Fortran_COMPILER_ID MATCHES "IntelLLVM")
   if(WIN32)
     if(BUILD_SMACOS_LEAN)
-      set(BASE_FFLAGS "/4L132 /align /O2 /fpp /nologo /warn:nointerfaces")
+      set(BASE_FFLAGS "/4L132 /align /O2 /fpp /nologo /warn:nointerfaces /assume:noold_unit_star")
       set(BASE_FFLAGS "${BASE_FFLAGS} /fp:strict /Qfp-speculation:strict /Qopt-mem-layout-trans")
       set(BASE_FFLAGS "${BASE_FFLAGS} /Qmkl /c /gen-interfaces /Qm64")
       set(CMAKE_Fortran_FLAGS_RELEASE "/O2 /QxHost")
@@ -106,6 +112,23 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "IntelLLVM")
       set(SMACOS_preprocessing_Definition CSMACOS NR_FFT MSWIN)
     else()
       set(BASE_FFLAGS "/fpp /nologo /extend-source:132 /align /names:uppercase /assume:underscore /warn:nointerfaces /DPGPLOT")
+      # /assume:noold_unit_star: WRITE(*,...) and PRINT go where unit 6 is
+      # connected (ifx's default sends them to the console whatever unit 6
+      # is).  The engine's console output can then be pointed at a file or
+      # the null device when it runs inside a host (MACOS_CONSOLE, read once
+      # by emsg_mod at the api's init), so a host that redirects or closes
+      # the console cannot kill the process on a failed console write
+      # (forrtl severe 38).  The same option is on the Linux ifx flags below.
+      set(BASE_FFLAGS "${BASE_FFLAGS} /assume:noold_unit_star")
+      # /heap-arrays: automatic arrays and array temporaries go on the heap.
+      # The Windows main-thread stack is small (python.exe reserves ~2.9 MB,
+      # a linked exe 1 MB); at model 1024 the engine's stack arrays overflow
+      # it (pymacos intensity(): 0xC00000FD).  Linux/macOS default to 8 MB.
+      # Cost, measured: 17 % on a loop of model-256 ray traces on Windows
+      # (6.92 s to 8.08 s for 301 traces, L. Marchen 2026-11); under 1 % for
+      # the same option on Linux ifx.  /heap-arrays:<kB> (only arrays above
+      # that size) is the untried middle ground.
+      set(BASE_FFLAGS "${BASE_FFLAGS} /heap-arrays")
       set(CMAKE_Fortran_FLAGS_RELEASE "/O2 /fp:strict /Qmkl")
       set(CMAKE_Fortran_FLAGS_DEBUG   "/Od /debug:full /traceback /check:bounds")
       set(CMAKE_Fortran_FLAGS         "${BASE_FFLAGS}")
@@ -117,7 +140,9 @@ if(CMAKE_Fortran_COMPILER_ID MATCHES "IntelLLVM")
     endif()
   else()
     # Linux Intel oneAPI (ifx/gcc)
-    set(BASE_FFLAGS "-fpp -extend-source 132 -align -warn nointerfaces -DPGPLOT -DLNXOS -fPIC")
+    # -assume noold_unit_star: WRITE(*,...) and PRINT follow unit 6 (see the
+    # Windows flags above; gfortran does this without an option).
+    set(BASE_FFLAGS "-fpp -extend-source 132 -align -warn nointerfaces -assume noold_unit_star -DPGPLOT -DLNXOS -fPIC")
     set(CMAKE_Fortran_FLAGS_RELEASE "-O2 -fp-model strict -qmkl")
     set(CMAKE_Fortran_FLAGS_DEBUG   "-O0 -g -traceback -check bounds")
     set(CMAKE_Fortran_FLAGS         "${BASE_FFLAGS}")
@@ -144,19 +169,55 @@ endif()
 # ==============================================================================
 # 3. Source Directory Configuration
 # ==============================================================================
-set(smacos_src_dir "${CMAKE_CURRENT_SOURCE_DIR}/macos_f90")
+set(smacos_src_dir "${CMAKE_CURRENT_SOURCE_DIR}/src")
+
+# The engine's built-in data directory, data/: where a build finds
+# macos_param.txt and macos_glass_list.txt with no MACOS_HOME set
+# (find_macos_file in param_mod.F; $MACOS_HOME still overrides it).  Written
+# into build_loc.inc, which param_mod.F includes.
+#
+# MACOS_DATA_DIR is an optional override and is empty by default; the default
+# directory is computed here on every configure, not stored in the cache, so a
+# build tree made before the data files moved does not keep pointing at their
+# old place.  A cached value that no longer holds macos_param.txt is dropped
+# with a warning for the same reason.
+set(MACOS_DATA_DIR "" CACHE PATH
+    "Directory holding macos_param.txt and macos_glass_list.txt (empty: <repository>/data)")
+set(_macos_data_default "${CMAKE_CURRENT_SOURCE_DIR}/data")
+if(MACOS_DATA_DIR AND NOT EXISTS "${MACOS_DATA_DIR}/macos_param.txt")
+  message(WARNING "MACOS_DATA_DIR=${MACOS_DATA_DIR} does not hold macos_param.txt; "
+                  "using ${_macos_data_default} instead.")
+  set(MACOS_DATA_DIR "" CACHE PATH
+      "Directory holding macos_param.txt and macos_glass_list.txt (empty: <repository>/data)" FORCE)
+endif()
+if(MACOS_DATA_DIR)
+  set(_macos_data_dir "${MACOS_DATA_DIR}")
+else()
+  set(_macos_data_dir "${_macos_data_default}")
+endif()
+if(NOT EXISTS "${_macos_data_dir}/macos_param.txt")
+  message(WARNING "${_macos_data_dir} does not hold macos_param.txt; the build "
+                  "will need MACOS_HOME at run time.")
+endif()
+set(MACOS_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/macos_build_loc.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/macos_write_if_changed.cmake")
+macos_write_build_loc("${_macos_data_dir}" "${MACOS_GENERATED_DIR}/build_loc.inc")
 if(USE_NPSOL)
   set(npsol_src_dir "${smacos_src_dir}/npsol")
   if(NOT EXISTS "${npsol_src_dir}/CMakeLists.txt")
-    message(FATAL_ERROR "USE_NPSOL=ON requires macos_f90/npsol/ tree.")
+    message(FATAL_ERROR "USE_NPSOL=ON requires src/npsol/ tree.")
   endif()
 endif()
-set(fits_src_dir "${smacos_src_dir}/fits_build")
+# Third-party code bundled with MACOS: giza (the PGPLOT-API graphics library),
+# readline-8.2, the SLSQP optimizer and the FITS writer.
+set(external_dir "${CMAKE_CURRENT_SOURCE_DIR}/external")
+set(fits_src_dir "${external_dir}/fits_build")
 
 # ==============================================================================
 # 4. Giza — always built (sole PGPLOT-API provider)
 # ==============================================================================
-add_subdirectory(macos_f90/giza/src)
+add_subdirectory(external/giza/src)
 
 # ==============================================================================
 # 5. FITS Library
@@ -186,6 +247,7 @@ set(COMMON_SOURCES
   ${smacos_src_dir}/macos_IO.f90
   ${smacos_src_dir}/glass_builtin.f90
   ${smacos_src_dir}/param_mod.F
+  ${smacos_src_dir}/emsg_mod.F90
   ${smacos_src_dir}/elt_mod.F
   ${smacos_src_dir}/plot_mode_mod.F
   ${smacos_src_dir}/nn_util.F
@@ -264,7 +326,7 @@ list(APPEND MACOS_ONLY_SOURCES  ${smacos_src_dir}/design_slsqp_optim.F)
 
 # Windows stubs for Linux-only functions (readline + signal handling)
 if(WIN32)
-  file(WRITE "${CMAKE_BINARY_DIR}/windows_stubs.c"
+  macos_write_if_changed("${CMAKE_BINARY_DIR}/windows_stubs.c"
 "/* Windows stubs for Linux-only functions - generated by CMake */\n\
 /* install_sigint_handler stub (macos_signal.c excluded on Windows) */\n\
 void install_sigint_handler(void) {}\n\
@@ -273,8 +335,10 @@ void install_sigint_handler(void) {}\n\
 /* mhist.c defines the lowercase versions; these forward to them */\n\
 extern void set_sub_prompt_(const char *s, int slen);\n\
 extern void clear_sub_prompt_(void);\n\
+extern void print_sub_prompt_(void);\n\
 void SET_SUB_PROMPT_(const char *s, int slen) { set_sub_prompt_(s, slen); }\n\
 void CLEAR_SUB_PROMPT_(void) { clear_sub_prompt_(); }\n\
+void PRINT_SUB_PROMPT_(void) { print_sub_prompt_(); }\n\
 "
   )
   list(APPEND MACOS_ONLY_SOURCES "${CMAKE_BINARY_DIR}/windows_stubs.c")
@@ -328,7 +392,7 @@ endif()
 # SLSQP -- Kraft's Sequential Least Squares Programming (ACM Alg 733,
 # BSD license). Replacing NPSOL as MACOS's constrained-optim back end.
 # Always built; no opt-in needed since the source is BSD.
-set(SLSQP_SOURCES ${smacos_src_dir}/slsqp/slsqp_optmz.f)
+set(SLSQP_SOURCES ${external_dir}/slsqp/slsqp_optmz.f)
 add_library(slsqplib STATIC ${SLSQP_SOURCES})
 if(CMAKE_Fortran_COMPILER_ID MATCHES "IntelLLVM")
   target_compile_options(slsqplib PRIVATE "SHELL:-warn nointerfaces"
@@ -364,8 +428,8 @@ if(BUILD_SMACOS)
       ${CMAKE_BINARY_DIR}/mod_smacos
       ${CMAKE_BINARY_DIR}/mod
       ${CMAKE_BINARY_DIR}/mod_giza
-      ${CMAKE_CURRENT_SOURCE_DIR}/macos_f90/giza/src
-      ${CMAKE_BINARY_DIR}/macos_f90/giza/src
+      ${external_dir}/giza/src
+      ${CMAKE_BINARY_DIR}/external/giza/src
   )
   target_link_libraries(smacos PRIVATE
       fitslib
@@ -395,13 +459,37 @@ if(APPLE)
     set(READLINE_LIB "")
   endif()
 elseif(NOT WIN32)
-  set(READLINE_ROOT "${smacos_src_dir}/readline-8.2")
+  set(READLINE_ROOT "${external_dir}/readline-8.2")
   set(READLINE_LIB  "${READLINE_ROOT}/libreadline.a")
   if(NOT EXISTS "${READLINE_LIB}")
-    message(WARNING "Bundled libreadline.a not found — arrow-key/history support disabled.")
-    set(READLINE_LIB "")
+    # Fresh clones carry the readline-8.2 SOURCES but not the built .a —
+    # build it once, in-tree, so the interactive CLI keeps its prompts
+    # and history without a manual pre-build step.
+    message(STATUS "Bundled libreadline.a not found — building readline-8.2 (one-time)...")
+    execute_process(COMMAND sh configure --disable-shared
+                    WORKING_DIRECTORY "${READLINE_ROOT}"
+                    RESULT_VARIABLE _rl_cfg OUTPUT_QUIET ERROR_QUIET)
+    if(_rl_cfg EQUAL 0)
+      execute_process(COMMAND make -j4
+                      WORKING_DIRECTORY "${READLINE_ROOT}"
+                      RESULT_VARIABLE _rl_make OUTPUT_QUIET ERROR_QUIET)
+    endif()
+    if(NOT EXISTS "${READLINE_LIB}")
+      message(WARNING "readline-8.2 auto-build FAILED — macos builds WITHOUT "
+        "readline: arrow-key history is disabled and interactive sub-prompts "
+        "fall back to plain printed prompts.  To restore readline: "
+        "cd external/readline-8.2 && ./configure --disable-shared && make, "
+        "then re-run cmake.")
+      set(READLINE_LIB "")
+    endif()
   endif()
 else()
+  set(READLINE_LIB "")
+endif()
+# Test hook: force the non-readline fallback path on any platform
+# (-DMACOS_FORCE_NO_READLINE=ON) to exercise the printed-prompt fallback.
+option(MACOS_FORCE_NO_READLINE "Build without readline (test the fallback prompt path)" OFF)
+if(MACOS_FORCE_NO_READLINE)
   set(READLINE_LIB "")
 endif()
 
@@ -417,8 +505,8 @@ if(BUILD_MACOS)
       ${fits_src_dir}
       ${CMAKE_BINARY_DIR}/mod_macos
       ${CMAKE_BINARY_DIR}/mod_giza
-      ${CMAKE_CURRENT_SOURCE_DIR}/macos_f90/giza/src
-      ${CMAKE_BINARY_DIR}/macos_f90/giza/src
+      ${external_dir}/giza/src
+      ${CMAKE_BINARY_DIR}/external/giza/src
   )
   if(READLINE_LIB)
     target_include_directories(macos PRIVATE ${READLINE_ROOT})
@@ -443,6 +531,14 @@ if(BUILD_MACOS)
     target_link_options(macos PRIVATE -Wl,--disable-new-dtags)
   endif()
 endif()
+
+# Give the targets that compile param_mod.F the built-in data directory.
+foreach(_t smacos macos)
+  if(TARGET ${_t})
+    target_compile_definitions(${_t} PRIVATE MACOS_BUILD_LOC_INC)
+    target_include_directories(${_t} PRIVATE "${MACOS_GENERATED_DIR}")
+  endif()
+endforeach()
 
 # SMACOS Driver Executable
 if(BUILD_SMACOS_DVR)
@@ -471,8 +567,8 @@ if(BUILD_SMACOS_DVR)
       ${CMAKE_BINARY_DIR}/mod_smacos
       ${CMAKE_BINARY_DIR}/mod
       ${CMAKE_BINARY_DIR}/mod_giza
-      ${CMAKE_CURRENT_SOURCE_DIR}/macos_f90/giza/src
-      ${CMAKE_BINARY_DIR}/macos_f90/giza/src
+      ${external_dir}/giza/src
+      ${CMAKE_BINARY_DIR}/external/giza/src
   )
   add_dependencies(smacos_dvr macos smacos)
   target_link_libraries(smacos_dvr PRIVATE
@@ -504,15 +600,19 @@ endif()
 
 # ==============================================================================
 # GMI MATLAB mex interface (Linux + Windows)
-# Build logic lives in GMI/CMakeLists.txt — cross-platform, auto-detects MATLAB.
+# Build logic lives in app/GMI/CMakeLists.txt — cross-platform, auto-detects MATLAB.
 # ==============================================================================
 if(BUILD_GMI)
-  # GMI/ is at the MACOS_resources repo root, a sibling of this macos repo:
-  #   <parent>/macos/CMakeLists.txt  ->  <parent>/MACOS_resources/GMI
-  # Same relative layout on Linux and Windows, so no platform split is needed.
-  set(_gmi_default "${CMAKE_CURRENT_SOURCE_DIR}/../MACOS_resources/GMI")
+  # GMI is in app/GMI.  A build tree made before it moved there has the old
+  # directory in its cache; that value is replaced, with a warning.
+  set(_gmi_default "${CMAKE_CURRENT_SOURCE_DIR}/app/GMI")
   set(GMI_SRC_DIR "${_gmi_default}" CACHE PATH
       "Directory containing GMI.F, GMIG.F and CMakeLists.txt")
+  if(NOT EXISTS "${GMI_SRC_DIR}/GMI.F" AND EXISTS "${_gmi_default}/GMI.F")
+    message(WARNING "GMI_SRC_DIR=${GMI_SRC_DIR} does not hold GMI.F; using ${_gmi_default} instead.")
+    set(GMI_SRC_DIR "${_gmi_default}" CACHE PATH
+        "Directory containing GMI.F, GMIG.F and CMakeLists.txt" FORCE)
+  endif()
   if(NOT EXISTS "${GMI_SRC_DIR}/GMI.F")
     message(FATAL_ERROR "GMI.F not found in ${GMI_SRC_DIR}
 Set -DGMI_SRC_DIR=<path> on the cmake command line.")
@@ -522,16 +622,20 @@ endif()
 
 # ==============================================================================
 # mmacos MATLAB MEX interface (Linux + Windows)
-# Build logic lives in mmacos/CMakeLists.txt — cross-platform, auto-detects
+# Build logic lives in app/mmacos/CMakeLists.txt — cross-platform, auto-detects
 # MATLAB.  gfortran default; override with -DCMAKE_Fortran_COMPILER=ifx.
 # ==============================================================================
 if(BUILD_MMACOS)
-  # mmacos/ is at the MACOS_resources repo root, a sibling of this macos repo:
-  #   <parent>/macos/CMakeLists.txt  ->  <parent>/MACOS_resources/mmacos
-  # Same relative layout on Linux and Windows, so no platform split is needed.
-  set(_mmacos_default "${CMAKE_CURRENT_SOURCE_DIR}/../MACOS_resources/mmacos")
+  # mmacos is in app/mmacos.  A build tree made before it moved there has the
+  # old directory in its cache; that value is replaced, with a warning.
+  set(_mmacos_default "${CMAKE_CURRENT_SOURCE_DIR}/app/mmacos")
   set(MMACOS_SRC_DIR "${_mmacos_default}" CACHE PATH
       "Directory containing mmacos's CMakeLists.txt (mmacos_mex.F may be directly here or under src/)")
+  if(NOT EXISTS "${MMACOS_SRC_DIR}/CMakeLists.txt" AND EXISTS "${_mmacos_default}/CMakeLists.txt")
+    message(WARNING "MMACOS_SRC_DIR=${MMACOS_SRC_DIR} does not hold mmacos; using ${_mmacos_default} instead.")
+    set(MMACOS_SRC_DIR "${_mmacos_default}" CACHE PATH
+        "Directory containing mmacos's CMakeLists.txt (mmacos_mex.F may be directly here or under src/)" FORCE)
+  endif()
   # Newer mmacos checkouts (with their own mmacos/CMakeLists.txt) keep
   # Fortran sources under mmacos/src/ rather than directly in mmacos/.
   # Check both locations so this works against older and newer layouts.
@@ -558,4 +662,21 @@ Set -DMMACOS_SRC_DIR=<path> on the cmake command line.")
   endif()
 
   add_subdirectory("${MMACOS_SRC_DIR}" "${CMAKE_BINARY_DIR}/mmacos")
+endif()
+
+# ==============================================================================
+# pymacos Python extension (pymacosf90 .pyd / .so)
+# Build logic lives in app/pymacos/src/cmake/CMakeLists.txt, which also builds
+# standalone against a finished macos tree.  Included here, it links this
+# build's smacos target.  Build files go to <build>/pymacos; the extension
+# itself goes into app/pymacos/src/pymacos/, beside macos.py, where the tests
+# and `import pymacos` find it.
+# ==============================================================================
+if(BUILD_PYMACOS)
+  if(NOT BUILD_SMACOS)
+    message(FATAL_ERROR "BUILD_PYMACOS=ON needs BUILD_SMACOS=ON: pymacos links "
+                        "the smacos library and reads its mod_smacos modules.")
+  endif()
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/app/pymacos/src/cmake"
+                   "${CMAKE_BINARY_DIR}/pymacos")
 endif()

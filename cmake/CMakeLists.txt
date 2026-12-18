@@ -176,7 +176,7 @@ set(Fortran_FLAGS_Lib_SMACOS "${FFlags_SMACOS}")
 
 
 # Common variables
-set(smacos_src_dir "${CMAKE_SOURCE_DIR}/../macos_f90")
+set(smacos_src_dir "${CMAKE_SOURCE_DIR}/../src")
 cmake_path(ABSOLUTE_PATH smacos_src_dir NORMALIZE OUTPUT_VARIABLE smacos_src_dir)  # eliminate /../
 
 set(lib_bin_dir    "${CMAKE_BINARY_DIR}/libs")
@@ -329,6 +329,7 @@ add_library(smacos STATIC
       ${smacos_src_dir}/lohpars_mod.F
       ${smacos_src_dir}/macos_IO.f90
       ${smacos_src_dir}/param_mod.F
+      ${smacos_src_dir}/emsg_mod.F90
       ${smacos_src_dir}/elt_mod.F
       ${smacos_src_dir}/nn_util.F
       ${smacos_src_dir}/mathsub.F

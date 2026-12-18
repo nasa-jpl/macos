@@ -1,0 +1,26 @@
+# The slope of a GridData figure is applied along the grid's own frame (2026-12).  A collimated beam
+# along +z meets a flat MIRROR whose grid is a ramp of slope 1e-4, along the grid's x in two decks and
+# along its y in two.  The height is along the mirror's normal, toward the source, so the surface is
+# z = 0.2 - 1e-4 x (or y); the textbook reflection of the ray (0,0,1) travels along (-2e-4, 0, -1), and on
+# the detector 0.1 back along the beam the spot's centroid lies at -2.0000e-5 on the ramp's axis and at
+# zero on the other.  tst_gridslope_x.in and _y.in give the grid's frame (pData..zData) alone;
+# their twins _x_mon.in and _y_mon.in also write pMon..zMon equal to it.  All four must land alike.
+# Pre-fix: the engine read the grid's place along xData, yData but applied its slope along xMon, yMon,
+# whose defaults are not the grid's frame: _x.in landed at +2.0000e-5 (the wrong side) and _y.in at
+# zero (no turn at all), while both twins were right -- red on the two plain decks.
+# The spots are plotted to /null (asked once), not written as TEXT: a TEXT spot is a file beside the deck.
+cd $ROOT/tests/ZGD_test_files
+old $ROOT/tests/ZGD_test_files/tst_gridslope_x.in
+spot 3 tout
+/null
+old $ROOT/tests/ZGD_test_files/tst_gridslope_x_mon.in
+spot 3 tout
+old $ROOT/tests/ZGD_test_files/tst_gridslope_y.in
+spot 3 tout
+old $ROOT/tests/ZGD_test_files/tst_gridslope_y_mon.in
+spot 3 tout
+# EXPECT: tst_gridslope_x\.in\s+being loaded(?:(?!being loaded)[\s\S])*?Centroid of spot diagram: x=-2\.0000\d*D-05 y=\s*(?:-?\d\.\d+D-(?:1\d|[2-9]\d)|-?0\.0+D\+00)
+# EXPECT: tst_gridslope_x_mon\.in\s+being loaded(?:(?!being loaded)[\s\S])*?Centroid of spot diagram: x=-2\.0000\d*D-05 y=\s*(?:-?\d\.\d+D-(?:1\d|[2-9]\d)|-?0\.0+D\+00)
+# EXPECT: tst_gridslope_y\.in\s+being loaded(?:(?!being loaded)[\s\S])*?Centroid of spot diagram: x=\s*(?:-?\d\.\d+D-(?:1\d|[2-9]\d)|-?0\.0+D\+00) y=-2\.0000\d*D-05
+# EXPECT: tst_gridslope_y_mon\.in\s+being loaded(?:(?!being loaded)[\s\S])*?Centroid of spot diagram: x=\s*(?:-?\d\.\d+D-(?:1\d|[2-9]\d)|-?0\.0+D\+00) y=-2\.0000\d*D-05
+# EXPECT-NOT: forrtl

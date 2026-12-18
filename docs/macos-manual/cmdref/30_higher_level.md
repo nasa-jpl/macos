@@ -9,6 +9,24 @@ These packages sit on top of the Part II bindings.  They are under active develo
 
 Parametric telescope design layer: build a System from first-order parameters, add mirrors, solve conics/Zernikes against multi-field wavefront targets, and emit a MACOS .in prescription.
 
+#### design.Bench
+
+`classdef Bench < handle`
+
+MACOS.DESIGN.BENCH  Sequential optical-bench builder (add-optic utilities). B = macos.design.Bench(NAME, ...) starts a bench layout at a point source and lets you append optics ONE AT A TIME, each placed a given DISTANCE along the current chief ray.  The builder tracks the chief ray analytically as it goes -- reflecting it at mirrors and Snell-
+
+<!-- BEGIN NOTES hl-Bench -->
+<!-- END NOTES hl-Bench -->
+
+#### design.Lens
+
+`classdef Lens`
+
+MACOS.DESIGN.LENS  An N-surface refractive element: the lens primitive. L = macos.design.Lens('R', [61.6 -44.2 -128.9], 't', [6 2.5], ... 'glass', {'N-BK7', 'N-SF6'}, 'D', 25, 'name', 'AC254')  A lens is its surfaces and the media between them, in the CODE V sign
+
+<!-- BEGIN NOTES hl-Lens -->
+<!-- END NOTES hl-Lens -->
+
 #### design.System
 
 `classdef System < handle`
@@ -27,6 +45,15 @@ MACOS.DESIGN.TELESCOPE  De-novo two-mirror telescope builder (Sprint 2A-ii). The
 <!-- BEGIN NOTES hl-Telescope -->
 <!-- END NOTES hl-Telescope -->
 
+#### design.add_exit_pupil
+
+`macos.design.info = add_exit_pupil(rx_in, rx_out, opts)`
+
+ADD_EXIT_PUPIL  Give an imported prescription the exit-pupil pair the chain reads.  info = MACOS.DESIGN.ADD_EXIT_PUPIL(RX_IN, RX_OUT) writes RX_OUT: RX_IN with two Return elements inserted immediately BEFORE its terminal FocalPlane --
+
+<!-- BEGIN NOTES hl-add-exit-pupil -->
+<!-- END NOTES hl-add-exit-pupil -->
+
 #### design.add_met
 
 `macos.design.out = add_met(in_path, seg, opts)`
@@ -35,6 +62,51 @@ ADD_MET  Emit Stewart-truss laser metrology into a segmented Rx.  out = macos.de
 
 <!-- BEGIN NOTES hl-add-met -->
 <!-- END NOTES hl-add-met -->
+
+#### design.append_rx
+
+`macos.design.info = append_rx(base_in, add_in, out_in, opts)`
+
+APPEND_RX  Splice one prescription's elements onto the end of another's.  info = MACOS.DESIGN.APPEND_RX(BASE_IN, ADD_IN, OUT_IN) writes OUT_IN: the BASE deck's header and source, then the BASE deck's elements, then the ADD deck's elements renumbered to follow them, then the standard
+
+<!-- BEGIN NOTES hl-append-rx -->
+<!-- END NOTES hl-append-rx -->
+
+#### design.assert_draw_frame_global
+
+`macos.design.assert_draw_frame_global(plane, caller)`
+
+ASSERT_DRAW_FRAME_GLOBAL  Refuse to read draw_rays' U/V as global x,y,z unless the deck's source frame actually is the global frame.  macos.draw_rays does NOT return global coordinates.  It projects each crossing onto the SOURCE / RAY-GRID basis -- DRAW sets
+
+<!-- BEGIN NOTES hl-assert-draw-frame-global -->
+<!-- END NOTES hl-assert-draw-frame-global -->
+
+#### design.camera_emit
+
+`macos.design.E = camera_emit(C, path, opts)`
+
+MACOS.DESIGN.CAMERA_EMIT  Write a Cassegrain camera (macos.design.cass_camera) as a MACOS deck. E = macos.design.camera_emit(C, path) writes PATH and returns the element map, ready for macos.design.lens_eval(E, E.P, theta_deg): E.iObs      the secondary's shadow (Element= Obscuring at the secondary's vertex plane; 0 when C.obscuration is 0)
+
+<!-- BEGIN NOTES hl-camera-emit -->
+<!-- END NOTES hl-camera-emit -->
+
+#### design.cass_camera
+
+`macos.design.C = cass_camera(opts)`
+
+MACOS.DESIGN.CASS_CAMERA  A small dedicated imager: a two-mirror Cassegrain with a refractive relay. C = macos.design.cass_camera('family','rc', 'D',350, 'primary_fnum',1.334, ... 'telescope_fnum',8.956, 'bfd',47.08, 'relay',{L1, z1; L2, z2}, ...) lays out the camera of templates/36_cameras/small_camera (worked case: its deck, small_camera.in): a primary at z = 0, a
+
+<!-- BEGIN NOTES hl-cass-camera -->
+<!-- END NOTES hl-cass-camera -->
+
+#### design.configs_from_table
+
+`macos.design.cfgs = configs_from_table(T, opts)`
+
+MACOS.DESIGN.CONFIGS_FROM_TABLE  Build a configuration array from a schedule. cfgs = macos.design.configs_from_table(T) turns a zoom / compensation SCHEDULE -- the shape one naturally arrives in, a spreadsheet with one row per configuration -- into the 'configs' struct array the macos.dw_d*_multi supervisors and run_sensitivities take.
+
+<!-- BEGIN NOTES hl-configs-from-table -->
+<!-- END NOTES hl-configs-from-table -->
 
 #### design.dldx_analytic
 
@@ -99,6 +171,15 @@ FIELD_RING  Ring field set -- the CIRCULAR-field spec. F = macos.design.field_ri
 <!-- BEGIN NOTES hl-field-ring -->
 <!-- END NOTES hl-field-ring -->
 
+#### design.glass
+
+`macos.design.[n, S] = glass(name, lambda_nm, opts)`
+
+MACOS.DESIGN.GLASS  Refractive index of a catalog glass, from the ENGINE's own table. n = macos.design.glass('N-BK7', 587.56)   index at 587.56 nm [n, S] = ...  also returns the catalog row: S.name   the catalog spelling ('N-BK7'); 'air' for air S.B      1x3 Sellmeier B coefficients
+
+<!-- BEGIN NOTES hl-glass -->
+<!-- END NOTES hl-glass -->
+
 #### design.grid_augment_rx
 
 `macos.design.out = grid_augment_rx(rx_in, rx_out, opts)`
@@ -116,6 +197,60 @@ HEX_TILE  Boundary-true hex tile geometry for a segmented primary. T = macos.des
 
 <!-- BEGIN NOTES hl-hex-tile -->
 <!-- END NOTES hl-hex-tile -->
+
+#### design.ideal_lens
+
+`macos.design.L = ideal_lens(f, D, opts)`
+
+MACOS.DESIGN.IDEAL_LENS  Ideal focusing-lens primitive (2-surface singlet). L = macos.design.ideal_lens(F, D) returns a spec for a singlet of effective focal length F and clear diameter D that images the INFINITE conjugate.  MACOS has no paraxial/ideal-lens engine primitive, so an ideal lens is realized as a refractive singlet
+
+<!-- BEGIN NOTES hl-ideal-lens -->
+<!-- END NOTES hl-ideal-lens -->
+
+#### design.ideal_lens_emit
+
+`macos.design.txt = ideal_lens_emit(L, iElt0, vpt_front, psi, opts)`
+
+MACOS.DESIGN.IDEAL_LENS_EMIT  Render an ideal_lens spec to Rx element text. txt = macos.design.ideal_lens_emit(L, IELT0, VPT_FRONT, PSI) returns the two Refractor element blocks (front + powered, in light order) for the lens spec L (from macos.design.ideal_lens), numbered starting at IELT0, with the FRONT vertex at VPT_FRONT (1x3) and optical axis
+
+<!-- BEGIN NOTES hl-ideal-lens-emit -->
+<!-- END NOTES hl-ideal-lens-emit -->
+
+#### design.lens_catalog
+
+`macos.design.[L, info] = lens_catalog(part, opts)`
+
+MACOS.DESIGN.LENS_CATALOG  A vendor lens from a prescription table, as a macos.design.Lens. L = macos.design.lens_catalog('PAC095AR.14') [L, info] = macos.design.lens_catalog(part, 'file', 'my_parts.txt') parts = macos.design.lens_catalog()          the part names in the table 
+
+<!-- BEGIN NOTES hl-lens-catalog -->
+<!-- END NOTES hl-lens-catalog -->
+
+#### design.lens_emit
+
+`macos.design.E = lens_emit(L, P, path, opts)`
+
+MACOS.DESIGN.LENS_EMIT  Write a lens and its stop as a MACOS evaluation deck. E = macos.design.lens_emit(L, P, path) writes PATH (a .in) for the Lens L with the first-order layout P (macos.design.lens_pupils) and returns the element map: E.iSurf(k)  element index of lens surface k
+
+<!-- BEGIN NOTES hl-lens-emit -->
+<!-- END NOTES hl-lens-emit -->
+
+#### design.lens_eval
+
+`macos.design.F = lens_eval(E, P, theta_deg, opts)`
+
+MACOS.DESIGN.LENS_EVAL  RMS wavefront error and distortion of ONE field of a loaded lens deck. F = macos.design.lens_eval(E, P, theta_deg) evaluates the deck macos.design.lens_emit wrote (E; macos.load_rx(E.path) first) with the first-order layout P (macos.design.lens_pupils) at the semi-field THETA_DEG (+y; 0 for a finite object) and returns
+
+<!-- BEGIN NOTES hl-lens-eval -->
+<!-- END NOTES hl-lens-eval -->
+
+#### design.lens_pupils
+
+`macos.design.P = lens_pupils(L, lambda_nm, opts)`
+
+MACOS.DESIGN.LENS_PUPILS  First-order layout of a lens with its stop: pupils, f-number, image. P = macos.design.lens_pupils(L, lambda_nm, 'stop', [z_s a_s]) P = macos.design.lens_pupils(L, lambda_nm, 'stop', [z_s NaN], 'epd', D)  L is a macos.design.Lens.  The STOP is a plane at z_s (measured from
+
+<!-- BEGIN NOTES hl-lens-pupils -->
+<!-- END NOTES hl-lens-pupils -->
 
 #### design.met_bodies
 
@@ -144,6 +279,15 @@ MET_VIEW  3-D visualization of a segmented-primary laser-MET setup. fig = macos.
 <!-- BEGIN NOTES hl-met-view -->
 <!-- END NOTES hl-met-view -->
 
+#### design.pbs_macneille
+
+`macos.design.S = pbs_macneille(opts)`
+
+MACOS.DESIGN.PBS_MACNEILLE  MacNeille polarizing-beamsplitter cube coating.  S = MACOS.DESIGN.PBS_MACNEILLE(...) returns the layer stack and the substrate index of a MacNeille-type polarizing beamsplitter: a quarter-wave H/L stack cemented between two glass prisms, designed so
+
+<!-- BEGIN NOTES hl-pbs-macneille -->
+<!-- END NOTES hl-pbs-macneille -->
+
 #### design.pie_rings
 
 `macos.design.R = pie_rings(C2, w)`
@@ -161,6 +305,33 @@ PIE_WEDGE_GEOM  Physical pie-wedge edge geometry with UNIFORM gaps. W = macos.de
 
 <!-- BEGIN NOTES hl-pie-wedge-geom -->
 <!-- END NOTES hl-pie-wedge-geom -->
+
+#### design.promote_segments_freeform
+
+`macos.design.out = promote_segments_freeform(rx_in, rx_out, opts)`
+
+PROMOTE_SEGMENTS_FREEFORM  Turn conic optics into inert FreeForm carriers.  out = macos.design.promote_segments_freeform(RX_IN, RX_OUT) rewrites every  Element= Segment  block of RX_IN into a  Surface= FreeForm (SrfType 14) block that carries a MonZernike figure CHANNEL -- so the
+
+<!-- BEGIN NOTES hl-promote-segments-freeform -->
+<!-- END NOTES hl-promote-segments-freeform -->
+
+#### design.prop_layout
+
+`macos.design.info = prop_layout(src, kinds, opts)`
+
+PROP_LAYOUT  Turn a geometric deck into a DIFFRACTION deck.  info = MACOS.DESIGN.PROP_LAYOUT(SRC, KINDS) reads a bare geometric prescription, traces it for the chief-ray geometry, and writes a deck that carries the complex field: focal-mask QUARTETS at the
+
+<!-- BEGIN NOTES hl-prop-layout -->
+<!-- END NOTES hl-prop-layout -->
+
+#### design.psri_bench
+
+`macos.design.G = psri_bench(opts)`
+
+MACOS.DESIGN.PSRI_BENCH  A buildable phase-shifting self-referenced interferometer (P/SRI, Dube et al. 2024) on the DM-gauge bench: the TG96 front end (source, collimator, 7 deg splitter, the 96 mm DM on its leg, back through the splitter) followed by a Mach-Zehnder whose REFERENCE arm carries the point-diffraction pinhole (the waveguide
+
+<!-- BEGIN NOTES hl-psri-bench -->
+<!-- END NOTES hl-psri-bench -->
 
 #### design.seg_apertures
 
@@ -220,19 +391,37 @@ SEGMENT_RX  Segment one element of a MACOS prescription (SegMirMaker splice).  o
 
 `macos.design.out = segmirmaker_run(parent_in, opts)`
 
-SEGMIRMAKER_RUN  Drive the SegMirMaker generator non-interactively.  out = macos.design.segmirmaker_run(parent_in, Name=Value) runs the standalone SegMirMaker binary (segmirmaker/) on a parent MACOS prescription by scripting its interactive dialog over stdin, in a
+SEGMIRMAKER_RUN  Drive the SegMirMaker generator non-interactively.  out = macos.design.segmirmaker_run(parent_in, Name=Value) runs the standalone SegMirMaker binary (tools/segmirmaker/) on a parent MACOS prescription by scripting its interactive dialog over stdin, in a
 
 <!-- BEGIN NOTES hl-segmirmaker-run -->
 <!-- END NOTES hl-segmirmaker-run -->
 
 #### design.seidel_seed
 
-`macos.design.[K, t_focus, EFL] = seidel_seed(R, t_between, D, convex)`
+`macos.design.[K, t_focus, EFL, S] = seidel_seed(R, t_between, D, convex, opts)`
 
-SEIDEL_SEED  Korsch-anastigmat conic seed for a coaxial mirror train. [K, t_focus, EFL] = macos.design.seidel_seed(R, t_between, D) solves the conic constants K (1xN) that null the 3rd-order Seidel spherical, coma and astigmatism sums (S_I, S_II, S_III) for an N-mirror coaxial reflective layout, using the n-flip unfolded paraxial model (ported
+SEIDEL_SEED  Third-order anastigmat conic seed for a coaxial mirror train. [K, t_focus, EFL] = macos.design.seidel_seed(R, t_between, D) solves the conic constants K (1xN) that null the Seidel spherical, coma and astigmatism sums (S_I, S_II, S_III) of an N-mirror coaxial reflective train, and returns the paraxial focus distance t_focus (last mirror ->
 
 <!-- BEGIN NOTES hl-seidel-seed -->
 <!-- END NOTES hl-seidel-seed -->
+
+#### design.seidel_seed_nflip
+
+`macos.design.[K, t_focus, EFL] = seidel_seed_nflip(R, t_between, D, convex)`
+
+SEIDEL_SEED_NFLIP  The 2026-06 n-flip Seidel seed, kept VERBATIM for the record (do not call). [K, t_focus, EFL] = macos.design.seidel_seed(R, t_between, D) solves the conic constants K (1xN) that null the 3rd-order Seidel spherical, coma and astigmatism sums (S_I, S_II, S_III) for an N-mirror coaxial reflective layout, using the n-flip unfolded paraxial model (ported
+
+<!-- BEGIN NOTES hl-seidel-seed-nflip -->
+<!-- END NOTES hl-seidel-seed-nflip -->
+
+#### design.thinfilm_rt
+
+`macos.design.out = thinfilm_rt(layers, n_inc, n_sub, aoi_deg, lambda)`
+
+MACOS.DESIGN.THINFILM_RT  Amplitude/power r and t of a multilayer stack.  OUT = MACOS.DESIGN.THINFILM_RT(LAYERS, N_INC, N_SUB, AOI_DEG, LAMBDA)  Characteristic-matrix (Abeles) solution for a stratified stack, written
+
+<!-- BEGIN NOTES hl-thinfilm-rt -->
+<!-- END NOTES hl-thinfilm-rt -->
 
 #### design.tma_layout
 
@@ -242,6 +431,15 @@ TMA_LAYOUT  Generic on-axis Korsch TMA first-order layout (j18 / JWST form), wit
 
 <!-- BEGIN NOTES hl-tma-layout -->
 <!-- END NOTES hl-tma-layout -->
+
+#### design.twyman_green
+
+`macos.design.G = twyman_green(opts)`
+
+MACOS.DESIGN.TWYMAN_GREEN  Build a compensated Twyman-Green IFO rig. G = macos.design.twyman_green(...) builds BOTH arms of the generic Twyman-Green interferometer (the templates/40_benches/bench_ifo layout) with the Bench add-optic utilities and returns them ready to emit: 
+
+<!-- BEGIN NOTES hl-twyman-green -->
+<!-- END NOTES hl-twyman-green -->
 
 #### design.zern_seg_eval
 

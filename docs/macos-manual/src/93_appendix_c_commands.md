@@ -1,10 +1,10 @@
 <!-- GENERATED FILE — do not edit by hand.
      Regenerate with: python tools/gen_appendix_c.py
-     Source: macos_f90/macos_help.inc  -->
+     Source: src/macos_help.inc  -->
 
 ## APPENDIX C: Complete Command Reference
 
-The following is the complete command list as printed by the HELP command, regenerated from macos_f90/macos_help.inc (single source of truth).  Casing convention: \<UPPER prefix\>\<lower tail\> — the uppercase part is the minimum-match abbreviation tested by the dispatcher.  Tags: \[Rx\] needs a loaded prescription; \[BLD\] needs a built linear model; \[DIFF\] needs a propagated wavefront.  For a full per-command catalog — dialogs, behavior notes, and the mmacos/pymacos programming interfaces — see the companion **MACOS Command Reference** (macosCmdRef.pdf; source in docs/macos-manual/cmdref/).
+The following is the complete command list as printed by the HELP command, regenerated from src/macos_help.inc (single source of truth).  Casing convention: \<UPPER prefix\>\<lower tail\> — the uppercase part is the minimum-match abbreviation tested by the dispatcher.  Tags: \[Rx\] needs a loaded prescription; \[BLD\] needs a built linear model; \[DIFF\] needs a propagated wavefront.  For a full per-command catalog — dialogs, behavior notes, and the mmacos/pymacos programming interfaces — see the companion **MACOS Command Reference** (macosCmdRef.pdf; source in docs/macos-manual/cmdref/).
 
 MACOS command summary
 
@@ -54,8 +54,8 @@ Tags: [Rx]=needs OLD/NEW, [BLD]=needs BUILD,
 #### SOURCE & WAVELENGTH
 
 ```
-   CHIefray    - use chief ray (not centroid) as
-                 the FEX reference point
+   CHIefray    - chief ray as the FEX/SXP pupil-sphere
+                 axis (the default)
    WLENS       - list Rx optimization wavelengths
    SWL         - select wavelength by index
    MULtispec   - multi-color image stacking
@@ -90,7 +90,8 @@ Tags: [Rx]=needs OLD/NEW, [BLD]=needs BUILD,
                  aperture position         [Rx]
    CENter      - center beam in system stop
    STOp        - define system stop element
-   CENTRoid    - use centroid as ref point for FEX
+   CENTRoid    - beam-centroid FEX/SXP axis (opt-in;
+                 the chief ray is the default)
    FFP <x,y>   - find field point that places chief
                  ray at element coordinate
    PFP <x,y>   - find field point that places chief
@@ -162,6 +163,8 @@ Tags: [Rx]=needs OLD/NEW, [BLD]=needs BUILD,
 
 ```
    OPD         - wavefront error map             [Rx]
+   OPDREF      - OPD reference: CHIEF or MEAN
+                 (the chief ray is the default)
    SPOt        - spot diagram                    [Rx]
    ZABerr      - Zernike OPD aberration          [Rx]
    ZCOef       - Zernike coefficient extraction  [Rx]

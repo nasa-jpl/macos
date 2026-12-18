@@ -1,0 +1,49 @@
+{
+ "section": "10_telescopes",
+ "entry": "run(fullfile(pwd,'sz_tma.m'));",
+ "knobs": {
+  "file": "sz_tma.m",
+  "from": "^% =+  KNOBS",
+  "to": "^% =+$"
+ },
+ "figure": "sz_tma_wfe.png",
+ "run": {
+  "from": "\\n\\[1\\]",
+  "to": "\\n\\[10\\] design report:"
+ },
+ "pins": [
+  {
+   "name": "start",
+   "pattern": "confocal start: (\\S+) waves on axis",
+   "rule": "printed",
+   "format": "%.5f"
+  },
+  {
+   "name": "worst0",
+   "pattern": "\\+-2': worst (\\S+) -> ",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "worst",
+   "pattern": "\\+-2': worst \\S+ -> (\\S+),",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "area",
+   "pattern": "area-wtd (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "edgepv",
+   "pattern": "\\(\\+2\\.00, \\+0\\.00\\)\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.3f"
+  }
+ ],
+ "caption": "RMS wavefront error over the \u00b12\u2032 field after the field polish (`sz_tma_wfe.png`), waves at 1 \u00b5m.",
+ "number": "Figuring each mirror alone leaves %pin:p2_sz_tma_start% waves at the field center; the one polish over the field then takes the worst point from %pin:p2_sz_tma_worst0% to %pin:p2_sz_tma_worst% waves (%pin:p2_sz_tma_edgepv% waves peak to valley at the field edge), %pin:p2_sz_tma_area% area-weighted over \u00b12\u2032: diffraction limited at 1 \u00b5m over the design field. The README has the trade against M3's radius.",
+ "prompt": "Using templates/10_telescopes/sz_tma, rerun the design with M3's radius at 4.5 m, and tell me the worst and area-weighted residual over the \u00b12\u2032 field and the envelope from the design report."
+}

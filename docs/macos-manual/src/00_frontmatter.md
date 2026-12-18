@@ -1,8 +1,24 @@
-# Modeling and Analysis for Controlled Optical Systems
+::: {custom-style="Title"}
+MACOS Manual
+:::
 
-**MACOS Manual — Version 4.2 (beta)**
+```{=openxml}
+<w:p><w:pPr><w:spacing w:before="6600" w:after="0"/></w:pPr></w:p>
+```
 
+::: {custom-style="Subtitle"}
+Modeling and Analysis for Controlled Optical Systems
+:::
+
+::: {custom-style="Subtitle"}
+Version 4.00 (beta) --- October 2026
+:::
+
+::: {custom-style="Subtitle"}
 Jet Propulsion Laboratory, California Institute of Technology
+:::
+
+\newpage
 
 #### Contact
 
@@ -27,4 +43,21 @@ U.S. Government sponsorship of parts of MACOS under NASA Contract NAS7-918 is ac
 
 #### Installation
 
-A separate installation manual is provided with the distribution.
+MACOS is distributed as one git repository on GitHub, `macos`: the engine and this manual, with the MATLAB and Python bindings, the templates and the design tools in the same repository (until 2026-11 they were in a second repository, `MACOS_resources`):
+
+    git clone git@github.com:nasa-jpl/macos.git
+    cd macos
+    source ./makems.sh release            # the engine and the macos command-line program (ifx)
+    source ./makems.sh release gfortran   # the same with gfortran (the build the MATLAB interface links)
+
+`makems.sh` builds the engine library and the interactive program into `build_release[_gfortran]/bin/macos`; `makeall.sh` adds the SMACOS driver and the GMI MATLAB interface. The requirements (CMake, a Fortran compiler -- Intel ifx or gfortran -- and gcc), the Linux, macOS and Windows notes and the debug builds are in `BUILD.md` at the top of the `macos` repository; the branch model is in `BRANCHES.md`. The MATLAB interface (`mmacos`, built by its `run_mmacos_tests.sh`) and the Python package (`pymacos`) each carry their own README. Access to the repositories is by invitation; write to the contact above.
+
+\newpage
+
+::: {custom-style="TOC Heading"}
+Contents
+:::
+
+```{=openxml}
+<w:p><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> TOC \o "1-3" \h \z \u </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>(contents -- update the field)</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>
+```
