@@ -213,8 +213,19 @@ default: $(MEX_NAME).$(MEXTAG)
 print-mextag:
 	@echo $(MEXTAG)
 
-$(MEX_NAME).$(MEXTAG): GMI.o GMIG.o $(SMACOS_LIBS)
-	$(FC) $(LDFLAGS) -o $(MEX_NAME).$(MEXTAG) GMI.o GMIG.o $(SMACOS_LIBS) $(SLSQP_LIB) $(FITS_LIB) $(NPSOL_LIBS) $(POST_LIBS)
+# macOS: keep libgfortran loaded until MATLAB exits, or `matlab -batch` crashes
+# at exit after a prescription load (status 137).  The reason is in the source;
+# app/mmacos/Makefile links the same file.
+PIN_OBJS :=
+ifeq ($(OS),Darwin)
+  PIN_SRC  := $(GMI_DIR)/../mex_common/mac_pin_libgfortran.c
+  PIN_OBJS := mac_pin_libgfortran.o
+mac_pin_libgfortran.o: $(PIN_SRC)
+	cc -O2 -fPIC -c $(PIN_SRC) -o $@
+endif
+
+$(MEX_NAME).$(MEXTAG): GMI.o GMIG.o $(PIN_OBJS) $(SMACOS_LIBS)
+	$(FC) $(LDFLAGS) -o $(MEX_NAME).$(MEXTAG) GMI.o GMIG.o $(PIN_OBJS) $(SMACOS_LIBS) $(SLSQP_LIB) $(FITS_LIB) $(NPSOL_LIBS) $(POST_LIBS)
 
 # --- Force objects to rebuild when the compiler (FC) changes -----------
 # GMI.o/GMIG.o live in this flat directory, shared between the gfortran
