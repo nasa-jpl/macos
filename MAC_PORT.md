@@ -99,6 +99,19 @@ maps differ by 6 to 12 units of round-off of the chief-ray path, eps x L (e2e_pi
 (`app/GMI/regression/lib/ref_tolerance.m`), the same rule in both decks' units.
 
 ### The load-bearing gotchas (still bite)
+- **MATLAB crashing at exit after a prescription load — closed by
+  `app/mex_common/mac_pin_libgfortran.c`.** With Homebrew GCC 16.2, MATLAB R2026b and
+  macOS 27.3, any `matlab -batch` that loaded a prescription through mmacos or GMI ended
+  with a segmentation violation in `_pthread_tsd_cleanup` and status 137, after the work
+  was done. The first Fortran file read makes libgfortran register a
+  thread-specific-data destructor on MATLAB's interpreter thread; at exit MATLAB unloads
+  the MEX and libgfortran with it, and the thread then calls the destructor in unmapped
+  memory. The file's load-time constructor re-opens libgfortran `RTLD_NODELETE`, so it
+  stays mapped until the process ends. It is linked on macOS only: by both Makefiles, and
+  by the mmacos CMake build as an OBJECT library of its own (the mex target's compile
+  options are gfortran's, which a C compiler rejects; and a static library would drop a
+  file that nothing calls). GCC 16.1 with R2024a on macOS 26.7 does not crash, and the
+  pin changes nothing there.
 - **`macos_param.txt` + MEX = SIGSEGV — closed for a build run in its own
   tree.** `init` loads `macos_param.txt` from cwd, exe dir, `$MACOS_HOME`, then
   the data directory the build recorded at configure time (`BUILD.md`, "Where
@@ -138,6 +151,23 @@ maps differ by 6 to 12 units of round-off of the chief-ray path, eps x L (e2e_pi
 ---
 
 ## Part 2 — Validation record
+
+### 2026-12-19 — the exit-crash pin (`app/mex_common/mac_pin_libgfortran.c`), on two Macs
+The reproduction, from `app/mmacos`:
+`matlab -batch "run('mmacos_setup.m'); macos.init(128); macos.load_rx('<clone>/macos/docs/macos-manual/examples/Cassegrain.in'); disp('LOAD_OK')"; echo "exit status $?"`.
+
+| Machine | Build of the mex | Without the pin | With the pin |
+|---|---|---|---|
+| M1 Max, macOS 26.7.3, gfortran 16.1.0, MATLAB R2024a | Makefile | `LOAD_OK`, status 0 | `LOAD_OK`, status 0 |
+| Mac mini (Apple silicon), macOS 27.3, gfortran 16.2.0, MATLAB R2026b | Makefile | `LOAD_OK`, then status 137, twice | `LOAD_OK`, status 0, twice |
+| the same Mac mini | CMake, `app/mmacos` alone, Ninja | `LOAD_OK`, then status 137, twice | `LOAD_OK`, status 0, twice |
+
+On the M1 Max, with the pin linked into the mmacos mex and GMI: mmacos fast **863 pass, 0 fail,
+2 incomplete** and GMI **7 of 7**, test by test the same as the 4.0.0 gate on `161dfd0b` (the 2
+incomplete are the workbook pair, which needs LibreOffice). `nm` shows `_mac_pin_libgfortran` in
+both bundles. **Not run with the pin:** the non-fast mmacos groups; pymacos, which does not link the
+file; an Intel Mac. One trap when taking the pin out again: `makegmi.sh` does not relink a GMI
+bundle that is newer than its objects, so remove `app/GMI/GMI.mexmaca64` first.
 
 ### 2026-11-18 — full gate on the merged `mr_merge` (`b5b37c34`, fresh clone, gfortran 16.1.0, MATLAB R2024a arm64)
 The whole reorganization (#75–#82, #87), the GMI Mac port, the rebuilt manuals and the print fix,
