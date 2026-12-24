@@ -87,7 +87,9 @@ and the wavefront error over the field, the request's ±1′:
 ### Checking the assistant's work
 
 The deliverable is the prescription `s1_telescope.in`; everything else in the run is evidence for
-it. Its source block and first element, as emitted by the design layer:
+it. The repository carries this run's copy at `docs/mmacos-manual/examples/s1_telescope.in`, the
+file the pymacos Manual's Section 1 analyzes. Its source block and first element, as emitted by the
+design layer:
 
 <!-- transcript: ch01_rx_head -->
 
