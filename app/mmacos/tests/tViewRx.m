@@ -225,12 +225,58 @@ classdef tViewRx < matlab.unittest.TestCase
             tc.verifyLessThanOrEqual(max(far), 1e-9 * norm(vp), ...
                 'each stopped ray ends at a crossing of the secondary, not on a segment or on the next surface');
         end
+
+        function test_view_rx_segment_own_aperture(tc)
+            % A ray that a segment's own aperture stops is not drawn past
+            % that segment.  view_rx reads the stopping element from the
+            % engine's record of its full trace.  When it found the element
+            % by stepping traces, which cannot step to a segment, it took
+            % such a ray as stopped at the next element after the segments
+            % and drew it in the vignetted color as far as the secondary.
+            % Planted: segment S3 of SegDemo.in with an aperture half as
+            % wide as its nearest ray, so that it stops every ray it meets.
+            c0 = onCleanup(@() macos.load_rx(fullfile(tc.man, 'CassWithExitPupil.in'))); %#ok<NASGU>
+            src = fullfile(tc.man, 'SegDemo.in');
+            macos.load_rx(src);
+            k3 = 3;
+            tc.assertEqual(macos.get_elt_info(k3).type, 'Segment');
+            macos.ray_hist('on');  t = macos.trace();  h = macos.ray_hist(t.nRays);  macos.ray_hist('off');
+            vp = macos.get_elt_vpt(k3);  vp = vp(:);
+            on = h.ok(:, k3 + 1);
+            tc.assertGreaterThan(nnz(on), 10, 'rays meet S3');
+            P = reshape(h.P(:, on, k3 + 1), 3, []);
+            dmin = min(vecnorm(P(1:2, :) - vp(1:2)));  % the nearest ray to the vertex; the segment's axis is z
+            [n0, red0] = ray_lines_(macos.view_rx('visible', false));
+            tc.assertEqual(red0, 0, 'no ray is stopped in the deck as it ships');
+            small = [tempname '.in'];
+            cs = onCleanup(@() delete_if_(small)); %#ok<NASGU>
+            fid = fopen(small, 'w');
+            fwrite(fid, plant_aperture_(fileread(src), 'S3', 0.5 * dmin));
+            fclose(fid);
+            macos.load_rx(small);
+            t = macos.trace();
+            st = macos.get_ray_status(t.nRays);
+            tc.assertEqual(nnz(st.status == 1 & st.fail_elt == k3), nnz(on), ...
+                'the engine stops every ray that met S3, at S3');
+            [n1, red1] = ray_lines_(macos.view_rx('visible', false));
+            tc.verifyEqual(red1, 0, 'no stopped ray is drawn on to the secondary');
+            tc.verifyLessThan(n1, n0, 'the drawn rays that met S3 are gone');
+        end
     end
 end
 
 % ---------------------------------------------------------------------------
 function delete_if_(f)
 if exist(f, 'file'), delete(f); end
+end
+
+function [n, nred] = ray_lines_(fig)
+% the drawn rays of a view_rx figure, by color: those with light, and those an aperture stopped; closes the figure
+ln = findobj(fig, 'Type', 'line');
+c = arrayfun(@(l) round(l.Color(1:3), 2), ln, 'UniformOutput', false);
+n = nnz(cellfun(@(x) isequal(x, [0.00 0.62 0.10]), c));
+nred = nnz(cellfun(@(x) isequal(x, [0.85 0.25 0.20]), c));
+close(fig);
 end
 
 function ks = seg_elts_()
