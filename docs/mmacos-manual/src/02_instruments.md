@@ -42,16 +42,18 @@ run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s2_instrument.m')
 
 The stage reloads the stage-1 design, appends the relay, and solves the telescope and the relay
 together (the figures of M2 and M3 keep refining as the field widens). It finds the science-field
-center itself: one solve at a starting guess, a ±3′ map of the wavefront error, the chief ray moved
-to the centroid of the region under 0.02 waves, and one solve again there. Last, it fits the best
+center itself: one solve at a starting guess, a ±3′ map of the wavefront error (measured as Section
+1's map is: at the exit pupil, against each field point's chief-ray sphere, mean removed, tilt kept),
+the chief ray moved to the centroid of the region under 0.02 waves, and one solve again there. Last, it fits the best
 detector plane through a grid of measured field foci and polishes the figures once more on that
 detector, so that the report describes the design as it is saved. Its report is the Section 1 report
 with an addendum:
 
 <!-- transcript: ch02_report -->
 
-The ladder is in waves at 500 nm, with tilt removed, about the adopted field center (`bias` at the
-top of the field table). Every ring through 2′ is under the Maréchal bar of 0.071 waves, with room to
+The ladder is in waves at 500 nm, measured as in Section 1 (exit pupil, chief-ray sphere; `raw` with
+the mean removed, `-tilt` with the mean and tilt removed), about the adopted field center (`bias` at
+the top of the field table). Every ring through 2′ is under the Maréchal bar of 0.071 waves, with room to
 spare: compare the 2′ row, and its Strehl ratio, with the Section 1 report's, where the telescope
 alone was just inside the bar. The rings are nearly equal, the center included: the relay's field is
 curved across the ring's width, and the closing polish balances that curvature over the whole field
@@ -64,9 +66,24 @@ down when the distortion is already under its bar), and after the closing polish
 **FIGURE 4** The telescope with its Offner relay (`macos.view_std`): front, back, isometric and side
 views, the elements labeled by number.
 
+The wavefront at the field point the file carries, read on the exit pupil's reference sphere:
+
+<!-- transcript: ch02_wavefront -->
+
+![](media/ch02_wavefront.png)
+
+**FIGURE 5** The wavefront at the exit pupil of the telescope with its relay, at the design's field point: optical path difference against the chief ray on the reference sphere that
+`macos.fex` centers on the chief ray, in nm. Nothing is fitted or removed. Columns run along the
+source grid's x axis and rows along its y axis; white pixels hold no ray. Over the
+%pin:ch02_wavefront_nrays% rays that reach the pupil the wavefront error is %pin:ch02_wavefront_rms_nm% nm rms, about
+their mean, and %pin:ch02_wavefront_pv_nm% nm peak to valley.
+
+and the rms over the field:
+
 ![](media/ch02_wfe_field.png)
 
-**FIGURE 5** RMS wavefront error over ±3′ of field about the adopted center (waves at 500 nm); the
+**FIGURE 6** RMS wavefront error over ±3′ of field about the adopted center (waves at 500 nm; at the exit pupil,
+against each field point's chief-ray sphere, mean removed, tilt kept); the
 white box is the ±2′ science field.
 
 ### A coronagraph behind the telescope
@@ -116,7 +133,10 @@ dig a dark zone on both sides of the star. A DM2 at a second image of the pupil 
 pair to one phase corrector.
 
 On axis, %pin:ch02_ctb_pass% of %pin:ch02_ctb_rays% rays reach the detector, the same rays the
-telescope passes on its own, and the wavefront there is %pin:ch02_ctb_wfe% rms. The beam on DM1 is
+telescope passes on its own. The rms optical path difference there, against the chief ray, is
+%pin:ch02_ctb_wfe%. That number is from a trace to the detector; at a focal plane the path
+differences are not the wavefront, and this train has no exit-pupil element to read the wavefront
+on. It serves below as a check that folding the train changes nothing. The beam on DM1 is
 an ellipse, %pin:ch02_ctb_ell_a% × %pin:ch02_ctb_ell_b% mm, not a circle: the telescope's beam is
 slightly anamorphic, %pin:ch02_ctb_fno_u% and %pin:ch02_ctb_fno_v% along the two axes of its pupil,
 because the science field sits off the telescope's axis.
@@ -144,12 +164,12 @@ and `ctb_fold_measure` gates it:
 
 ![](media/ch02_ctb_view.png)
 
-**FIGURE 6** The stage-2 telescope with the CTB folded behind it (`macos.view_std`). At this scale
+**FIGURE 7** The stage-2 telescope with the CTB folded behind it (`macos.view_std`). At this scale
 the CTB is the small accordion behind the primary, standing up from the bench plane.
 
 ![](media/ch02_ctb_bench.png)
 
-**FIGURE 7** The folded CTB (`macos.view_rx`). Left, the bench alone in elevation, z up and the
+**FIGURE 8** The folded CTB (`macos.view_rx`). Left, the bench alone in elevation, z up and the
 primary's vertex at z = 0: E1 the added fold F0 on the converging feed, E2 OAP1, E3 DM1, E4 DM2, E10
 the focal-plane mask, E12 the Lyot stop, E18 the detector. Right, the whole train in plan, looking
 down z, inside the telescope's own %pin:ch02_fold_gate% envelope (dashed).
@@ -160,8 +180,8 @@ accordion then runs in the vertical plane behind the instrument bench, with its 
 once after DM2 so that the chain climbs to %pin:ch02_fold_zmax% behind the primary's vertex and then
 comes back down; every other surface stays at the template's %pin:ch02_fold_aoi_max%, and the relay is
 the template's. Each gate is a number. %pin:ch02_fold_rays% rays reach the detector, the same rays as
-the unfolded train, and the wavefront there is %pin:ch02_fold_wfe%, the difference from the unfolded one
-%pin:ch02_fold_wfe_dev%: a flat fold is an isometry. The DM2 walk at 10″ is %pin:ch02_fold_walk10%,
+the unfolded train, and the rms path difference at the detector is %pin:ch02_fold_wfe%, the difference
+from the unfolded one %pin:ch02_fold_wfe_dev%: a flat fold is an isometry. The DM2 walk at 10″ is %pin:ch02_fold_walk10%,
 %pin:ch02_fold_walk_dev% from the unfolded table's and not identical, because turning the accordion
 into the vertical plane rotates each OAP's off-axis direction against the telescope's anamorphic
 beam. The CTB's bodies stay %pin:ch02_fold_margin% inside the envelope, %pin:ch02_fold_clear% from
@@ -201,12 +221,12 @@ zero print as a bound (`<`): their last digits differ between machines.
 
 ![](media/ch02_bench_params.png)
 
-**FIGURE 8** The bench's inputs (`bench_layout_params.png`): the legs, in millimetres, are the
+**FIGURE 9** The bench's inputs (`bench_layout_params.png`): the legs, in millimetres, are the
 `add_*` distance arguments; the source cone and the stop set the pupil.
 
 ![](media/ch02_bench_view.png)
 
-**FIGURE 9** The optimized bench, %pin:ch02_bench_nelt% elements (`macos.view_std`).
+**FIGURE 10** The optimized bench, %pin:ch02_bench_nelt% elements (`macos.view_std`).
 
 ### When not to split: a small dedicated imager
 

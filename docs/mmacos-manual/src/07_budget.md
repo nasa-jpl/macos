@@ -61,8 +61,8 @@ error (%pin:ch07_wfs_sensing_error% nm, the part of 3 nm of white noise the cont
 
 ![](media/ch07_budget.png)
 
-**FIGURE 21** The per-group chart the runner draws (`e5hex1_budget.png`). It shows the alignment
-groups only: the actuator and sensing rows, which make up the 3.16 nm in its title, are not in it,
+**FIGURE 24** The per-group chart the runner draws (`e5hex1_budget.png`). It shows the alignment
+groups only: the actuator and sensing rows, which make up the total in its title (%pin:ch07_post% nm in the report), are not in it,
 and the controlled groups' bars are the projection residuals, numerical zeros (the report prints
 them as `< 1e-06`).
 

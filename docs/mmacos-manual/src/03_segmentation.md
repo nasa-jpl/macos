@@ -55,16 +55,40 @@ grid.
 
 ![](media/ch03_footprints_pie.png)
 
-**FIGURE 10** The pie: each segment's traced footprint (`macos.design.seg_footprints`, found by poking
+**FIGURE 11** The pie: each segment's traced footprint (`macos.design.seg_footprints`, found by poking
 each segment and differencing the trace) and the aperture polygons emitted into the deck (black).
 
 ![](media/ch03_footprints_hex2.png)
 
-**FIGURE 11** The hex, the same way.
+**FIGURE 12** The hex, the same way.
 
 ![](media/ch03_views_pie.png)
 
-**FIGURE 12** The segmented system, `e2e_pie.in` (`macos.view_std`).
+**FIGURE 13** The segmented system, `e2e_pie.in` (`macos.view_std`).
+
+The wavefront of each segmented deck at the field point it carries, read on the exit pupil's
+reference sphere. The segments are as designed, so the map is the parent telescope's wavefront with
+the gaps and the segments' edges cut out of it:
+
+<!-- transcript: ch03_wavefront_pie -->
+
+![](media/ch03_wavefront_pie.png)
+
+**FIGURE 14** The wavefront at the exit pupil of the pie, `e2e_pie.in`: optical path difference against the chief ray on the reference sphere that
+`macos.fex` centers on the chief ray, in nm. Nothing is fitted or removed. Columns run along the
+source grid's x axis and rows along its y axis; white pixels hold no ray. Over the
+%pin:ch03_wavefront_pie_nrays% rays that reach the pupil the wavefront error is %pin:ch03_wavefront_pie_rms_nm% nm rms, about
+their mean, and %pin:ch03_wavefront_pie_pv_nm% nm peak to valley.
+
+<!-- transcript: ch03_wavefront_hex2 -->
+
+![](media/ch03_wavefront_hex2.png)
+
+**FIGURE 15** The wavefront at the exit pupil of the hex, `e2e_hex2.in`: optical path difference against the chief ray on the reference sphere that
+`macos.fex` centers on the chief ray, in nm. Nothing is fitted or removed. Columns run along the
+source grid's x axis and rows along its y axis; white pixels hold no ray. Over the
+%pin:ch03_wavefront_hex2_nrays% rays that reach the pupil the wavefront error is %pin:ch03_wavefront_hex2_rms_nm% nm rms, about
+their mean, and %pin:ch03_wavefront_hex2_pv_nm% nm peak to valley.
 
 ### Checking the assistant's work
 

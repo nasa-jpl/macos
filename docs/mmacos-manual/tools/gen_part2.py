@@ -17,7 +17,7 @@ SPECS = MAN / "tools" / "part2" / "specs"
 ORDER = MAN / "tools" / "part2" / "order.txt"
 KEPT = MAN / "part2"                               # README text for templates without one
 TPL = MAN.parent.parent / "app" / "mmacos" / "templates"   # this repository
-FIRST_FIGURE = 34                                  # Part I ends at FIGURE 32
+FIRST_FIGURE = 37                                  # Part I ends at FIGURE 32
 
 INTRO = """## SECTION 9: The Template Catalog
 

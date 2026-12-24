@@ -34,7 +34,7 @@ run(fullfile(pwd,'sz_tma.m'));
 
 ![](media/p2_sz_tma_fig.png)
 
-**FIGURE 38** RMS wavefront error over the ±2′ field after the field polish (`sz_tma_wfe.png`), waves at 1 µm.
+**FIGURE 41** RMS wavefront error over the ±2′ field after the field polish (`sz_tma_wfe.png`), waves at 1 µm.
 
 **The number it reproduces.** Figuring each mirror alone leaves %pin:p2_sz_tma_start% waves at the field center; the one polish over the field then takes the worst point from %pin:p2_sz_tma_worst0% to %pin:p2_sz_tma_worst% waves (%pin:p2_sz_tma_edgepv% waves peak to valley at the field edge), %pin:p2_sz_tma_area% area-weighted over ±2′: diffraction limited at 1 µm over the design field. The README has the trade against M3's radius.
 

@@ -66,8 +66,11 @@ and reloaded alone as a check; (8) the design report:
 <!-- transcript: ch01_report -->
 
 The report reads top to bottom as the request does: the elements and their conics; the first-order
-properties; the wavefront error over the field, in waves at 500 nm, with tilt removed and as a
-Strehl ratio, ring by ring; the focal plane; the exit pupil; the packaging. The ±1′ ring is the
+properties; the wavefront error over the field, ring by ring; the focal plane; the exit pupil; the
+packaging. The field table is in waves at 500 nm. Each wavefront is read at the exit pupil, against
+the reference sphere that FEX centers on that field point's chief ray; `raw` is its rms with only the
+mean removed, `-tilt` its rms with the mean and tilt removed, and the Strehl ratio is from the
+tilt-removed wavefront. A ring's row is the worst point on the ring. The ±1′ ring is the
 request's field, and it is diffraction-limited (the bar is 0.071 waves, Maréchal). The 2′ ring is
 there because Section 2 widens the field.
 
@@ -95,7 +98,9 @@ and the rms wavefront error over the field, the request's ±1′:
 
 ![](media/ch01_wfe_field.png)
 
-**FIGURE 3** RMS wavefront error over the ±1′ field (waves at 500 nm).
+**FIGURE 3** RMS wavefront error over the ±1′ field (waves at 500 nm): at each field point the
+wavefront at the exit pupil, against the reference sphere centered on that point's chief ray, with
+the mean removed and tilt kept (the report's `raw`).
 
 ### Checking the assistant's work
 

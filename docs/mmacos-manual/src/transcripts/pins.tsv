@@ -13,6 +13,9 @@ ch02_efl_m	72.04 m
 ch02_fno	f/18.01
 ch02_rays_pass	1168
 ch02_rays	1185
+ch02_wavefront_rms_nm	19.659
+ch02_wavefront_pv_nm	77.763
+ch02_wavefront_nrays	1168
 ch02_ctb_fno	f/18.03
 ch02_ctb_fno_u	f/18.00
 ch02_ctb_fno_v	f/18.00
@@ -67,6 +70,12 @@ ch03_hex2_src	9876
 ch03_hex2_clip	0
 ch03_reload_nelt	17
 ch03_reload_pass	11950
+ch03_wavefront_pie_rms_nm	19.785
+ch03_wavefront_pie_pv_nm	78.613
+ch03_wavefront_pie_nrays	11950
+ch03_wavefront_hex2_rms_nm	17.123
+ch03_wavefront_hex2_pv_nm	77.924
+ch03_wavefront_hex2_nrays	9698
 ch04_dwdx_cond	> 1e+06
 ch04_dwdx_svmin	< 5e-05
 ch04_dwdx_segcond	> 1e+06

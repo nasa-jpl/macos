@@ -46,7 +46,7 @@ and scores them the same way:
 
 ![](media/ch08_masks.png)
 
-**FIGURE 22** The six mask families on the CTB (`ctb_mask_compare`): dark-zone contrast against
+**FIGURE 25** The six mask families on the CTB (`ctb_mask_compare`): dark-zone contrast against
 off-axis throughput, lower right is better, and the detector image for four of them (log contrast).
 
 Two numbers describe each mask, and they trade against each other. The contrast is how dark the
@@ -73,7 +73,7 @@ Jacobian first (the copy carries none: the 37 MB file is not committed):
 
 ![](media/ch08_efc.png)
 
-**FIGURE 23** The EFC dark hole (`ctb_efc`): the detector before and after, log contrast with the
+**FIGURE 26** The EFC dark hole (`ctb_efc`): the detector before and after, log contrast with the
 dark zone's edges dashed; the contrast at each iteration; and the commands on the two DMs.
 
 %pin:ch08_efc_nact% actuators on the two DMs dig the ring from %pin:ch08_efc_before% to
@@ -102,7 +102,7 @@ of the pupil), twice: without the coatings, and with them:
 
 ![](media/ch08_pol.png)
 
-**FIGURE 24** EFC on the CTB vortex with and without the coatings' polarization (this chapter's
+**FIGURE 27** EFC on the CTB vortex with and without the coatings' polarization (this chapter's
 driver plots the two runs); the dashed line is the polarization floor.
 
 The coatings make the starting point worse, %pin:ch08_pol_before% against %pin:ch08_vx_before%
@@ -137,7 +137,7 @@ dark zone of %pin:ch08_efc_before%.
 
 ![](media/ch08_probe_amp.png)
 
-**FIGURE 25** Estimation floor and the probe-intensity diagnostic against probe amplitude
+**FIGURE 28** Estimation floor and the probe-intensity diagnostic against probe amplitude
 (this chapter's driver plots the sweep), with the Jacobian as shipped (central differences) and
 with the probe DM's columns from one-sided pokes.
 
@@ -158,14 +158,14 @@ probe intensity itself, so the ratio has a floor of its own. Treat a ratio withi
 
 ![](media/ch08_probe_photons.png)
 
-**FIGURE 26** Estimation floor against photons per image at the bare peak, default probes.
+**FIGURE 29** Estimation floor against photons per image at the bare peak, default probes.
 
 Photon noise matters below about 1e10 photons per image at the bare peak. At 1e8 the floor is
 %pin:ch08_probe_ph8%; at 1e6 it is %pin:ch08_probe_ph6%, larger than the dark zone itself.
 
 ![](media/ch08_probe_efc.png)
 
-**FIGURE 27** EFC closed on probe estimates: the true contrast (solid) and the controller's estimate
+**FIGURE 30** EFC closed on probe estimates: the true contrast (solid) and the controller's estimate
 (dotted) for noiseless probes and for 1e8 photons, against perfect sensing. The estimate is taken
 before each iteration, so the estimated curves end one step before the true ones.
 
@@ -177,7 +177,7 @@ the true one: the noise adds its own power to the estimate.
 
 ![](media/ch08_probe_err.png)
 
-**FIGURE 28** The default estimate, pixel by pixel: the error's histogram with no pixel cut, and
+**FIGURE 31** The default estimate, pixel by pixel: the error's histogram with no pixel cut, and
 the amplitude and phase errors over the dark zone.
 
 The error maps carry the coronagraph's ring structure. The relative errors are largest where the
@@ -216,7 +216,7 @@ over that ratio moves the static number between the bracket's ends in the listin
 
 ![](media/ch08_tel_fields.png)
 
-**FIGURE 29** The telescope (top) against the bench alone (bottom): the bare point image, the
+**FIGURE 32** The telescope (top) against the bench alone (bottom): the bare point image, the
 coronagraph image over 3-15 λ/D, and the exit pupil with the secondary's shadow (`s9_diffraction`).
 
 **The instrument, and the field through it.** `ctb_e2e_figures` (in `bench_ctb`) draws the folded
@@ -233,14 +233,14 @@ frame's tilt and curvature besides, which is why the walk shows it only at the f
 
 ![](media/ch08_tel_views.png)
 
-**FIGURE 30** The folded instrument (`ctb_e2e_figures`, `macos.view_rx` on the stage-8 deck): the
+**FIGURE 33** The folded instrument (`ctb_e2e_figures`, `macos.view_rx` on the stage-8 deck): the
 whole train from the side (light from below, the 4 m primary at z = 0, the secondary 6.3 m below
 it, the bench on the primary's back), the whole train isometric, the same elevation zoomed on the
 bench, and the folded bench alone with its elements labelled.
 
 ![](media/ch08_tel_walk.png)
 
-**FIGURE 31** The field through the train at the static state (`ctb_e2e_figures`): the primary,
+**FIGURE 34** The field through the train at the static state (`ctb_e2e_figures`): the primary,
 DM1, DM2, the apodizer, the focal-plane mask after the occulter, the Lyot stop after the annular
 stop, the exit pupil and the camera; log amplitude above, below the ray-traced wavefront at the
 pupil planes (waves, piston and tilt removed) and the propagated phase at the focal planes.
@@ -274,7 +274,7 @@ per image at the bare peak the pick's error is %pin:ch08_tel_ph10_rel%; with 10�
 
 ![](media/ch08_tel_probe.png)
 
-**FIGURE 32** Pairwise probing on the telescope (`s10_sensing`): the estimation floor against probe
+**FIGURE 35** Pairwise probing on the telescope (`s10_sensing`): the estimation floor against probe
 amplitude, noiseless and at 10¹⁰ photons; the probe-intensity diagnostic; the floor against photon
 count at the static and dug states; the per-pixel error with no cut; the amplitude and phase error
 maps at the pick.
@@ -295,7 +295,7 @@ costs cycles, not sensing. Strokes stay under %pin:ch08_tel_stroke% rms on both 
 
 ![](media/ch08_tel_cycles.png)
 
-**FIGURE 33** The cycles (`s11_cycles`): dark-zone contrast against iteration for the probed loop
+**FIGURE 36** The cycles (`s11_cycles`): dark-zone contrast against iteration for the probed loop
 (squares; dotted, its own estimate) and for perfect sensing (circles); each dotted vertical is a
 control matrix re-measured about the state; the goal dashed.
 
