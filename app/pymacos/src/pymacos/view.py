@@ -54,6 +54,7 @@ MATLAB original; only the objects returned in ``objs`` use (n, 3).
 from __future__ import annotations
 
 import math
+import warnings
 
 import numpy as np
 import scipy.linalg
@@ -468,7 +469,10 @@ def _harvest():
 
     Engine: one trace to the last element with the history on, and the engine's own record of
     that trace for the element that stopped each ray (``ray_status``: the ``fail_elt`` of an
-    Obscured ray; it holds for every element type).  Before it, stepped traces ``trace_rays(k)``
+    Obscured ray; the clipping element for a sequential element and for a Segment, the group's
+    last element for a ray stopped inside a non-sequential group).  A ray with the engine's
+    end-of-trace stamp (stopped, no element recorded; no case is known) is drawn as unstopped,
+    with a warning.  Before it, stepped traces ``trace_rays(k)``
     measure the medium between consecutive elements; they pass over a Segment or non-sequential
     element.  The history is OFF at the end on every path (``try/finally``).  Returns
     ``(clip_at, h, nGap, n_rays)``: ``clip_at`` (nRays,) the 1-based element that stopped each
@@ -504,6 +508,9 @@ def _harvest():
         _macos.ray_hist('off')
     h = {'P': np.array(hh['P'], dtype=float), 'ok': np.array(hh['ok'], dtype=bool)}
     clip_at = np.where(np.asarray(st['status']) == 1, np.asarray(st['fail_elt']), 0).astype(int)
+    if np.any(clip_at > nE_):
+        warnings.warn(f'view: {int(np.count_nonzero(clip_at > nE_))} stopped ray(s) have no recorded '
+                      'stopping element; they are drawn as unstopped.', stacklevel=2)
     for r in np.nonzero(clip_at)[0]:
         h['ok'][r, clip_at[r] + 1:] = False          # slots after the clipping element
     return clip_at, h, nGap, int(nr)
