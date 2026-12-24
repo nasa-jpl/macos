@@ -5,6 +5,9 @@ ch01_bias_arcmin	2'
 ch01_hole_r_m	0.232 m
 ch01_rays_pass	1168
 ch01_rays	1185
+ch01_wavefront_rms_nm	0.398
+ch01_wavefront_pv_nm	1.565
+ch01_wavefront_nrays	1168
 ch02_nelt	11
 ch02_efl_m	72.04 m
 ch02_fno	f/18.01

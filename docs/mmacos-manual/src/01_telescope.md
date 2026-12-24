@@ -78,11 +78,24 @@ The layout, from `macos.view_std`:
 **FIGURE 1** The e2e telescope, front, back, isometric and side views (`macos.view_std`; the
 elements are labeled by number, E1 the primary with its central hole).
 
-and the wavefront error over the field, the request's ±1′:
+The wavefront at the field point the file carries, read on the exit pupil's reference sphere:
+
+<!-- transcript: ch01_wavefront -->
+
+![](media/ch01_wavefront.png)
+
+**FIGURE 2** The wavefront at the exit pupil, at the design's field point: optical path difference
+against the chief ray on the reference sphere that `macos.fex` centers on the chief ray, in nm.
+Nothing is fitted or removed. Columns run along the source grid's x axis and rows along its y axis;
+white pixels hold no ray. Over the %pin:ch01_wavefront_nrays% rays that reach the pupil the wavefront
+error is %pin:ch01_wavefront_rms_nm% nm rms, about their mean, and %pin:ch01_wavefront_pv_nm% nm peak
+to valley.
+
+and the rms wavefront error over the field, the request's ±1′:
 
 ![](media/ch01_wfe_field.png)
 
-**FIGURE 2** RMS wavefront error over the ±1′ field (waves at 500 nm).
+**FIGURE 3** RMS wavefront error over the ±1′ field (waves at 500 nm).
 
 ### Checking the assistant's work
 

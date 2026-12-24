@@ -61,12 +61,12 @@ down when the distortion is already under its bar), and after the closing polish
 
 ![](media/ch02_views.png)
 
-**FIGURE 3** The telescope with its Offner relay (`macos.view_std`): front, back, isometric and side
+**FIGURE 4** The telescope with its Offner relay (`macos.view_std`): front, back, isometric and side
 views, the elements labeled by number.
 
 ![](media/ch02_wfe_field.png)
 
-**FIGURE 4** RMS wavefront error over ±3′ of field about the adopted center (waves at 500 nm); the
+**FIGURE 5** RMS wavefront error over ±3′ of field about the adopted center (waves at 500 nm); the
 white box is the ±2′ science field.
 
 ### A coronagraph behind the telescope
@@ -144,12 +144,12 @@ and `ctb_fold_measure` gates it:
 
 ![](media/ch02_ctb_view.png)
 
-**FIGURE 5** The stage-2 telescope with the CTB folded behind it (`macos.view_std`). At this scale
+**FIGURE 6** The stage-2 telescope with the CTB folded behind it (`macos.view_std`). At this scale
 the CTB is the small accordion behind the primary, standing up from the bench plane.
 
 ![](media/ch02_ctb_bench.png)
 
-**FIGURE 6** The folded CTB (`macos.view_rx`). Left, the bench alone in elevation, z up and the
+**FIGURE 7** The folded CTB (`macos.view_rx`). Left, the bench alone in elevation, z up and the
 primary's vertex at z = 0: E1 the added fold F0 on the converging feed, E2 OAP1, E3 DM1, E4 DM2, E10
 the focal-plane mask, E12 the Lyot stop, E18 the detector. Right, the whole train in plan, looking
 down z, inside the telescope's own %pin:ch02_fold_gate% envelope (dashed).
@@ -201,12 +201,12 @@ zero print as a bound (`<`): their last digits differ between machines.
 
 ![](media/ch02_bench_params.png)
 
-**FIGURE 7** The bench's inputs (`bench_layout_params.png`): the legs, in millimetres, are the
+**FIGURE 8** The bench's inputs (`bench_layout_params.png`): the legs, in millimetres, are the
 `add_*` distance arguments; the source cone and the stop set the pupil.
 
 ![](media/ch02_bench_view.png)
 
-**FIGURE 8** The optimized bench, %pin:ch02_bench_nelt% elements (`macos.view_std`).
+**FIGURE 9** The optimized bench, %pin:ch02_bench_nelt% elements (`macos.view_std`).
 
 ### When not to split: a small dedicated imager
 
