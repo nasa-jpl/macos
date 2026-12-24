@@ -172,6 +172,11 @@ def run_driver(name, repin):
     if bad:
         print(f"   FAILED: transcript(s) not closed: {bad}; nothing written", flush=True)
         return False
+    missing = [f"{k}: {src}" for k, src in figs.items() if not Path(src).is_file()]
+    if missing:
+        print("   FAILED: a figure source is not a file; nothing written:\n     "
+              + "\n     ".join(missing), flush=True)
+        return False
 
     pinfile = PINS / f"{name}.tsv"
     pinned = read_pins(pinfile)
@@ -196,11 +201,6 @@ def run_driver(name, repin):
     if broken:
         print("   FAILED: a bound does not hold; nothing written:\n     " + "\n     ".join(broken), flush=True)
         return False
-    if not pinned or repin:
-        PINS.mkdir(exist_ok=True)
-        write_pins(pinfile, got)
-        print(f"   pins recorded: tools/pins/{name}.tsv ({len(got)})", flush=True)
-
     bodies = {k: "\n".join("    " + l if l.strip() else "" for l in lines).rstrip() + "\n"
               for k, lines in texts.items()}
     if not repin:
@@ -213,6 +213,12 @@ def run_driver(name, repin):
             print("   FAILED: a listing moved beyond the cross-architecture rule; nothing written:\n     "
                   + "\n     ".join(drift[:40]), flush=True)
             return False
+    # every gate has passed: from here on files are written.  (Until 2026-12-24 the pins were
+    # recorded before the listing gate, so a first run on a drifted listing left a pin file.)
+    if not pinned or repin:
+        PINS.mkdir(parents=True, exist_ok=True)
+        write_pins(pinfile, got)
+        print(f"   pins recorded: tools/pins/{name}.tsv ({len(got)})", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     MEDIA.mkdir(parents=True, exist_ok=True)
     for k, body in bodies.items():
