@@ -130,8 +130,10 @@ end
 % stopped; each such ray is drawn only as far as the element that stopped
 % it (2026-10-06, Dave: the 3k Dyson's beam drawn through a grating it
 % overfills).  That element is the engine's own record of the full trace
-% (macos.get_ray_status: the fail_elt of an Obscured ray), which holds for
-% every element type.
+% (macos.get_ray_status: the fail_elt of an Obscured ray).  It is the
+% clipping element for a sequential element and for a Segment; a ray
+% stopped inside a non-sequential group is recorded at the group's last
+% element.
 %
 % The stepped traces measure only the medium between consecutive elements
 % (gap_index_).  The engine does not evaluate at a Segment or a
@@ -160,6 +162,13 @@ macos.ray_hist('off');
 st = macos.get_ray_status(t.nRays);
 clipAt = zeros(t.nRays, 1);
 clipAt(st.status == 1) = double(st.fail_elt(st.status == 1));
+if any(clipAt > nE_)
+    % the engine's end-of-trace stamp: the ray lost its light and no element
+    % was recorded for it (no case is known); it is drawn as an unstopped ray
+    warning('macos:view_rx:stopNotRecorded', ...
+            'view_rx: %d stopped ray(s) have no recorded stopping element; they are drawn as unstopped.', ...
+            nnz(clipAt > nE_));
+end
 % slots after the clipping element are not reached by light
 for r = find(clipAt(:)')
     h.ok(r, clipAt(r) + 2:end) = false;
