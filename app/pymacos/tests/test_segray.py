@@ -85,3 +85,25 @@ def test_segray_leaves_the_session_grid(e5):
     m.segray(3)
     assert m.opd_mask().shape == k0.shape and np.array_equal(m.opd_mask(), k0)
     assert np.array_equal(m.opd()[k0], w0[k0])
+
+
+def test_trace_to_a_segment_is_refused_in_both_states(e5):
+    """The engine does not evaluate at a Segment element.  trace_rays refuses by name, whether or
+    not something was traced before: until 2026-12-24 a call after an earlier trace came back as
+    a success with that earlier trace's rays.  The earlier trace's rays are left as they were,
+    and the refusal is in the message buffer."""
+    assert m.elt_info(3)['type'] == 'Segment'
+    with pytest.raises(Exception, match='element 3 is a Segment'):      # nothing traced since the load
+        m.trace_rays(3)
+    rms, n_rays, n_pts = m.trace_rays(e5)
+    pos0, _, opl0, _, _ = m.getRayInfo(int(n_rays))
+    pos0, opl0 = np.array(pos0), np.array(opl0)
+    m.messages()                                                        # empty the buffer
+    with pytest.raises(Exception, match='element 3 is a Segment'):      # after a trace
+        m.trace_rays(3)
+    assert any('trace_rays: element 3 is a Segment' in line for line in m.messages())
+    pos1, _, opl1, _, _ = m.getRayInfo(int(n_rays))
+    assert np.array_equal(np.array(pos1), pos0, equal_nan=True)
+    assert np.array_equal(np.array(opl1), opl0, equal_nan=True)
+    again = m.trace_rays(e5)
+    assert (again[0], int(again[1])) == (rms, int(n_rays))

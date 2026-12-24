@@ -137,10 +137,9 @@ end
 %
 % The stepped traces measure only the medium between consecutive elements
 % (gap_index_).  The engine does not evaluate at a Segment or a
-% non-sequential element (the note above): asked to, it fails if nothing
-% has been traced since the prescription was loaded, and otherwise answers
-% with the rays of the trace before.  Such an element is not stepped to;
-% its columns stay as initialized and the gaps beside it are unmeasured.
+% non-sequential element (the note above), and macos.trace refuses one.
+% Such an element is not stepped to; its columns stay as initialized and
+% the gaps beside it are unmeasured.
 nE_ = macos.num_elt();  opl = [];  pos = [];  okp = [];
 for k = 1:nE_
     if any(strcmp(macos.get_elt_info(k).type, ...

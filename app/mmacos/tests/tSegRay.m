@@ -78,5 +78,25 @@ classdef tSegRay < matlab.unittest.TestCase
             tc.verifyEqual(macos.opd_mask(), K0);
             tc.verifyEqual(macos.opd() .* K0, W0 .* K0, 'AbsTol', 0);
         end
+        function test_trace_to_a_segment_is_refused_in_both_states(tc)
+            % The engine does not evaluate at a Segment element.  macos.trace refuses by name,
+            % whether or not something was traced before: until 2026-12-24 a call after an
+            % earlier trace came back as a success with that earlier trace's rays.  The earlier
+            % trace's rays are left as they were, and the refusal is in the message buffer.
+            ne = tSegRay.e5();
+            tc.assertEqual(macos.get_elt_info(3).type, 'Segment');
+            tc.verifyError(@() macos.trace(3), 'macos:trace:noEvaluation');   % nothing traced since the load
+            t = macos.trace(ne);
+            r0 = macos.get_ray_info(t.nRays);
+            macos.messages();                                                 % empty the buffer
+            tc.verifyError(@() macos.trace(3), 'macos:trace:noEvaluation');   % after a trace
+            msg = macos.messages();
+            tc.verifyTrue(any(contains(msg, 'trace_rays: element 3 is a Segment')), strjoin(msg, newline));
+            r1 = macos.get_ray_info(t.nRays);
+            tc.verifyEqual(r1.pos, r0.pos);
+            tc.verifyEqual(r1.opl, r0.opl);
+            t2 = macos.trace(ne);
+            tc.verifyEqual([t2.nRays t2.rmsWFE], [t.nRays t.rmsWFE], 'a trace to the last element is as before');
+        end
     end
 end

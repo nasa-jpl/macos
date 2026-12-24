@@ -113,6 +113,32 @@ classdef tViewDecks < matlab.unittest.TestCase
             tc.verifyError(@() macos.view_decks({tc.deck}, 'model_size', 8), 'macos:view_decks:modelSize');
         end
 
+        function test_a_segmented_deck_is_measured(tc)
+            % A deck that begins with Segment elements (the manual's SegDemo.in, seven of them).  view_decks stepped a
+            % trace to every element, which the engine does not do for a Segment, and stopped with 'trace_rays failed'.
+            % It now reads one full trace.  Each ray meets one segment, so the segments' rays add up to the beam on the
+            % secondary; an aperture planted on the secondary stops rays there and at no segment.
+            seg = fullfile(fileparts(tc.deck), 'SegDemo.in');
+            o = macos.view_decks({seg}, 'model_size', tc.size);
+            b = o.beam;
+            isseg = strcmp({b.type}, 'Segment');
+            tc.assertEqual(nnz(isseg), 7);
+            tc.verifyGreaterThan(min([b(isseg).rays]), 0, 'every segment has rays');
+            sm = b(strcmp({b.name}, 'SecMir'));
+            tc.assertNumElements(sm, 1);
+            tc.verifyEqual(sum([b(isseg).rays]), sm.rays, 'each ray meets one segment and goes on to the secondary');
+            tc.verifyEqual([b.stopped], zeros(1, numel(b)), 'nothing stops a ray in the deck as it ships');
+            small = fullfile(tc.out, 'seg_small.in');
+            write_(small, plant_(fileread(seg), 'SecMir', 0.3 * sm.beam_d));     % 0.6 of the beam's radius
+            p = macos.view_decks({small}, 'model_size', tc.size);
+            pb = p.beam;
+            ps = pb(strcmp({pb.name}, 'SecMir'));
+            tc.verifyGreaterThan(ps.stopped, 0);
+            tc.verifyEqual(ps.rays + ps.stopped, sm.rays, 'the secondary keeps or stops every ray that reached it');
+            tc.verifyEqual([pb(strcmp({pb.type}, 'Segment')).stopped], zeros(1, 7), 'no ray is stopped at a segment');
+            tc.verifyTrue(any(contains(p.stopped, 'SecMir')));
+        end
+
     end
 end
 
@@ -148,6 +174,24 @@ for i = at + 1:numel(rows)
     done = done + 1;
 end
 assert(done == 1, 'element %s: %d aperture lines set, 1 expected', name, done);
+txt = strjoin(rows, newline);
+end
+
+function txt = plant_(txt, name, radius)
+% the element NAME, which has no aperture, given a Circular one of RADIUS
+rows = regexp(txt, '\n', 'split');
+at = find(~cellfun(@isempty, regexp(rows, ['^\s*EltName=\s*', name, '\s*$'], 'once')));
+assert(numel(at) == 1, 'element %s: found %d times', name, numel(at));
+done = false;
+for i = at + 1:numel(rows)
+    if ~isempty(regexp(rows{i}, '^\s*iElt=', 'once')), break; end
+    if ~isempty(regexp(rows{i}, '^\s*ApType=\s*None\s*$', 'once'))
+        rows{i} = sprintf('ApType= Circular\nApVec= %.15g 0 0', radius);
+        done = true;
+        break
+    end
+end
+assert(done, 'element %s: no "ApType= None" line', name);
 txt = strjoin(rows, newline);
 end
 

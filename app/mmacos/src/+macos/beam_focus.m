@@ -76,6 +76,8 @@ if isnan(index)
     index = 1;
     if r.ok_trace(1)
         for k = elt + 1:macos.num_elt()
+            % the engine does not evaluate at these; they are passed over
+            if any(strcmp(macos.get_elt_info(k).type, {'Segment', 'NSRefractor', 'NSReflector'})), continue; end
             t = macos.trace(k);
             nxt = macos.get_ray_info(t.nRays);
             if ~nxt.ok_trace(1), break; end

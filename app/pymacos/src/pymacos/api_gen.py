@@ -1642,7 +1642,10 @@ def trace_rays(ielt):
                nRays     [1x1,I]: Number of traced rays
                nGridPts  [1x1,I]: Wavefront sampling: nGridPts x nGridPts   ( N = nGridPts )
     Require  : check if Rx loaded
-    Note     : --
+    Note     : OK = FAIL for a Segment, NSRefractor or NSReflector element: the engine does not
+               evaluate there (the OPD command declines it).  The refusal is made here, before
+               the call, and named in the message buffer.  Until 2026-12-24 such a call after
+               an earlier trace returned OK = PASS with that earlier trace's rays.
 
     Generated stub over lib.api.trace_rays(ielt).
     Raises ApiError when the api returns ok = FAIL.
