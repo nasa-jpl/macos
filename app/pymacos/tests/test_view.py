@@ -698,43 +698,81 @@ def test_12a_segmented_deck_with_nothing_traced(sess):
     assert sc['n_rays_drawn'] > 0
 
 
-def test_12b_stopped_rays_on_a_segmented_deck(sess, tmp_path):
-    """After a trace, the engine answers a call to a Segment element with the rays of the trace before.
-    A harvest that steps to the segments then marks a ray an aperture stops ANYWHERE as stopped at the
-    first segment.  Planted: the secondary of SegDemo.in with an aperture of 0.6 of its beam.  The
-    stopped rays are marked at the secondary and drawn, in the vignetted color, as far as it."""
-    sess.deck = None
+def _plant(name, radius, folder):
+    """SegDemo.in with the element NAME, which has no aperture, given a Circular one of RADIUS."""
+    rows = SEGDEMO.read_text().split('\n')
+    at = [i for i, r in enumerate(rows) if r.split() == ['EltName=', name]]
+    assert len(at) == 1
+    ap = next(i for i in range(at[0] + 1, len(rows)) if rows[i].split() == ['ApType=', 'None'])
+    assert not any(r.split()[:1] == ['iElt='] for r in rows[at[0] + 1:ap])
+    rows[ap] = f'ApType= Circular\nApVec= {radius:.15g} 0 0'
+    deck = folder / f'segdemo_{name}.in'
+    deck.write_text('\n'.join(rows))
+    return deck
+
+
+def _reach(k):
+    """SegDemo.in loaded and traced: the rays on element k, and each one's distance from its vertex
+    (the element's axis is z)."""
     n = pymacos.load(SEGDEMO)
-    k2 = 8
-    assert pymacos.elt_info(k2)['type'] == 'Reflector'
     pymacos.ray_hist('on')
     try:
         _, nr, _ = pymacos.trace_rays(n)
         hh = pymacos.ray_pos_hist(int(nr))
     finally:
         pymacos.ray_hist('off')
-    vpt = np.asarray(pymacos.elt_vpt(k2), float).ravel()
-    on = hh['ok'][:, k2]
-    R = float(np.max(np.hypot(hh['P'][0, on, k2] - vpt[0], hh['P'][1, on, k2] - vpt[1])))   # its axis is z
-    rows = SEGDEMO.read_text().split('\n')
-    at = [i for i, r in enumerate(rows) if r.split() == ['EltName=', 'SecMir']]
-    assert len(at) == 1
-    ap = next(i for i in range(at[0] + 1, len(rows)) if rows[i].split() == ['ApType=', 'None'])
-    assert not any(r.split()[:1] == ['iElt='] for r in rows[at[0] + 1:ap])
-    rows[ap] = f'ApType= Circular\nApVec= {0.6 * R:.15g} 0 0'
-    small = tmp_path / 'segdemo_small.in'
-    small.write_text('\n'.join(rows))
-    assert pymacos.load(small) == n
+    vpt = np.asarray(pymacos.elt_vpt(k), float).ravel()
+    on = hh['ok'][:, k]
+    return n, vpt, on, np.hypot(hh['P'][0, on, k] - vpt[0], hh['P'][1, on, k] - vpt[1])
+
+
+def _red(sc):
+    return [o for o in sc['objs'] if o['type'] == 'line'
+            and np.allclose(np.asarray(o['color'], float)[:3], (0.85, 0.25, 0.20))]
+
+
+def test_12b_stopped_rays_on_a_segmented_deck(sess, tmp_path):
+    """After a trace, the engine answers a call to a Segment element with the rays of the trace before.
+    A harvest that steps a trace to the segments then marks a ray an aperture stops ANYWHERE as stopped
+    at the first segment.  Planted: the secondary of SegDemo.in with an aperture of 0.6 of its beam.  The
+    stopped rays are marked at the secondary and drawn, in the vignetted color, as far as it."""
+    sess.deck = None
+    k2 = 8
+    n, vpt, on, d = _reach(k2)
+    assert pymacos.elt_info(k2)['type'] == 'Reflector'
+    assert pymacos.load(_plant('SecMir', 0.6 * d.max(), tmp_path)) == n
     pymacos.trace_rays(n)                            # the state in which the engine answers with the trace before
     clip_at, h, nGap, nr = view._harvest()
     assert np.count_nonzero(clip_at) > 0
     assert set(np.unique(clip_at).tolist()) == {0, k2}, np.unique(clip_at)
-    sc = view.scene()
-    red = [o for o in sc['objs'] if o['type'] == 'line'
-           and np.allclose(np.asarray(o['color'], float)[:3], (0.85, 0.25, 0.20))]
+    red = _red(view.scene())
     assert red, 'the stopped rays are drawn'
     for o in red:
         assert abs(np.asarray(o['P'])[-1, 2] - vpt[2]) < 0.05 * abs(vpt[2])
+
+
+def test_12c_a_segments_own_aperture(sess, tmp_path):
+    """A ray that a segment's own aperture stops is marked at that segment, from the engine's record of
+    the full trace, and no ray is drawn past the segment that stopped it.  A harvest that finds the
+    stopping element by stepping traces cannot step to a segment: it marked these rays at the next
+    element after the segments and drew them in the vignetted color as far as the secondary.  Planted:
+    segment S3 of SegDemo.in with an aperture half as wide as its nearest ray, so that it stops every
+    ray it meets."""
+    sess.deck = None
+    k3 = 3
+    n, vpt, on, d = _reach(k3)
+    assert pymacos.elt_info(k3)['type'] == 'Segment' and on.sum() > 10
+    sc0 = view.scene()
+    assert not _red(sc0)
+    assert pymacos.load(_plant('S3', 0.5 * d.min(), tmp_path)) == n
+    pymacos.trace_rays(n)
+    clip_at, h, nGap, nr = view._harvest()
+    assert set(np.unique(clip_at).tolist()) == {0, k3}, np.unique(clip_at)
+    assert np.count_nonzero(clip_at == k3) == on.sum()
+    sc = view.scene()
+    assert not _red(sc), 'no stopped ray is drawn on to the secondary'
+    assert sc['n_rays_drawn'] < sc0['n_rays_drawn'], 'the drawn rays that met S3 are gone'
+
 
 
 def _spy_history(monkeypatch):

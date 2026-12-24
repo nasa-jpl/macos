@@ -464,51 +464,48 @@ def _met_objs(g):
 
 
 def _harvest():
-    """view_rx.m 134-155: the ray history, the clipping element of each ray, the gap index.
+    """view_rx.m, the harvest: the ray history, the clipping element of each ray, the gap index.
 
-    Engine: traces to every element 1..nElt (``trace_rays(k)``) but a Segment or non-sequential
-    one, then one trace to the last element with the history on; the history is
-    OFF at the end on every path (``try/finally``).  Returns
+    Engine: one trace to the last element with the history on, and the engine's own record of
+    that trace for the element that stopped each ray (``ray_status``: the ``fail_elt`` of an
+    Obscured ray; it holds for every element type).  Before it, stepped traces ``trace_rays(k)``
+    measure the medium between consecutive elements; they pass over a Segment or non-sequential
+    element.  The history is OFF at the end on every path (``try/finally``).  Returns
     ``(clip_at, h, nGap, n_rays)``: ``clip_at`` (nRays,) the 1-based element that stopped each
     ray (0 = none), ``h`` = ``dict(P (3, nRays, nElt+1), ok (nRays, nElt+1))``.
     """
     nE_ = int(_macos.num_elt())
-    clip_at = None
     opl = pos = okp = None
     for k in range(1, nE_ + 1):
         if _macos.elt_info(k)['type'] in _NO_TRACE:
             # as view_rx.m: the engine does not evaluate at a Segment or a non-sequential element.
             # Asked to, it fails if nothing has been traced since the load, and otherwise answers
             # with the rays of the trace before.  Such an element is not stepped to: its columns
-            # stay as initialized, and a ray it stops is marked at the next element that is.
+            # stay as initialized, and the gaps beside it are unmeasured.
             continue
         _, nr, _ = _macos.trace_rays(k)
         rpos, _, ropl, rok_trace, rok_pass = _macos.getRayInfo(int(nr))
-        if clip_at is None:
-            clip_at = np.zeros(int(nr), dtype=int)
+        if opl is None:
             opl = np.full((int(nr), nE_), np.nan)
             pos = np.full((3, int(nr), nE_), np.nan)
             okp = np.zeros((int(nr), nE_), dtype=bool)
         rok_trace = np.asarray(rok_trace, dtype=bool).ravel()
         rok_pass = np.asarray(rok_pass, dtype=bool).ravel()
-        f = (clip_at == 0) & ~rok_pass & rok_trace
-        clip_at[f] = k
         opl[:, k - 1] = _vec(ropl)
         pos[:, :, k - 1] = rpos
         okp[:, k - 1] = rok_pass & rok_trace
-    if opl is None:
-        raise RuntimeError('view: every element is a Segment or non-sequential; none can be traced to')
-    nGap = gap_index_(opl, pos, okp)
+    nGap = np.full(max(nE_ - 1, 0), np.nan) if opl is None else gap_index_(opl, pos, okp)
     _macos.ray_hist('on')
     try:
         _, nr, _ = _macos.trace_rays(nE_)
         hh = _macos.ray_pos_hist(int(nr))
+        st = _macos.ray_status(int(nr))
     finally:
         _macos.ray_hist('off')
     h = {'P': np.array(hh['P'], dtype=float), 'ok': np.array(hh['ok'], dtype=bool)}
-    if clip_at.size == int(nr):
-        for r in np.nonzero(clip_at)[0]:
-            h['ok'][r, clip_at[r] + 1:] = False      # slots after the clipping element
+    clip_at = np.where(np.asarray(st['status']) == 1, np.asarray(st['fail_elt']), 0).astype(int)
+    for r in np.nonzero(clip_at)[0]:
+        h['ok'][r, clip_at[r] + 1:] = False          # slots after the clipping element
     return clip_at, h, nGap, int(nr)
 
 
