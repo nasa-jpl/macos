@@ -4,11 +4,12 @@
 (pandoc, the Lua filters and `reference.docx` of `../macos-manual/tools`, `../mmacos-manual/tools/pins.lua`);
 only the regeneration script is its own. Plan: `devnotes/PLAN_PYMACOS_MANUAL.md` (dev branch).
 
-## The four make targets
+## The five make targets
 
     make                          # build/pymacosMan.docx and .html
     make pdf                      # build/pymacosMan.pdf (docx to PDF through LibreOffice)
     make transcripts [CH=name]    # regenerate src/transcripts/ and src/media/ from the drivers
+    make publish                  # copy build/pymacosMan.pdf to docs/pymacosMan.pdf, the tracked copy
     make clean
 
 `make transcripts PYTHON=<python> PMMAN_PY=<python>` names the Python that runs the script and the Python
