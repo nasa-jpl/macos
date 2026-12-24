@@ -31,6 +31,8 @@ __pycache__/
 
 # MAT files
 *.mat
+# ... except the layout viewers' reference scenes, which tests/test_view.py reads
+!tests/view_ref/*.mat
 
 # Distribution / packaging
 .Python
