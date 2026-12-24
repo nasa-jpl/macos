@@ -343,6 +343,27 @@ rows.append(f"largest relative difference, six rows: {np.max(rels):.3e}")
 # the bound is 1e-9; pm_zero raises, and the driver writes nothing, if a row exceeds it
 pm_transcript("ch01_matlab", pm_zero("ch01_agree_rel", "\n".join(rows), r"six rows: (\S+)", 1e-9))
 
+# 1a. the MATLAB manual's wavefront at the exit pupil (its Section 1 pins, printed to 0.001 nm)
+mm_shown = {}
+for line in (pm_repo() / "docs/mmacos-manual/tools/pins/ch01_telescope.tsv").read_text().splitlines():
+    if line and not line.startswith("#"):
+        f = line.split("\t")
+        mm_shown[f[0]] = f[3]
+rows = [f"{'wavefront at the exit pupil':30s} {'MATLAB manual':>14s} {'pymacos':>10s} {'difference':>11s}"]
+for label, key, mine in (("rms (nm)", "ch01_wavefront_rms_nm", float(w_nm.std(ddof=1))),
+                         ("peak to valley (nm)", "ch01_wavefront_pv_nm", float(np.ptp(w_nm)))):
+    printed = mm_shown[key]
+    unit_nm = 10.0 ** -len(printed.split(".")[1])
+    d = mine - float(printed)
+    rows.append(f"{label:30s} {printed:>14s} {mine:10.4f} {d:11.4f}")
+    # within one unit of the MATLAB manual's last printed digit
+    assert abs(d) <= unit_nm * (1 + 1e-9), (label, printed, mine)
+n_mm = int(mm_shown["ch01_wavefront_nrays"])
+rows.append(f"{'rays in the mask':30s} {n_mm:14d} {int(w_nm.size):10d} {int(w_nm.size) - n_mm:11d}")
+assert int(w_nm.size) == n_mm, (w_nm.size, n_mm)
+pm_transcript("ch01_wave_ml", "\n".join(rows))
+pm_pin("ch01_wave_ml_unit_nm", unit_nm, "sig5", f"{unit_nm:g} nm")
+
 # 1b. the MATLAB design report's field rings (raw column, waves) against this run's map
 ring_src = (pm_repo() / "app/mmacos/src/+macos/+design/field_ring.m").read_text()
 

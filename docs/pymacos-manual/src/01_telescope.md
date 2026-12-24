@@ -116,7 +116,7 @@ map.
 
 **FIGURE 7** The wavefront over the field about the file's field point, in nm: rms (left) and peak to valley
 (right), both panels over the same rays at each point, measured as in FIGURE 4 (chief ray reference, nothing
-removed but the mean). The MATLAB manual's FIGURE 2 plots the same measure, in waves: the rms with piston
+removed but the mean). The MATLAB manual's field map of this telescope (its Section 1) plots the same measure, in waves: the rms with piston
 removed against the chief-centered sphere after FEX.
 
 ### Checking the assistant's work
@@ -128,6 +128,13 @@ largest relative difference of the six rows must be below the bound the last lin
 enforces:
 
 <!-- transcript: ch01_matlab -->
+
+**The MATLAB manual's wavefront at the exit pupil.** The MATLAB manual's Section 1 reads the same wavefront
+from the same file with the same sequence of calls and prints its rms and peak to valley. The driver reads those
+from the MATLAB manual's pins and asserts that this run's values agree within one unit of the last digit printed
+there, %pin:ch01_wave_ml_unit_nm%, and that the two masks hold the same number of rays:
+
+<!-- transcript: ch01_wave_ml -->
 
 **The MATLAB design report's field rings.** The MATLAB design report prints the rms wavefront, in waves, at the
 center and on rings of field radius, each the worst point of its ring. Its `field_ring` gives a ring of
