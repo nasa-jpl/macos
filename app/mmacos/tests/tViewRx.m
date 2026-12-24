@@ -161,10 +161,100 @@ classdef tViewRx < matlab.unittest.TestCase
             c2 = onCleanup(@() close(fig2)); %#ok<NASGU>
             tc.verifyClass(fig2, 'matlab.ui.Figure');
         end
+
+        function test_view_rx_segmented_untraced(tc)
+            % A segmented prescription is drawn when nothing has been
+            % traced since it was loaded.  The engine does not evaluate at
+            % a Segment element, and in that state the call fails; view_rx
+            % stepped to every element and stopped with that error.
+            % Fixture: the manual's SegDemo.in (seven segments).
+            c0 = onCleanup(@() macos.load_rx(fullfile(tc.man, 'CassWithExitPupil.in'))); %#ok<NASGU>
+            macos.load_rx(fullfile(tc.man, 'SegDemo.in'));
+            ks = seg_elts_();
+            tc.assertNumElements(ks, 7, 'the fixture holds seven Segment elements');
+            refused = false;
+            try
+                macos.trace(ks(1));
+            catch
+                refused = true;
+            end
+            tc.assumeTrue(refused, ...
+                'the engine traced to a Segment with nothing traced before: this test checks nothing');
+            fig = macos.view_rx('visible', false);
+            c1 = onCleanup(@() close(fig)); %#ok<NASGU>
+            lab = strtrim(arrayfun(@(t) string(t.String), findobj(fig, 'Type', 'text')));
+            for k = ks
+                tc.verifyTrue(any(lab == sprintf('E%d', k)), sprintf('segment E%d is drawn', k));
+            end
+        end
+
+        function test_view_rx_segmented_stopped_rays(tc)
+            % After a trace, the engine answers a call to a Segment element
+            % with the rays of the trace before.  Where the FIRST element
+            % is a segment, as here, view_rx then took a ray that an
+            % aperture stops anywhere as stopped at that segment, and drew
+            % none of them.  Planted: the secondary of SegDemo.in is given
+            % an aperture of 0.6 of its beam.  The rays it stops are drawn
+            % in the vignetted color, and each ends at one of the traced
+            % crossings of the secondary.
+            c0 = onCleanup(@() macos.load_rx(fullfile(tc.man, 'CassWithExitPupil.in'))); %#ok<NASGU>
+            src = fullfile(tc.man, 'SegDemo.in');
+            macos.load_rx(src);
+            k2 = 8;
+            tc.assertEqual(macos.get_elt_info(k2).type, 'Reflector', 'element 8 is the secondary');
+            macos.ray_hist('on');  t = macos.trace();  h = macos.ray_hist(t.nRays);  macos.ray_hist('off');
+            vp = macos.get_elt_vpt(k2);  vp = vp(:);
+            P = reshape(h.P(:, h.ok(:, k2 + 1), k2 + 1), 3, []);
+            R = max(vecnorm(P(1:2, :) - vp(1:2)));    % the beam's radius on the secondary; its axis is z
+            small = [tempname '.in'];
+            cs = onCleanup(@() delete_if_(small)); %#ok<NASGU>
+            fid = fopen(small, 'w');
+            fwrite(fid, plant_aperture_(fileread(src), 'SecMir', 0.6 * R));
+            fclose(fid);
+            macos.load_rx(small);
+            macos.ray_hist('on');  t = macos.trace();  h = macos.ray_hist(t.nRays);  macos.ray_hist('off');
+            % ... which is also the state in which the engine answers with the trace before
+            P2 = reshape(h.P(:, h.ok(:, k2 + 1), k2 + 1), 3, []);      % the crossings of the secondary
+            tc.assertNumElements(seg_elts_(), 7);
+            fig = macos.view_rx('visible', false);
+            c1 = onCleanup(@() close(fig)); %#ok<NASGU>
+            ln = findobj(fig, 'Type', 'line');
+            isred = arrayfun(@(l) isequal(round(l.Color(1:3), 2), [0.85 0.25 0.20]), ln);
+            tc.assertGreaterThan(nnz(isred), 0, 'the rays the secondary stops are drawn');
+            far = arrayfun(@(l) min(vecnorm(P2 - [l.XData(end); l.YData(end); l.ZData(end)])), ln(isred));
+            tc.verifyLessThanOrEqual(max(far), 1e-9 * norm(vp), ...
+                'each stopped ray ends at a crossing of the secondary, not on a segment or on the next surface');
+        end
     end
 end
 
 % ---------------------------------------------------------------------------
 function delete_if_(f)
 if exist(f, 'file'), delete(f); end
+end
+
+function ks = seg_elts_()
+% the Segment elements of the loaded prescription
+ks = [];
+for k = 1:macos.num_elt()
+    if strcmp(macos.get_elt_info(k).type, 'Segment'), ks(end+1) = k; end %#ok<AGROW>
+end
+end
+
+function txt = plant_aperture_(txt, name, radius)
+% the element NAME, which has no aperture, given a Circular one of RADIUS
+rows = regexp(txt, '\n', 'split');
+at = find(~cellfun(@isempty, regexp(rows, ['^\s*EltName=\s*', name, '\s*$'], 'once')));
+assert(numel(at) == 1, 'element %s: found %d times', name, numel(at));
+done = false;
+for i = at + 1:numel(rows)
+    if ~isempty(regexp(rows{i}, '^\s*iElt=', 'once')), break; end
+    if ~isempty(regexp(rows{i}, '^\s*ApType=\s*None\s*$', 'once'))
+        rows{i} = sprintf('ApType= Circular\nApVec= %.15g 0 0', radius);
+        done = true;
+        break
+    end
+end
+assert(done, 'element %s: no "ApType= None" line', name);
+txt = strjoin(rows, newline);
 end

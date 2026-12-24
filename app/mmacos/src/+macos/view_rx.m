@@ -49,6 +49,7 @@ function fig = view_rx(opts)
 %     'thick_frac'  shell thickness as a fraction of the element
 %               aperture (default 1/25)
 %     'vignetted_color'  color of rays an aperture stops (default a muted red); they end at the element that stopped them
+%                        (one that a Segment or non-sequential element stops ends at the next element after it)
 %     'ray_color'  RGB of the traced bundle (default green); overlay
 %               several instrument paths into one 'ax' with distinct
 %               colors to tell the channels apart
@@ -131,8 +132,17 @@ end
 % and draw the ray only that far (2026-10-06, Dave: the 3k Dyson's beam drawn
 % through a grating it overfills).  RayFailElt stamps nElt+1 for obscuration,
 % so the element is found by stepping the trace.
+% The engine does not evaluate at a Segment or a non-sequential element
+% (the note above).  Asked to, it fails if nothing has been traced since
+% the prescription was loaded, and otherwise answers with the rays of the
+% trace before.  So such an element is not stepped to: its columns stay as
+% initialized, and a ray it stops is marked at the next element that is.
 nE_ = macos.num_elt();  clipAt = [];  opl = [];  pos = [];  okp = [];
 for k = 1:nE_
+    if any(strcmp(macos.get_elt_info(k).type, ...
+                  {'Segment', 'NSRefractor', 'NSReflector'}))
+        continue
+    end
     tk = macos.trace(k);  rk = macos.get_ray_info(tk.nRays);
     if isempty(clipAt)
         clipAt = zeros(tk.nRays, 1);
@@ -142,6 +152,8 @@ for k = 1:nE_
     clipAt(f) = k;
     opl(:, k) = rk.opl;  pos(:, :, k) = rk.pos;  okp(:, k) = rk.ok_pass(:) & rk.ok_trace(:);
 end
+assert(~isempty(clipAt), 'macos:view_rx:noTrace', ...
+       'view_rx: every element is a Segment or non-sequential; none can be traced to');
 nGap = gap_index_(opl, pos, okp);     % the medium between element k and k+1
 macos.ray_hist('on');
 t = macos.trace();
