@@ -1,3 +1,47 @@
 ch00_rms_nm	11.061 nm
 ch00_pv_nm	60.069 nm
 ch00_nrays	41711
+ch01_src_dist	1e+22 m
+ch01_nelt	7
+ch01_wvl_nm	500 nm
+ch01_ape_m	4 m
+ch01_tilt_arcmin	2 arcminutes
+ch01_efl_m	71.98 m
+ch01_fno	f/17.995
+ch01_lamD_mas	25.783 mas
+ch01_wf_rms_nm	0.39773 nm
+ch01_wf_pv_nm	1.5652 nm
+ch01_wf_rms_waves	0.00079545 waves
+ch01_wf_pv_waves	0.0031304 waves
+ch01_wf_nrays	1168
+ch01_launched	1185
+ch01_npts	41
+ch01_map_n0	41
+ch01_map_n1	41
+ch01_spot_rms_um	0.065285 um
+ch01_airy_um	10.977 um
+ch01_dx_um	1.3703 um
+ch01_fld_min_nm	0.39773 nm
+ch01_fld_min_pv_nm	1.5652 nm
+ch01_fld_max_nm	10.022 nm
+ch01_fld_max_pv_nm	40.511 nm
+ch01_fld_extent	1
+ch01_fld_npts	25
+ch01_ok	1168
+ch01_lost	17
+ch01_lost_elt	1
+ch01_obs_type	1
+ch01_hole_r_m	0.232 m
+ch01_agree_rel	< 1e-09
+ch01_ml_ring_n	8
+ch01_ml_inner_n	2
+ch01_ml_inner_frac	0.5
+ch01_ml_unit_waves	0.001 waves
+ch01_ring_pts	4
+ch01_plate_x_m	71.976 m
+ch01_plate_y_m	71.973 m
+ch01_plate_x_ratio	0.99993
+ch01_plate_y_ratio	0.99989
+ch01_plate_delta_arcmin	0.1
+ch01_ml_plate_m	71.97 m
+ch01_ml_sys_m	71.98 m
