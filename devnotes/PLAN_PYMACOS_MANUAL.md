@@ -1,0 +1,66 @@
+# Plan: a manual for pymacos (`pymacosMan`)
+
+Lead, 2026-12-23. Nothing is built yet. Asked for by Dave on 2026-12-23 ("pymacos also needs a
+pymacosMan manual").
+
+## 1. What exists (survey of 2026-12-23)
+
+| | mmacos | pymacos |
+|---|---|---|
+| Manual | `docs/mmacos-manual/` to `docs/mmacosMan.pdf`, 116 pages by its own report | none |
+| Source | Markdown, pandoc, the filters of `docs/macos-manual/tools`; every listing, figure and quoted number is made by a run (`tools/regen_mmacos_transcripts.py`, one `matlab -batch` per chapter driver) | `README.md` (492 lines), `CLAUDE.md`, docstrings |
+| Functions a user calls | the `+macos` package and the `+macos/+design` layer (about 50 files) | about 150 in `src/pymacos/macos.py`; no design layer |
+| Worked examples | 38 templates, each a page of Part II | none; 43 test files, about 8 of which read like examples |
+
+The mmacos manual's chapters, against what pymacos can do today:
+
+| Chapter | In Python today |
+|---|---|
+| Introduction, S1 A Telescope, S6 Closing the Loop | yes: the same engine calls exist |
+| S2 Instruments, S3 Segmentation, S4 Sensitivities, S5 Laser Metrology, S8 Coronagraph, S11 Reference | partly: the engine calls exist, the design-layer helpers do not |
+| S7 An Error Budget, S9 Template Catalog, S10 Tool Templates | no: built on the design layer |
+
+## 2. Form
+
+- Same make-up as `mmacosMan`: `docs/pymacos-manual/` with `src/NN_*.md`, the same pandoc filters and reference
+  document, the same edit-copy handling, output `docs/pymacosMan.pdf`.
+- The same rule: generated, never typed. A chapter's listings, figures and numbers come from a Python driver
+  (`tools/transcripts/<chapter>.py`) run by one regeneration script; a failed driver or a changed pinned number
+  writes nothing. No MATLAB is needed to build it.
+- **Figures (Dave, 2026-12-23):** every design example carries at least two: a layout rendering (more where one
+  view does not show the system) and a map of wavefront error. Others are encouraged: spot diagrams, close-ups of
+  the layout, point-spread functions. The layout rendering needs the Python viewers (the port of `view_std` and
+  `view_rx`), so that port step comes before the first design chapter.
+- Three parts:
+  1. **Worked chapters** on the bindings, in the order of the mmacos manual so a reader of one finds the other.
+  2. **The design layer**, one chapter per ported piece.
+  3. **Reference**: every public function, generated from its docstring, grouped as `macos.py` groups them.
+
+## 3. Order of work
+
+| Step | What | Depends on |
+|---|---|---|
+| M0 | the folder, the Makefile, the regeneration script and its helpers (listing, figure, pinned number) in Python; one page built end to end | nothing. **Done 2026-12-23**: `docs/pymacos-manual/`, 20 tool tests, a four-page build whose one content page is generated |
+| M1 | Part 3, the reference, generated from the docstrings. It will show which of the functions have a weak docstring or none; those are fixed in `macos.py` | M0 |
+| M2 | Part 1: Introduction, a telescope, closing the loop (the three chapters Python covers fully today) | M0, and the Python viewers for the layout renderings |
+| M3 | Part 1: the chapters Python covers partly, each as far as the bindings go, saying what is not there yet | M2 |
+| M4 | Part 2: a chapter per port step, written when the step's code is in `app/pymacos` | the port |
+
+M0 to M3 do not wait for the port. M4 is written as the port goes: each step's chapter is drafted beside its
+code when the step passes review, and enters this manual when the code enters `app/pymacos`.
+
+## 3a. Found on the way (2026-12-23)
+
+- The Python layout viewers exist: `app/pymacos/src/pymacos/view.py` (`view_rx`, `view_std`), checked against
+  MATLAB's own drawn objects. The layout renderings of the design chapters come from it.
+- The mmacos manual's regeneration tool writes a driver's pin file before its listing-drift gate, so a first run
+  whose committed listing has drifted leaves a pin file behind. The Python tool writes pins after the gate. The
+  mmacos tool wants the same change, separately.
+- A wavefront quoted in the manual is read at the exit pupil after `fex()` has centred the reference sphere, and
+  the sentence says which reference was used.
+
+## 4. For Dave to decide
+
+1. ~~As we go, or after the full port.~~ **Dave, 2026-12-23: "do the manual as you go".**
+2. Whether the Python chapters keep the mmacos manual's chapter numbers (S1 to S11) or take their own.
+3. When the ported design code moves into `app/pymacos`: step by step, or once at the end. Part 2 follows it.
