@@ -32,7 +32,9 @@ The mmacos manual's chapters, against what pymacos can do today:
   the layout, point-spread functions. The layout rendering needs the Python viewers (the port of `view_std` and
   `view_rx`), so that port step comes before the first design chapter.
 - Three parts:
-  1. **Worked chapters** on the bindings, in the order of the mmacos manual so a reader of one finds the other.
+  1. **Worked chapters** on the bindings, in the order of the mmacos manual and with its section numbers
+     (Dave, 2026-12-24: "Keep the mmacos chapter numbers"), so a reader of one finds the other. A section the
+     Python manual does not have yet leaves its number unused.
   2. **The design layer**, one chapter per ported piece.
   3. **Reference**: every public function, generated from its docstring, grouped as `macos.py` groups them.
 
@@ -62,5 +64,23 @@ code when the step passes review, and enters this manual when the code enters `a
 ## 4. For Dave to decide
 
 1. ~~As we go, or after the full port.~~ **Dave, 2026-12-23: "do the manual as you go".**
-2. Whether the Python chapters keep the mmacos manual's chapter numbers (S1 to S11) or take their own.
+2. ~~Whether the Python chapters keep the mmacos manual's chapter numbers (S1 to S11) or take their own.~~
+   **Dave, 2026-12-24: "Keep the mmacos chapter numbers."**
 3. When the ported design code moves into `app/pymacos`: step by step, or once at the end. Part 2 follows it.
+
+## 5. The two manuals move together (Dave, 2026-12-24)
+
+"Improvements to the pymacosMan should also be added to the mmacosMan." Owed to the mmacos manual, with the
+state found on 2026-12-24 (figures judged by file name and caption, not opened):
+
+| Improvement | mmacos manual on 2026-12-24 | State |
+|---|---|---|
+| The regeneration tool writes nothing, pins included, until every gate has passed; a figure the driver names but did not make is a gate | pins were recorded before the listing gate; a missing figure raised after pins and listings were written | **done** with M1 (three tests, a stub in place of MATLAB) |
+| `make publish` refreshes the PDF carried in `docs/` | no such target | **done** with M1 |
+| Each design example has at least a layout rendering and a map of wavefront error over the pupil | Part I: 7 of 10 examples have a layout, none a pupil map (two plot rms wavefront over the field). Part II: 11 of 38 template pages have a layout, none a pupil map; the generator takes one figure a page | open: Part I first, then the generator and the template pages |
+| A quoted wavefront says what it was measured against | 4 of 22 sentences looked at do | open: with each chapter's figures |
+
+Order agreed with Dave on 2026-12-24: the two tool items; then the Python manual's reference (M1) and its first
+chapters, built to the figure rule from the start; then the mmacos manual's figures, section by section; then its
+wavefront sentences, chapter by chapter.
+
