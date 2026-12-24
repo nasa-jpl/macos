@@ -4468,7 +4468,10 @@
       !            nRays     [1x1,I]: Number of traced rays
       !            nGridPts  [1x1,I]: Wavefront sampling: nGridPts x nGridPts   ( N = nGridPts )
       ! Require  : check if Rx loaded
-      ! Note     : --
+      ! Note     : OK = FAIL for a Segment, NSRefractor or NSReflector element: the engine does not
+      !            evaluate there (the OPD command declines it).  The refusal is made here, before
+      !            the call, and named in the message buffer.  Until 2026-12-24 such a call after
+      !            an earlier trace returned OK = PASS with that earlier trace's rays.
       !---------------------------------------------------------------------------------------------
       subroutine trace_rays(OK, rms_WFE, nRays, N, iElt)
 
@@ -4477,11 +4480,24 @@
         real(8), intent(out):: rms_WFE
         integer, intent(out):: nRays, N
         integer, intent(in) :: iElt
+        character(len=120)  :: txt
         ! ------------------------------------------------------
         OK = FAIL
 
         ! Rx loaded and  0 < iElt <= nElt
         if ((.not. SystemCheck()).or.(iElt<1).or.(iElt>nElt)) return
+
+        ! the element types the OPD command declines; nothing is traced and the buffers of
+        ! the trace before are left as they were
+        if ((EltID(iElt).EQ.SegmentElt)     .or.  &
+            (EltID(iElt).EQ.NSRefractorElt) .or.  &
+            (EltID(iElt).EQ.NSReflectorElt)) then
+          write(txt,'(A,I0,3A)') ' ** trace_rays: element ', iElt, ' is a ',              &
+            trim(EltTypeName(EltID(iElt))), ': the engine does not evaluate at such an element.'
+          call emsg(trim(txt))
+          rms_WFE = 0d0;  nRays = 0;  N = 0
+          return
+        end if
 
         ! trace rays
         command = 'OPD'

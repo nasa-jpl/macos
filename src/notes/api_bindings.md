@@ -121,6 +121,40 @@ once before its loop -- a second segment in one command traced silently (journal
 Gates tSegRay / test_segray.py (the CLI's numbers for segments 3 and 7; every segment's crossing
 on the chief-parallel line through its `RptElt`, from the deck's lines).
 
+**`trace_rays` refuses a Segment, NSRefractor or NSReflector element (2026-12-24, Dave's word).**
+The OPD command declines those types ("OPD: cannot evaluate at a ... element (elt N); command
+aborted") and leaves the ray buffers alone; `trace_rays` told failure from `nRay == 0` only.  So a
+trace to such an element FAILED when nothing had been traced since the load, and after any trace
+RETURNED `OK = PASS` WITH THE EARLIER TRACE'S RAYS.  A loop `for k = 1:nElt, trace(k)` therefore
+read stale rays at every such element.  On a deck that BEGINS with segments `macos.view_rx`
+stopped when nothing had been traced and, after a trace, took every stopped ray as stopped at
+element 1; `macos.view_decks`, which loads its decks itself, stopped.  (Where a traceable element
+comes first, the stale rays are those of element k-1 and no harm showed.)  Now the wrapper
+returns FAIL before the call (as `spot_cmd`, `int_cmd`, `compose_start`, `cfield_cmd` already
+did) and names it with `emsg`; the veneers (`macos.trace`: `macos:trace:noEvaluation`; pymacos
+`trace_rays`) name the element and its type, looked up on the failure path only.
+
+**Do not find a ray's stopping element by stepping a trace over the elements.**  One full trace
+gives the crossings of every element type (`ray_hist('on')` before it, then `ray_hist` /
+`ray_pos_hist`) and, in `ray_status_get`, the element whose aperture stopped each ray (`fail_elt`
+of an Obscured ray).  That stamp is the clipping element for a sequential element and for a
+Segment (since 2026-10-12); a ray stopped inside a NON-SEQUENTIAL group is stamped at the group's
+last element (`tracesub.F`, `iElt = iLastNonSeq` before the stamp), and `nElt+1` is the
+end-of-trace fallback (no case known; the viewers warn).  `view_rx`, `view_decks` and, from pull
+request 129, pymacos `view` read the stop from it.  `view_rx` still steps to the elements it can,
+for the medium between lens faces only; `beam_focus` passes over the three types in its
+look-ahead.
+
+Callers that still trace to a single element and were not changed: `+design/Telescope.m` (the
+footprint loop), the tma_longslit, bench_ctb and bench_layout templates, `challenges/dyson5/
+dyson5_run.m`, tBench, tTmaLongslit (loops over all elements, on decks that hold none of the three
+types), and `pupil_quality.m`, which traces to element 1: on a deck that begins with a segment it
+used to read the earlier trace's rays in silence and now gets the named error.  `ffp`, `pfp`,
+`srt_trace`, `xps_cmd` and `ors_run` have no such type check and were not examined.  Gates:
+tSegRay / test_segray.py (refused in both states, the earlier trace's rays untouched, the line in
+the buffer), tViewRx, tViewDecks (a segmented deck measured).  Only the Segment refusal is
+tested; no fixture here has a non-sequential element as a trace target.
+
 `ref_rays(OK, iKind, RefRay_, Off_, nRef_)` (RRAY iKind=1, PRAY iKind=2; nRef_ = mPupRay = 9)
 returns `refRay` and the new `refRayOff(2,mPupRay)` (elt_mod; each found ray's XY offset from the
 chief ray in the source grid frame -- FSR returns it in `srp`, which the handlers overwrote).

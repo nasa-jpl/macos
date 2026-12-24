@@ -3545,7 +3545,10 @@ def trace_rays(srf: int | Tuple[int] | np.int32
            where -1 (== # of Elements) is the last surface, i.e., Img. Srf.
 
     Raises:
-        Exception: MACOS Triggered error
+        Exception: MACOS Triggered error.  'srf' may not be a Segment, NSRefractor
+            or NSReflector element: the engine does not evaluate at one.  For the
+            crossings of every element, of any type: ray_hist('on'), a trace to
+            a later element, then ray_pos_hist(n_rays).
 
     Returns:
         np.ndarray[float]:
@@ -3563,6 +3566,15 @@ def trace_rays(srf: int | Tuple[int] | np.int32
 
     ok, rms_wfe, n_rays, n_pts = lib.api.trace_rays(srf)
     if not ok:
+        # name the one refusal that depends on the element's type (a trace that succeeds pays nothing)
+        try:
+            kind = elt_info(int(srf))['type']
+        except Exception:
+            kind = ''
+        if kind in ('Segment', 'NSRefractor', 'NSReflector'):
+            raise Exception(f'MACOS trace_rays: element {int(srf)} is a {kind}, and the engine does not '
+                            'evaluate at a Segment or non-sequential element. For the crossings of every '
+                            "element: ray_hist('on'), a trace to a later element, then ray_pos_hist(n_rays).")
         raise Exception('MACOS" trace_rays failure')
 
     return rms_wfe, n_rays, n_pts

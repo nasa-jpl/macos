@@ -127,31 +127,50 @@ end
 % ---- harvest: full ray-position history (+ legacy fans if asked) -------
 % a VIGNETTED ray keeps its geometry in the engine (obscuration sets only
 % the flux flag), so the history reaches the detector for rays an aperture
-% stopped; find each ray's clipping element from the per-element pass flags
-% and draw the ray only that far (2026-10-06, Dave: the 3k Dyson's beam drawn
-% through a grating it overfills).  RayFailElt stamps nElt+1 for obscuration,
-% so the element is found by stepping the trace.
-nE_ = macos.num_elt();  clipAt = [];  opl = [];  pos = [];  okp = [];
+% stopped; each such ray is drawn only as far as the element that stopped
+% it (2026-10-06, Dave: the 3k Dyson's beam drawn through a grating it
+% overfills).  That element is the engine's own record of the full trace
+% (macos.get_ray_status: the fail_elt of an Obscured ray).  It is the
+% clipping element for a sequential element and for a Segment; a ray
+% stopped inside a non-sequential group is recorded at the group's last
+% element.
+%
+% The stepped traces measure only the medium between consecutive elements
+% (gap_index_).  The engine does not evaluate at a Segment or a
+% non-sequential element (the note above), and macos.trace refuses one.
+% Such an element is not stepped to; its columns stay as initialized and
+% the gaps beside it are unmeasured.
+nE_ = macos.num_elt();  opl = [];  pos = [];  okp = [];
 for k = 1:nE_
+    if any(strcmp(macos.get_elt_info(k).type, ...
+                  {'Segment', 'NSRefractor', 'NSReflector'}))
+        continue
+    end
     tk = macos.trace(k);  rk = macos.get_ray_info(tk.nRays);
-    if isempty(clipAt)
-        clipAt = zeros(tk.nRays, 1);
+    if isempty(opl)
         opl = NaN(tk.nRays, nE_);  pos = NaN(3, tk.nRays, nE_);  okp = false(tk.nRays, nE_);
     end
-    f = clipAt == 0 & ~rk.ok_pass(:) & rk.ok_trace(:);
-    clipAt(f) = k;
     opl(:, k) = rk.opl;  pos(:, :, k) = rk.pos;  okp(:, k) = rk.ok_pass(:) & rk.ok_trace(:);
 end
-nGap = gap_index_(opl, pos, okp);     % the medium between element k and k+1
+nGap = NaN(1, max(nE_ - 1, 0));       % the medium between element k and k+1
+if ~isempty(opl), nGap = gap_index_(opl, pos, okp); end
 macos.ray_hist('on');
 t = macos.trace();
 h = macos.ray_hist(t.nRays);
 macos.ray_hist('off');
-if numel(clipAt) == t.nRays
-    % slots after the clipping element are not reached by light
-    for r = find(clipAt(:)')
-        h.ok(r, clipAt(r) + 2:end) = false;
-    end
+st = macos.get_ray_status(t.nRays);
+clipAt = zeros(t.nRays, 1);
+clipAt(st.status == 1) = double(st.fail_elt(st.status == 1));
+if any(clipAt > nE_)
+    % the engine's end-of-trace stamp: the ray lost its light and no element
+    % was recorded for it (no case is known); it is drawn as an unstopped ray
+    warning('macos:view_rx:stopNotRecorded', ...
+            'view_rx: %d stopped ray(s) have no recorded stopping element; they are drawn as unstopped.', ...
+            nnz(clipAt > nE_));
+end
+% slots after the clipping element are not reached by light
+for r = find(clipAt(:)')
+    h.ok(r, clipAt(r) + 2:end) = false;
 end
 % extra pre-harvested histories (other FIELDS of the same deck): they
 % join the footprint union, so bodies are sized for every bundle shown

@@ -1268,7 +1268,7 @@
         real(8), intent(out) :: rms_WFE
         integer, intent(out) :: nRays
         integer, intent(out) :: N
-        integer, intent(in) :: iElt                               ! ------------------------------------------------------
+        integer, intent(in) :: iElt
 
         CALL trace_rays_impl(OK, rms_WFE, nRays, N, iElt)
       end subroutine trace_rays
