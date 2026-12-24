@@ -169,10 +169,60 @@ def _nested_public(node):
     return None
 
 
+def module_all(tree):
+    """The names of a module-level `__all__ = [...]` / `(...)` of string constants, else None."""
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "__all__"
+                                                for t in node.targets):
+            v = node.value
+            if isinstance(v, (ast.List, ast.Tuple)) and all(
+                    isinstance(e, ast.Constant) and isinstance(e.value, str) for e in v.elts):
+                return [e.value for e in v.elts]
+    return None
+
+
+def _bound_names(tree):
+    """Names a module binds at top level other than by def or class: assignments and imports."""
+    names = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                names |= {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)) and isinstance(node.target, ast.Name):
+            names.add(node.target.id)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for a in node.names:
+                names.add((a.asname or a.name).split(".")[0])
+    return names
+
+
+def all_left_out(text):
+    """Names in `__all__` that the module binds to something other than a function or class: they are
+    left out of the reference (read_module) and listed in the audit.  A name the module does not
+    define at all is an error (read_module)."""
+    tree = ast.parse(text)
+    allnames = module_all(tree)
+    if allnames is None:
+        return []
+    defined = {n.name for n in tree.body if isinstance(n, _FUNCS + (ast.ClassDef,))}
+    return [a for a in allnames if a not in defined and a in _bound_names(tree)]
+
+
 def read_module(text, modname):
     """Return the public top-level functions and classes of one source text:
-    a list of dicts (kind, name, lineno, group, node), in source order."""
+    a list of dicts (kind, name, lineno, group, node), in source order.  A module that assigns
+    `__all__` as a list or tuple of string constants lists exactly those names that are functions or
+    classes; one that the module binds to something else is left out (see all_left_out); one that the
+    module does not define at all is a ValueError naming it."""
     tree = ast.parse(text)
+    allnames = module_all(tree)
+    if allnames is not None:
+        defined = {n.name for n in tree.body if isinstance(n, _FUNCS + (ast.ClassDef,))}
+        missing = [a for a in allnames if a not in defined and a not in _bound_names(tree)]
+        if missing:
+            raise ValueError(f"{modname}.py: __all__ names '{missing[0]}', which the module does not define "
+                             "as a function or class")
+    listed = (lambda name: name in allnames) if allnames is not None else (lambda name: not name.startswith("_"))
     src = text.split("\n")
     items = []
     group = UNGROUPED if modname == "macos" else modname
@@ -198,10 +248,10 @@ def read_module(text, modname):
             if bad is not None:
                 raise ValueError(f"{modname}.py line {bad.lineno}: public '{bad.name}' is defined inside a "
                                  "top-level if/try/with block; the reference cannot list it")
-        if isinstance(node, _FUNCS) and not node.name.startswith("_"):
+        if isinstance(node, _FUNCS) and listed(node.name):
             items.append(dict(kind="function", name=node.name, lineno=node.lineno,
                               group=group, node=node, mod=modname))
-        elif isinstance(node, ast.ClassDef) and not node.name.startswith("_"):
+        elif isinstance(node, ast.ClassDef) and listed(node.name):
             items.append(dict(kind="class", name=node.name, lineno=node.lineno,
                               group=group, node=node, mod=modname))
     return items
@@ -414,6 +464,12 @@ def render_audit(sources):
         rules = ", ".join(x[0] for x in f)
         detail = "; ".join(f"{x[0]}: {x[1]}" for x in f if x[1]).replace("|", "\\|")
         out.append(f"| {fl} | `{name}` | {ln} | {rules} | {detail} |")
+    left = [(mod, n) for mod in FILES if sources.get(mod) is not None for n in all_left_out(sources[mod])]
+    if left:
+        out += ["", "## Left out of the reference", "",
+                "These names are in a module's `__all__` but the module binds them to something other than a "
+                "function or class, so the reference does not list them.", ""]
+        out += [f"- `{mod}.py`: `{n}`" for mod, n in left]
     return "\n".join(out) + "\n"
 
 

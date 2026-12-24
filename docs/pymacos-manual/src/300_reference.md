@@ -2,7 +2,7 @@
 
 ## SECTION 11: Reference
 
-This section is generated from the docstrings of `macos.py` and `toolbox.py` in `app/pymacos/src/pymacos`. It lists 146 functions and 3 classes. The groups follow the section comments of `macos.py`; `tools/reference_groups.txt` sorts the functions those comments leave in one large group. In a session, `help(pymacos.macos.<name>)` for the macos functions and `help(pymacos.toolbox.<name>)` for the toolbox ones prints the same text.
+This section is generated from the docstrings of `macos.py`, `toolbox.py` and `view.py` in `app/pymacos/src/pymacos`. It lists 155 functions and 3 classes. The groups follow the section comments of `macos.py`; `tools/reference_groups.txt` sorts the functions those comments leave in one large group. In a session, `help(pymacos.macos.<name>)` for the macos functions, `help(pymacos.toolbox.<name>)` for the toolbox ones and `help(pymacos.view.<name>)` for the view ones prints the same text.
 
 ### Session and Rx File
 
@@ -4075,4 +4075,140 @@ Examples:
 
     remove Srf #5 and save the Rx as new file: 'my_Rx_stripped.in'
         rm_srf_from_rx('./Rx/my_Rx.in', (5,), 'my_Rx_stripped.in')
+```
+
+### view
+
+#### camera
+
+```python
+view.camera(az, el)
+```
+
+MATLAB\'s \`\`view(az, el)\`\` as unit vectors (degrees).
+
+```text
+az turns about +z from -y (az = 0: the camera sits on -y looking along +y, screen x = +X,
+screen y = +Z; az = 90: camera on +x, screen x = +Y); el is the elevation above the x-y
+plane (el = 90 looks down -z with +Y up).  Returns ``dict(right, up, fwd)``; ``fwd`` is the
+direction the camera looks along.
+```
+
+#### screen\_axes
+
+```python
+view.screen_axes(cam)
+```
+
+The orthonormal screen axes of a camera \`\`dict(right, up, fwd)\`\`: \`\`u = up - (up . fwd) fwd\`\`
+normalized (an up vector is not perpendicular to the viewing direction when the camera is
+elevated), \`\`right = fwd x u\`\`.  Returns \`\`(right, u, fwd)\`\`; screen x = \`\`right . p\`\`, screen y =
+\`\`u . p\`\`, depth = \`\`fwd . p\`\`; \`\`right x u = -fwd\`\`.
+
+#### scene\_size
+
+```python
+view.scene_size(objs)
+```
+
+The largest coordinate range over all objects of a scene\'s \`\`objs\`\` (patch V, line P, text pos).
+
+#### paint\_order
+
+```python
+view.paint_order(sc, cam)
+```
+
+The drawing order of a scene: its items sorted from the largest depth (farthest;
+depth = fwd . p, mean over a face\'s / segment\'s vertices) to the smallest.  The sort is
+stable, so items of equal depth keep MATLAB\'s creation order (the later one on top).
+
+#### scene
+
+```python
+view.scene(**opts)
+```
+
+Port of \`\`view\_rx.m\`\` lines 87-437 up to the drawing calls.
+
+```text
+Options are view_rx's name-value pairs as keywords (``bundle``, ``nrings``, ``nspokes``,
+``nrays``, ``bodies``, ``glass``, ``section_up``, ``thick_frac``, ``ray_color``,
+``vignetted_color``, ``xtra_hist``, ``xtra_color``, ``show``, ``elts``, ``hide``,
+``returns``, ``labels``, ``met``, ``view``, ``title``, and ``bundle_basis=(u1, u2)``, the bundle's
+axes in the source plane; see :func:`pick_bundle_`); ``ax``, ``save`` and ``visible`` are
+accepted and ignored here.  Raises RuntimeError when no prescription is loaded.
+
+Engine: traces to every element (1-based), then once with the ray history on; leaves the
+history off and the trace marked modified.
+
+Returns the scene dict (see the module docstring).
+```
+
+#### render
+
+```python
+view.render(sc, ax, view=(-35.0, 18.0), pad=0.05, triad=False, frame=True)
+```
+
+Draw a scene into the 2-D matplotlib axes \`\`ax\`\` by an orthographic projection.
+
+```text
+``view`` is ``(az, el)`` in MATLAB's ``view`` convention, or a camera dict
+(``right``, ``up``, ``fwd``).  Painter's algorithm: every face, line segment, marker point
+and text is one item at the mean depth of its vertices, drawn from the farthest to the
+nearest; consecutive items of one kind are batched into one collection, with increasing
+zorder.  Equal aspect; the limits frame the projected content plus ``pad`` (fraction).
+``triad`` adds the small X, Y, Z direction triad at the lower left.  Returns ``ax``.
+```
+
+#### view\_rx
+
+```python
+view.view_rx(**opts)
+```
+
+3-D visualization of the LOADED prescription (port of \`\`macos.view\_rx\`\`): the optics as
+solid bodies, the traced ray bundle, labels and the metrology beams if any.
+
+```text
+Keyword options are MATLAB's name-value pairs (see :func:`scene`), plus ``ax`` (a matplotlib
+axes to draw into instead of a new 980 x 640 px figure), ``save`` (a PNG path, written at 150
+dpi) and ``visible`` (accepted, ignored).  ``view=(az, el)`` is MATLAB's ``view``.  Returns
+the matplotlib Figure.
+
+Engine: traces (see :func:`scene`); leaves the ray history off.
+```
+
+#### std\_scene
+
+```python
+view.std_scene(front=(75, 12), back=(-75, 12), iso=(-35, 22), side=(0, 0), args=None, title='')
+```
+
+The data of \`\`view\_std.m\`\` lines 38-61 and 74-79 and 116-118: the beam frame, and for each
+panel its scene, camera and title.
+
+```text
+``front``/``back``/``iso``/``side`` are ``(az, el)`` in degrees in the beam frame (None or
+empty omits the panel); ``args`` is a dict of view_rx options forwarded to every panel.
+Returns ``dict(title, beam=(b, xb, yb), panels=[dict(title, az, el, scene, camera)])``.
+
+Engine: one trace with the history on (off again), then one :func:`scene` per panel.
+```
+
+#### view\_std
+
+```python
+view.view_std(front=(75, 12), back=(-75, 12), iso=(-35, 22), side=(0, 0), args=None, title='', save='', visible=True)
+```
+
+Standard 3-view layout figure of the LOADED prescription (port of \`\`macos.view\_std\`\`):
+four beam-aligned panels (front, back, iso, side) in a near-square grid of 720 x 620 px
+tiles (capped at 2400 x 1800), light source at the left in the iso and side panels.
+
+```text
+``args`` is a dict of :func:`view_rx` options for every panel (e.g. ``dict(glass='section')``);
+``save`` a PNG path (150 dpi); ``visible`` is accepted and ignored.  Returns the Figure.
+Engine: traces (see :func:`std_scene`); leaves the ray history off.
 ```

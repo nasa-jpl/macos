@@ -383,12 +383,17 @@ def test_map_applies_to_macos_only():
 
 
 def _expected_entries():
-    """Public top-level functions + classes of the real files, counted by regex."""
+    """Public top-level functions + classes of the real files, counted by regex; a module that declares
+    `__all__` counts exactly the names it lists."""
     n = 0
     for mod in ("macos", "toolbox", "view"):
         t = REAL[mod]
         if t is not None:
-            n += len(re.findall(r"^def [A-Za-z]", t, re.M)) + len(re.findall(r"^class [A-Za-z]", t, re.M))
+            declared = gr.module_all(ast.parse(t))
+            if declared is not None:
+                n += len(declared)
+            else:
+                n += len(re.findall(r"^def [A-Za-z]", t, re.M)) + len(re.findall(r"^class [A-Za-z]", t, re.M))
     return n
 
 
@@ -509,3 +514,47 @@ def test_escape_read_back_by_pandoc(text):
     plain = subprocess.run(["pandoc", "-f", "markdown", "-t", "plain", "--wrap=none"],
                            input=gr.escape(text), capture_output=True, text=True, check=True).stdout
     assert plain.split() == text.split()
+
+
+# ---------------------------------------------------------------- __all__
+ALLSRC = ("__all__ = ['b', 'a']\n"
+          "def a():\n    'A.'\n"
+          "def b():\n    'B.'\n"
+          "def c():\n    'C, public by name but not in __all__.'\n"
+          "def _d():\n    'D, private but in __all__ below.'\n")
+
+
+def test_all_lists_exactly_its_names_in_source_order():
+    assert [i["name"] for i in gr.read_module(ALLSRC, "view")] == ["a", "b"]
+    src = ALLSRC.replace("['b', 'a']", "('_d', 'c')")
+    assert [i["name"] for i in gr.read_module(src, "view")] == ["c", "_d"]
+
+
+def test_module_without_all_is_read_as_before():
+    src = ALLSRC.split("\n", 1)[1]
+    assert [i["name"] for i in gr.read_module(src, "view")] == ["a", "b", "c"]
+    # an __all__ that is not a plain list of string constants does not count
+    src2 = "__all__ = ['a'] + ['b']\n" + src
+    assert [i["name"] for i in gr.read_module(src2, "view")] == ["a", "b", "c"]
+
+
+def test_all_naming_an_undefined_name_is_an_error_and_writes_nothing(tmp_path, monkeypatch):
+    src = ALLSRC.replace("['b', 'a']", "['b', 'ghost']")
+    with pytest.raises(ValueError, match="ghost"):
+        gr.read_module(src, "view")
+    monkeypatch.setattr(gr, "read_sources", lambda: {"macos": None, "toolbox": None, "view": src})
+    monkeypatch.setattr(gr, "OUT_REF", tmp_path / "r.md")
+    monkeypatch.setattr(gr, "OUT_AUDIT", tmp_path / "a.md")
+    monkeypatch.setattr(gr, "read_groups", lambda path=None: "")
+    assert gr.main([]) == 1
+    assert not (tmp_path / "r.md").exists() and not (tmp_path / "a.md").exists()
+
+
+def test_all_naming_a_non_function_is_left_out_and_listed_in_the_audit():
+    src = ("__all__ = ['a', 'LIMIT']\nLIMIT = 3\n"
+           "def a():\n    'A.'\n")
+    assert [i["name"] for i in gr.read_module(src, "view")] == ["a"]       # no error, not listed
+    assert gr.all_left_out(src) == ["LIMIT"]
+    audit = gr.render_audit({"macos": None, "toolbox": None, "view": src})
+    assert "Left out of the reference" in audit and "`view.py`: `LIMIT`" in audit
+    assert "Left out" not in gr.render_audit({"macos": None, "toolbox": None, "view": ALLSRC})
