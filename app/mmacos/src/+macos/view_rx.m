@@ -49,7 +49,6 @@ function fig = view_rx(opts)
 %     'thick_frac'  shell thickness as a fraction of the element
 %               aperture (default 1/25)
 %     'vignetted_color'  color of rays an aperture stops (default a muted red); they end at the element that stopped them
-%                        (one that a Segment or non-sequential element stops ends at the next element after it)
 %     'ray_color'  RGB of the traced bundle (default green); overlay
 %               several instrument paths into one 'ax' with distinct
 %               colors to tell the channels apart
@@ -128,42 +127,42 @@ end
 % ---- harvest: full ray-position history (+ legacy fans if asked) -------
 % a VIGNETTED ray keeps its geometry in the engine (obscuration sets only
 % the flux flag), so the history reaches the detector for rays an aperture
-% stopped; find each ray's clipping element from the per-element pass flags
-% and draw the ray only that far (2026-10-06, Dave: the 3k Dyson's beam drawn
-% through a grating it overfills).  RayFailElt stamps nElt+1 for obscuration,
-% so the element is found by stepping the trace.
-% The engine does not evaluate at a Segment or a non-sequential element
-% (the note above).  Asked to, it fails if nothing has been traced since
-% the prescription was loaded, and otherwise answers with the rays of the
-% trace before.  So such an element is not stepped to: its columns stay as
-% initialized, and a ray it stops is marked at the next element that is.
-nE_ = macos.num_elt();  clipAt = [];  opl = [];  pos = [];  okp = [];
+% stopped; each such ray is drawn only as far as the element that stopped
+% it (2026-10-06, Dave: the 3k Dyson's beam drawn through a grating it
+% overfills).  That element is the engine's own record of the full trace
+% (macos.get_ray_status: the fail_elt of an Obscured ray), which holds for
+% every element type.
+%
+% The stepped traces measure only the medium between consecutive elements
+% (gap_index_).  The engine does not evaluate at a Segment or a
+% non-sequential element (the note above): asked to, it fails if nothing
+% has been traced since the prescription was loaded, and otherwise answers
+% with the rays of the trace before.  Such an element is not stepped to;
+% its columns stay as initialized and the gaps beside it are unmeasured.
+nE_ = macos.num_elt();  opl = [];  pos = [];  okp = [];
 for k = 1:nE_
     if any(strcmp(macos.get_elt_info(k).type, ...
                   {'Segment', 'NSRefractor', 'NSReflector'}))
         continue
     end
     tk = macos.trace(k);  rk = macos.get_ray_info(tk.nRays);
-    if isempty(clipAt)
-        clipAt = zeros(tk.nRays, 1);
+    if isempty(opl)
         opl = NaN(tk.nRays, nE_);  pos = NaN(3, tk.nRays, nE_);  okp = false(tk.nRays, nE_);
     end
-    f = clipAt == 0 & ~rk.ok_pass(:) & rk.ok_trace(:);
-    clipAt(f) = k;
     opl(:, k) = rk.opl;  pos(:, :, k) = rk.pos;  okp(:, k) = rk.ok_pass(:) & rk.ok_trace(:);
 end
-assert(~isempty(clipAt), 'macos:view_rx:noTrace', ...
-       'view_rx: every element is a Segment or non-sequential; none can be traced to');
-nGap = gap_index_(opl, pos, okp);     % the medium between element k and k+1
+nGap = NaN(1, max(nE_ - 1, 0));       % the medium between element k and k+1
+if ~isempty(opl), nGap = gap_index_(opl, pos, okp); end
 macos.ray_hist('on');
 t = macos.trace();
 h = macos.ray_hist(t.nRays);
 macos.ray_hist('off');
-if numel(clipAt) == t.nRays
-    % slots after the clipping element are not reached by light
-    for r = find(clipAt(:)')
-        h.ok(r, clipAt(r) + 2:end) = false;
-    end
+st = macos.get_ray_status(t.nRays);
+clipAt = zeros(t.nRays, 1);
+clipAt(st.status == 1) = double(st.fail_elt(st.status == 1));
+% slots after the clipping element are not reached by light
+for r = find(clipAt(:)')
+    h.ok(r, clipAt(r) + 2:end) = false;
 end
 % extra pre-harvested histories (other FIELDS of the same deck): they
 % join the footprint union, so bodies are sized for every bundle shown
