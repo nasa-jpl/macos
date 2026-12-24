@@ -1,0 +1,21 @@
+# The reference's groups for the functions of macos.py that its banner comments do not sort: the
+# catch-all banner "System requests / queries / Analysis / Tools / ..." and three small ones.
+# The map may name ANY public function of macos.py, not only those under the catch-all banner.
+# One group a line:   Title: name name name ...   (the separator is the LAST ": " on the line)
+# A function not named here keeps its banner's group.  The generator stops if a function under the
+# catch-all banner is not named here, so a new function there forces a choice of group.
+System Properties: first_order_properties sys_units
+Element Surface Properties: Conic: elt_kc elt_kr
+Tracing and Wavefront: modify trace_rays traceWavefront getRayInfo setRayInfo opd opd_val opd_mask opd_ref ray_status ray_hist ray_pos_hist
+Single Rays: ray srt segray ref_rays
+Spots and Source Beam: spot obs_set beam
+Pupil, Stop and Reference Surface: fex sxp xp xps stop stop_obj ors srs
+Diffraction: complex_field intensity compose dx_at window window_off apodize apodize_complex ffcut ffp pfp vector_diffraction
+Perturbation: prb_elt prb_grp perturb perturb_src
+Calibration: calib_clear_var_elts calib_set_var_elt calib_set_iter calib_set_tol calib_set_beam calib_set_beam_pos_fov calib_set_beam_wt calib_set_target calib calib_stats
+Polarization and Coatings: polarization coating polarizer waveplate elt_jones ray_field jones_pupil pol_maps pol_zernike
+Element and Source Data: elt_info elt_obs elt_z get_elt_asph sint src_seg
+Metrology: met met_geom
+Drawing: draw_rays draw_rays3d
+Messages and Diagnostics: messages grid_dropped grid_idx_ovf deadband_notes fwd_root_flips
+Helpers: isinteger isfloat isNumeric

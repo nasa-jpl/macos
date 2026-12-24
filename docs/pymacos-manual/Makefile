@@ -5,6 +5,8 @@
 #   make transcripts -> regenerate src/transcripts/ and src/media/ from the chapter drivers
 #                       tools/transcripts/<chapter>.py (tools/regen_pymacos_transcripts.py; one Python
 #                       run per driver; CH=<name> runs one)
+#   make reference   -> regenerate src/300_reference.md (SECTION 11) and tools/reference_audit.md from the
+#                       docstrings of app/pymacos/src/pymacos (tools/gen_reference.py; no engine needed)
 #   make publish     -> ../pymacosMan.pdf, the copy the repository carries at docs/
 #   make clean
 #
@@ -13,7 +15,7 @@
 #
 # The pipeline is the MACOS manual's and the mmacos manual's, reused BY REFERENCE: the Lua filters
 # (transcript markers, pins, section numbering + cross-references, figure captions), reference.docx, the
-# CSS and the docx -> PDF step.  Only the transcript generator is this manual's own.  Section order is the
+# CSS and the docx -> PDF step.  Only the transcript generator and the reference generator are this manual's own.  Section order is the
 # lexical order of src/*.md; figures live in src/media/.
 
 PANDOC     ?= pandoc
@@ -38,7 +40,7 @@ NUMBER     := --lua-filter=$(MANTOOLS)/include_transcripts.lua --lua-filter=$(MM
 FILTERS    := $(MANTOOLS)/include_transcripts.lua $(MMTOOLS)/pins.lua $(MANTOOLS)/number_sections.lua \
               $(MANTOOLS)/figure_captions.lua src/transcripts/pins.tsv
 
-.PHONY: all docx html pdf transcripts publish clean
+.PHONY: all docx html pdf transcripts reference publish clean
 
 all: docx html
 
@@ -58,6 +60,9 @@ $(BUILD)/pymacosMan.pdf: $(BUILD)/pymacosMan.docx
 
 transcripts:
 	PMMAN_PY=$(PMMAN_PY) $(PYTHON) tools/regen_pymacos_transcripts.py $(CH)
+
+reference:
+	$(PYTHON) tools/gen_reference.py
 
 # publish: the PDF the repository carries at docs/, beside the other manuals.  Refresh it before a
 # push that changes the manual.

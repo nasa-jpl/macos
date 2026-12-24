@@ -43,7 +43,7 @@ The mmacos manual's chapters, against what pymacos can do today:
 | Step | What | Depends on |
 |---|---|---|
 | M0 | the folder, the Makefile, the regeneration script and its helpers (listing, figure, pinned number) in Python; one page built end to end | nothing. **Done 2026-12-23**: `docs/pymacos-manual/`, 20 tool tests, a four-page build whose one content page is generated |
-| M1 | Part 3, the reference, generated from the docstrings. It will show which of the functions have a weak docstring or none; those are fixed in `macos.py` | M0 |
+| M1 | Part 3, the reference, generated from the docstrings. It will show which of the functions have a weak docstring or none; those are fixed in `macos.py` | M0. **Reference done 2026-12-24**: SECTION 11, `tools/gen_reference.py`, 146 functions and 3 classes in 25 groups, 82 tool tests, 51 pages. `tools/reference_audit.md` lists 39 functions with a weak docstring (8 with none); **fixing them is open** |
 | M2 | Part 1: Introduction, a telescope, closing the loop (the three chapters Python covers fully today) | M0, and the Python viewers for the layout renderings |
 | M3 | Part 1: the chapters Python covers partly, each as far as the bindings go, saying what is not there yet | M2 |
 | M4 | Part 2: a chapter per port step, written when the step's code is in `app/pymacos` | the port |
