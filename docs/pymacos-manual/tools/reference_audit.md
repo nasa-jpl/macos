@@ -2,7 +2,7 @@
 
 # Weak docstrings of pymacos
 
-Functions listed: 146. Functions with at least one finding: 39. Findings per rule: none 8, one-line 3, param 18, returns 23.
+Functions listed: 146. Functions with at least one finding: 0. Findings per rule: none 0, one-line 0, param 0, returns 0.
 
 | rule | meaning |
 |---|---|
@@ -13,42 +13,3 @@ Functions listed: 146. Functions with at least one finding: 39. Findings per rul
 
 | file | function | line | rules | detail |
 |---|---|---|---|---|
-| macos.py | `isinteger` | 89 | none |  |
-| macos.py | `isfloat` | 93 | none |  |
-| macos.py | `isNumeric` | 97 | none |  |
-| macos.py | `getActivePointSrc` | 1020 | none |  |
-| macos.py | `setActivePointSrc` | 1024 | none |  |
-| macos.py | `setEltSrfZernMode` | 2274 | one-line, param | param: iElt, izernMode, zernCoef |
-| macos.py | `getEltSrfZernMode` | 2291 | param, returns | param: iElt, zernMode |
-| macos.py | `getEltSrfFFZern` | 2447 | param, returns | param: iElt, zernMode |
-| macos.py | `setEltSrfFFZern` | 2474 | param | param: iElt, zernMode, zernCoef, reset |
-| macos.py | `elt_grp_max_size` | 3187 | none |  |
-| macos.py | `prb_grp` | 3413 | param | param: glb_csys |
-| macos.py | `traceWavefront` | 3533 | none |  |
-| macos.py | `opd_val` | 3586 | none |  |
-| macos.py | `calib_set_iter` | 4307 | one-line, param | param: n_iter |
-| macos.py | `calib_set_tol` | 4316 | one-line, param | param: tol |
-| macos.py | `opd_mask` | 4417 | returns |  |
-| macos.py | `grid_dropped` | 4436 | returns |  |
-| macos.py | `grid_idx_ovf` | 4444 | returns |  |
-| macos.py | `opd_ref` | 4455 | param | param: mode |
-| macos.py | `get_elt_asph` | 4482 | returns |  |
-| macos.py | `xp` | 5689 | param | param: ref_rad |
-| macos.py | `elt_info` | 5894 | param, returns | param: srf |
-| macos.py | `elt_obs` | 5912 | param, returns | param: srf |
-| macos.py | `elt_z` | 5924 | param, returns | param: srf |
-| macos.py | `met` | 5945 | returns |  |
-| macos.py | `met_geom` | 5963 | returns |  |
-| macos.py | `draw_rays` | 5987 | param, returns | param: i_start |
-| macos.py | `draw_rays3d` | 5998 | param, returns | param: i_start, i_end |
-| macos.py | `polarizer` | 6009 | param, returns | param: srf |
-| macos.py | `waveplate` | 6025 | param, returns | param: srf |
-| macos.py | `elt_jones` | 6045 | param, returns | param: srf |
-| macos.py | `ray_hist` | 6053 | param | param: state |
-| macos.py | `ray_pos_hist` | 6064 | returns |  |
-| macos.py | `ray` | 6104 | returns |  |
-| macos.py | `segray` | 6146 | returns |  |
-| macos.py | `ref_rays` | 6167 | returns |  |
-| macos.py | `src_seg` | 6188 | returns |  |
-| macos.py | `deadband_notes` | 6197 | returns |  |
-| macos.py | `fwd_root_flips` | 6203 | returns |  |

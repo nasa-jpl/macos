@@ -450,7 +450,7 @@ Note:
 macos.getActivePointSrc()
 ```
 
-*No docstring.*
+Not implemented: the body is empty (marked ToDo). Takes no arguments, returns None.
 
 #### setActivePointSrc
 
@@ -458,7 +458,7 @@ macos.getActivePointSrc()
 macos.setActivePointSrc()
 ```
 
-*No docstring.*
+Not implemented: the body is empty (marked ToDo). Takes no arguments, returns None.
 
 #### src\_finite
 
@@ -1116,7 +1116,25 @@ Define Zernike Srf. settings of equal Zernike Srf. element(s)
 macos.setEltSrfZernMode(iElt, izernMode=None, zernCoef=None) -> None
 ```
 
-ToDo
+Set Zernike coefficients at the given modes of Zernike element(s).
+
+```text
+Calls the engine's ``elt_srf_zrn_mode_set``.
+
+Args:
+    iElt: Element ID(s); checked and mapped by the module's element-index helper
+        before the call (the engine's range: -nElt < iElt <= nElt).
+    izernMode: Zernike mode numbers, a 1D vector.  Required; every value must satisfy
+        1 <= mode <= MZERNMODES (the engine's constant).
+    zernCoef: Zernike coefficients, passed to the engine unchanged.  Required.
+
+Returns:
+    None.
+
+Raises:
+    ValueError: izernMode or zernCoef is None, or a mode is outside 1..MZERNMODES.
+    Exception: the engine call failed.
+```
 
 #### getEltSrfZernMode
 
@@ -1134,6 +1152,17 @@ before perturbing.  Calls the underlying ``elt_srf_zrn_coef`` in
 get mode -- bypasses the older ``getEltSrfZern`` wrapper, which
 targets a Fortran name (``getEltSrfZern``) that doesn't exist in
 the current build.
+
+Args:
+    iElt: Element ID of a single element.
+    zernMode: Mode number(s) to read (scalar or 1D array); must not be empty.
+
+Returns:
+    np.ndarray: float64 coefficients, one per requested mode.
+
+Raises:
+    ValueError: zernMode is empty.
+    Exception: Rx not loaded, or the engine rejected iElt or the modes.
 ```
 
 #### setEltSrfZernCoef
@@ -1241,7 +1270,16 @@ distinct array from MonZernCoef, which carries the perturbation
 overlay used for sensitivity / control work.  Both are converted
 to MonCoef at trace time via ZerntoMon.
 
-Args/Raises: same shape as :func:`getEltSrfMonZern`.
+Args:
+    iElt: Element ID (1..nElt).  Must be a FreeForm surface.
+    zernMode: 1-based mode indices to read (scalar or 1D array); must not be empty.
+
+Returns:
+    np.ndarray: float64 FFZernCoef values, one per requested mode.
+
+Raises:
+    ValueError: zernMode is empty.
+    Exception: Rx not loaded, iElt out of range, or the surface is not FreeForm.
 ```
 
 #### setEltSrfFFZern
@@ -1258,7 +1296,18 @@ Use this to edit the FreeForm surface's *figure description*
 figure -- the wavefront-control / sensitivity-matrix channel --
 use :func:`setEltSrfMonZern` instead.
 
-Args/Raises: same shape as :func:`setEltSrfMonZern`.
+Args:
+    iElt: Element ID (1..nElt).  Must be a FreeForm surface.
+    zernMode: 1-based mode indices to write.
+    zernCoef: Coefficient values, the same length as ``zernMode``.
+    reset: If True, zero ALL modes on this element BEFORE writing the new ones.
+
+Returns:
+    None.
+
+Raises:
+    ValueError: zernMode and zernCoef are empty or differ in length.
+    Exception: Rx not loaded, iElt out of range, or the surface is not FreeForm.
 ```
 
 ### Element Surface Properties: Grid
@@ -1577,7 +1626,18 @@ See Also:
 macos.elt_grp_max_size(srf=None) -> np.int32
 ```
 
-*No docstring.*
+Determine the max. number of surfaces defined in the Element-Grp. at element(s) srf.
+
+```text
+Args:
+    srf: Element ID(s).  Default None: all elements 1..nElt of the loaded Rx.
+
+Returns:
+    np.int32: the engine's value (``elt_grp_max``), unchanged.
+
+Raises:
+    Exception: Rx not loaded, or the engine reported an error.
+```
 
 #### elt\_grp\_any
 
@@ -1862,7 +1922,15 @@ Returns:
 macos.traceWavefront(srf) -> tuple[np.float64, int, int]
 ```
 
-*No docstring.*
+Old name of :func:\`trace\_rays\`: calls \`\`trace\_rays(srf)\`\` and returns its result.
+
+```text
+Args:
+    srf: passed to :func:`trace_rays` unchanged.
+
+Returns:
+    The tuple (rms_wfe, n_rays, n_pts) that :func:`trace_rays` returns.
+```
 
 #### getRayInfo
 
@@ -1956,7 +2024,15 @@ Example:
 macos.opd_val(nGridPts) -> Matrix[np.float64]
 ```
 
-*No docstring.*
+Old name of :func:\`opd\`: calls \`\`opd()\`\` with its defaults.
+
+```text
+Args:
+    nGridPts: ignored; the argument is not used.
+
+Returns:
+    The matrix that ``opd()`` returns (orient="raw", sign="opl").
+```
 
 #### opd\_mask
 
@@ -1971,6 +2047,16 @@ True exactly where the engine's last OPD wrote the map, in the same
 layout as ``opd(orient)``.  Use it -- NOT ``opd() != 0`` -- to find the
 pupil: under the chief-ray reference (the default) a valid ray whose
 path equals the chief's reads EXACTLY 0, the value of an empty pixel.
+
+Args:
+    orient: "raw" (default), the engine layout as :func:`opd` returns it, or "xy", the
+        transpose of it.
+
+Returns:
+    Matrix[np.bool_]: the mask, True where the last OPD wrote the map.
+
+Raises:
+    ValueError: orient is neither "raw" nor "xy".
 ```
 
 #### opd\_ref
@@ -1994,6 +2080,16 @@ back to the mean, and the engine prints which reference every OPD used.
 Acts on the LOADED deck: a load restores the default (or the deck's own
 ``UseChfRay4OPD= N``), so call it after ``load``.  Dirties the cached
 trace.
+
+Args:
+    mode: 'chief' or 'mean' sets the reference; None (default) reads it.
+
+Returns:
+    'chief' or 'mean', the setting in force, when ``mode`` is None; otherwise None.
+
+Raises:
+    ValueError: mode is not None, 'chief' or 'mean'.
+    Exception: the engine call failed.
 ```
 
 #### ray\_status
@@ -2023,6 +2119,14 @@ macos.ray_hist(state: str) -> None
 in each later trace (mmacos \`\`ray\_hist(\'on\')\`\`); read with
 \:func:\`ray\_pos\_hist\`.  Marks the trace dirty (:func:\`modify\`).
 
+```text
+Args:
+    state: 'on' or 'off'.
+
+Raises:
+    ValueError: state is neither 'on' nor 'off'.
+```
+
 #### ray\_pos\_hist
 
 ```python
@@ -2032,6 +2136,14 @@ macos.ray_pos_hist(n_rays: int) -> dict
 The ray-position history of the last trace (mmacos \`\`ray\_hist(nRays)\`\`):
 \`\`P\`\` (3 x n\_rays x nElt+1; column 0 = the source plane) and \`\`ok\`\`
 (n\_rays x nElt+1, True where the ray reached that element).
+
+```text
+Args:
+    n_rays: the number of rays; the mmacos twin says it is the source ray count of the trace.
+
+Returns:
+    dict: ``P`` and ``ok`` as described above.
+```
 
 ### Single Rays
 
@@ -2046,6 +2158,11 @@ Trace ray \`\`i\_ray\`\` of the source grid (1 = the chief ray) \-\- the CLI\'s 
 (or the deck\'s ray-target element); the dict is srt()\'s (\'pos\', \'dir\', \'n\_prev\',
 \'n\_cur\', \'ok\', \'status\', \'fail\_elt\').  The engine rebuilds its source grid for the call;
 the trace is marked modified.  api ray\_trace (BRIEF\_to\_bindings B.2).
+
+```text
+Returns:
+    dict: the keys named above.
+```
 
 #### srt
 
@@ -2084,6 +2201,11 @@ traced to the last element (or the deck\'s ray-target element).  The dict is ray
 The engine rebuilds its source grid for the call; the trace is marked modified.
 api segray\_trace (BRIEF\_to\_bindings B.2).
 
+```text
+Returns:
+    dict: ray()'s dict.
+```
+
 #### ref\_rays
 
 ```python
@@ -2099,6 +2221,11 @@ chief ray; \`\`ray(id\[k\])\`\` traces it), -1 where no ray was found (slot 0: t
 was lost); \`\`offset\`\` (2, n) its XY offset from the chief ray in the source grid frame
 (BaseUnits; 0 where \`\`id\`\` is -1).  These are the rays the CLI\'s TPR traces.  The
 trace is marked modified.  api ref\_rays (BRIEF\_to\_bindings B.2).
+
+```text
+Returns:
+    dict: ``id`` and ``offset`` as described above.
+```
 
 ### Spots and Source Beam
 
@@ -2309,7 +2436,7 @@ Args:
     psi: (None | Vector[np.float64]) default: None
         Psi(L,M,N) -- Surface Direction Cosine in Global CSYS
 
-    rad: (None | np.float64) default: None
+    ref_rad: (None | np.float64) default: None
         Radius of Curvature of Reference Sphere
 
 Raises:
@@ -2942,7 +3069,7 @@ Args:
                     Rotation    Vector: R = [Rx,Ry,Rz]_i
                     Translation Vector: T = [Tx,Ty,Tz]_i
 
-    global_csys (bool): [1 x N]
+    glb_csys (bool): [1 x N]
         (1=True ):Global Coordinate Frame
         (0=False):Local Element Coordinate Frame  (must be defined in Rx)
 
@@ -3091,6 +3218,15 @@ macos.calib_set_iter(n_iter: int) -> None
 
 Set the CALIB optimizer iteration cap (\`\`nitrs\_dopt\`\`).
 
+```text
+Args:
+    n_iter: the cap, converted with ``int()`` and passed to the engine.
+
+Raises:
+    ValueError: n_iter < 1.
+    Exception: the engine rejected the value.
+```
+
 #### calib\_set\_tol
 
 ```python
@@ -3098,6 +3234,15 @@ macos.calib_set_tol(tol: float) -> None
 ```
 
 Set the CALIB convergence tolerance (\`\`dopt\_tol\`\`).
+
+```text
+Args:
+    tol: the tolerance, converted with ``float()`` and passed to the engine.
+
+Raises:
+    ValueError: tol <= 0.
+    Exception: the engine rejected the value.
+```
 
 #### calib\_set\_beam
 
@@ -3347,6 +3492,19 @@ macos.polarizer(srf: int, axis=None) -> dict | None
 Get (\`\`axis\`\` omitted: \`\`{\'axis\', \'elt\_type\'}\`\`) or set the transmission
 axis of a TrPolarizer (mmacos \`\`polarizer\`\`).
 
+```text
+Args:
+    srf: the element number of the TrPolarizer.
+    axis: the new transmission axis, a non-zero 3-vector (global coordinates, as in the
+        mmacos twin); None (default) reads instead.
+
+Returns:
+    dict: ``{'axis', 'elt_type'}`` when ``axis`` is omitted; None when it was set.
+
+Raises:
+    ValueError: axis is not a non-zero 3-vector.
+```
+
 #### waveplate
 
 ```python
@@ -3357,6 +3515,19 @@ Get (both omitted: \`\`{\'axis\', \'retardance\', \'elt\_type\'}\`\`) or set a
 WavePlate\'s fast axis and retardance (waves at the current wavelength); the
 one not given keeps its current value (mmacos \`\`waveplate\`\`).
 
+```text
+Args:
+    srf: the element number of the WavePlate.
+    axis: the fast axis, a non-zero 3-vector; None keeps the current one.
+    retardance: the retardance in waves; None keeps the current one.
+
+Returns:
+    dict: ``{'axis', 'retardance', 'elt_type'}`` when both are omitted; None when set.
+
+Raises:
+    ValueError: axis is not a non-zero 3-vector, or retardance is not a scalar.
+```
+
 #### elt\_jones
 
 ```python
@@ -3365,6 +3536,14 @@ macos.elt_jones(srf: int) -> np.ndarray
 
 The 2x2 Jones matrix a polarizing element applied in the last polarized
 trace, in its own eigenbasis (mmacos \`\`elt\_jones\`\`); zero without one.
+
+```text
+Args:
+    srf: the element number.
+
+Returns:
+    np.ndarray: the complex 2x2 matrix.
+```
 
 #### ray\_field
 
@@ -3543,6 +3722,13 @@ Element metadata for layout drawing (mmacos \`\`get\_elt\_info\`\`).
 ``elt_id`` and ``type`` (the Element= name), ``ap_type``, ``ap_vec`` (6),
 ``x_obs`` (3), ``lmon`` (surface half-size) and ``poly`` (2 x nPolyVtx, the
 projected polygon vertices when the aperture is Polygonal, else 2 x 0).
+
+Args:
+    srf: the element number, passed to the engine as an int32.
+
+Returns:
+    dict: the keys named above; ``type`` is 'Unknown' for an element ID outside the
+    known names.
 ```
 
 #### elt\_obs
@@ -3555,6 +3741,14 @@ Element obscuration declarations (mmacos \`\`get\_elt\_obs\`\`): \`\`n\`\` (the 
 count), \`\`type\`\` (ObsType codes) and \`\`vec\`\` (6 x n ObsVec) for the first
 min(n, 10).
 
+```text
+Args:
+    srf: the element number, passed to the engine as an int32.
+
+Returns:
+    dict: the keys named above.
+```
+
 #### elt\_z
 
 ```python
@@ -3564,6 +3758,15 @@ macos.elt_z(srf: int, z: float | None=None) -> float | None
 Get (\`\`z\`\` omitted) or set an element\'s zElt (mmacos \`\`get\_elt\_z\`\`): the
 propagation distance from the previous surface, BaseUnits.
 
+```text
+Args:
+    srf: the element number.
+    z: the value to set; None (default) reads instead.
+
+Returns:
+    float: the element's zElt when ``z`` is omitted; None when ``z`` was set.
+```
+
 #### get\_elt\_asph
 
 ```python
@@ -3572,6 +3775,11 @@ macos.get_elt_asph(srf: int, n: int=4) -> np.ndarray
 
 Even-radial aspheric coefficients (AsphCoef: h\^4, h\^6, \.\.\.) of element
 \`\`srf\`\` \-\- what CALIB\'s \`\`OptAsph=\`\` DOFs leave on it.  \`\`n\`\` \<= 9.
+
+```text
+Returns:
+    np.ndarray: the coefficients as a 1D float64 array (``n`` of them requested; default 4).
+```
 
 #### sint
 
@@ -3607,6 +3815,11 @@ The source segmentation tiling (the truth mmacos \`\`view\_rx\`\` draws Segment
 tiles from): \`\`grid\_type\`\` (1 Circular, 2 Square, 3 Hex, 4 Pie, 5 Flower,
 6 UDG), \`\`n\_seg\`\`, \`\`width\`\` (flat-to-flat), \`\`gap\`\`.
 
+```text
+Returns:
+    dict: the keys named above.
+```
+
 ### Metrology
 
 #### met
@@ -3618,6 +3831,16 @@ macos.met(unit: str='m') -> dict
 Metrology beam lengths (mmacos \`\`met\`\`): \`\`l\`\` (n) and \`\`n\`\`; \`\`unit\`\`
 \`\`\'m\'\`\` (default, via the deck\'s BaseUnits) or \`\`\'native\'\`\`.
 
+```text
+Returns:
+    dict: ``l`` (the beam lengths, an empty array when there are none) and ``n`` (their
+    count).
+
+Raises:
+    ValueError: unit is neither 'm' nor 'native'.
+    Exception: unit is 'm' and the BaseUnits conversion is unavailable.
+```
+
 #### met\_geom
 
 ```python
@@ -3626,6 +3849,11 @@ macos.met_geom() -> dict
 
 Metrology beam geometry (mmacos \`\`met\_geom\`\`): \`\`src\_pts\`\` / \`\`tgt\_pts\`\`
 (3 x n), \`\`src\_elt\`\` / \`\`tgt\_elt\`\` (n), \`\`n\`\`.
+
+```text
+Returns:
+    dict: the keys named above; with no beams the arrays are empty and ``n`` is 0.
+```
 
 ### Drawing
 
@@ -3639,6 +3867,19 @@ Ray-bundle drawing data, projected (mmacos \`\`draw\_rays\`\`): \`\`U\`\`, \`\`V
 (nDE x nRay), \`\`elt\`\` (element per vertex), \`\`nper\`\` (vertices per ray),
 \`\`nray\`\`, \`\`plane\`\`.  \`\`i\_end\`\` \<= 0 means the last element.
 
+```text
+Args:
+    plane: 'YZ' (default), 'XZ' or 'XY', the plane the bundle is projected onto (any case).
+    i_start: the first element drawn (default 0: from the source).
+    i_end: the last element drawn (default 0: the last element).
+
+Returns:
+    dict: the keys named above.
+
+Raises:
+    ValueError: plane is not YZ, XZ or XY.
+```
+
 #### draw\_rays3d
 
 ```python
@@ -3647,6 +3888,20 @@ macos.draw_rays3d(plane: str='YZ', i_start: int=0, i_end: int=0) -> dict
 
 Ray-bundle drawing data in global 3-D (mmacos \`\`draw\_rays3d\`\`): \`\`P\`\`
 (3 x nDE x nRay), \`\`elt\`\`, \`\`nper\`\`, \`\`nray\`\`, \`\`plane\`\`.
+
+```text
+Args:
+    plane: 'YZ' (default) or 'XZ', which meridian fan the engine traces (the mmacos twin
+        documents these two; the code also accepts 'XY').
+    i_start: the first element drawn (default 0: from the source).
+    i_end: the last element drawn (default 0: the last element).
+
+Returns:
+    dict: the keys named above.
+
+Raises:
+    ValueError: plane is not YZ, XZ or XY.
+```
 
 ### Messages and Diagnostics
 
@@ -3679,6 +3934,11 @@ larger than this model\'s mGridMat cannot be stored, so those surfaces trace
 WITHOUT their figure.  Nonzero = a harvest at this model misses figure data;
 load at a model whose mGridMat fits.  Reset by every load.
 
+```text
+Returns:
+    int: the number of declined grid files.
+```
+
 #### grid\_idx\_ovf
 
 ```python
@@ -3692,6 +3952,9 @@ Grid-term samples whose pixel index was non-finite or >= 2e9 and were
 treated as OFF the grid instead of indexing GridMat out of bounds (an
 INT32 wrap used to pass the bounds test and kill the host).  Reset at
 every trace; nonzero means a grid pitch or the ray solve is wrong.
+
+Returns:
+    int: the number of rejected samples.
 ```
 
 #### deadband\_notes
@@ -3703,6 +3966,11 @@ macos.deadband_notes() -> int
 Source-frame / stop-aim updates the round-off dead band suppressed beyond
 the first one the engine printed (0 on every deck measured 2026-10-02).
 
+```text
+Returns:
+    int: the count.
+```
+
 #### fwd\_root\_flips
 
 ```python
@@ -3712,6 +3980,11 @@ macos.fwd_root_flips() -> int
 Surface intersections in the last trace where the forward-crossing root
 pick differed from the legacy metric (reset at every trace start).
 
+```text
+Returns:
+    int: the count.
+```
+
 ### Helpers
 
 #### isinteger
@@ -3720,7 +3993,16 @@ pick differed from the legacy metric (reset at every trace start).
 macos.isinteger(iElt: _integerType) -> bool
 ```
 
-*No docstring.*
+Check whether a value is one of the integer types pymacos accepts.
+
+```text
+Args:
+    iElt: the value to test.
+
+Returns:
+    bool: True if ``iElt`` is an instance of int, np.intp, np.int8, np.int16, np.int32
+    or np.int64.
+```
 
 #### isfloat
 
@@ -3728,7 +4010,15 @@ macos.isinteger(iElt: _integerType) -> bool
 macos.isfloat(x: _floatType) -> bool
 ```
 
-*No docstring.*
+Check whether a value is one of the float types pymacos accepts.
+
+```text
+Args:
+    x: the value to test.
+
+Returns:
+    bool: True if ``x`` is an instance of float, np.float32 or np.float64.
+```
 
 #### isNumeric
 
@@ -3736,7 +4026,16 @@ macos.isfloat(x: _floatType) -> bool
 macos.isNumeric(x) -> bool
 ```
 
-*No docstring.*
+Check whether a value is one of the float or integer types pymacos accepts.
+
+```text
+Args:
+    x: the value to test.
+
+Returns:
+    bool: True if ``x`` is an instance of any of the types that :func:`isfloat` or
+    :func:`isinteger` accepts.
+```
 
 ### toolbox
 
