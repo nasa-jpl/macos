@@ -90,15 +90,8 @@ classdef tHarvestExitPupil < matlab.unittest.TestCase
             m = macos.Session(tc.ModelSize);
             m.load_rx(tmp);
             oxs = struct('reset_xp', true, 'reset_xp_method', 'fex');
-            how = [];
-            try
-                how = tc.verifyWarning(@() harvest_exit_pupil(m, oxs, ...
-                    'tHarvestExitPupil', tmp), 'tHarvestExitPupil:exitPupil');
-            catch me
-                tc.assumeFail(['this deck loads with a default stop, or the ' ...
-                    'finder fails another way: ' me.message]);
-            end
-            tc.assumeNotEmpty(how);
+            how = tc.verifyWarning(@() harvest_exit_pupil(m, oxs, ...
+                'tHarvestExitPupil', tmp), 'tHarvestExitPupil:exitPupil');
             tc.verifyEqual(how, 'file (the finder could not run here)');
         end
 

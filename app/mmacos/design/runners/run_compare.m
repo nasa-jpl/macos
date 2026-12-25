@@ -306,8 +306,8 @@ if isfield(ox, 'per_field_mask_2d') && ~isempty(ox.per_field_mask_2d)
     hmask = logical(ox.per_field_mask_2d{icf});
 end
 bcm = maskb & hmask;
-dB = (Wb(bcm) - W0j(bcm)) * cbm;  dB = dB - mean(dB);
-base_vs_harvest = [sqrt(mean(dB.^2)), max(dB) - min(dB)] * 1e9;   % nm
+base_vs_harvest = base_diff_(Wb, W0j, bcm, cbm);                  % nm
+xp_how_g = '';  base_vs_harvest_g = [NaN NaN];                    % the grid Rx, if poked
 say(['    exit pupil: %s; engine baseline less the harvest''s nominal map:\n' ...
      '    %.3g nm rms, %.3g nm PV (mean removed, %d rays)\n'], ...
     xp_txt_(xp_how), base_vs_harvest(1), base_vs_harvest(2), nnz(bcm));
@@ -432,7 +432,7 @@ if any(chansel == "grid")
     m.load_rx(char(grx));
     set_opd_ref_(m, opd_ref);
     if ~isempty(opts.ngridpts), m.set_src_sampling(opts.ngridpts); end
-    harvest_exit_pupil(m, og, 'run_compare', grx);   % the sphere again: a new load
+    xp_how_g = harvest_exit_pupil(m, og, 'run_compare', grx);   % the sphere again: a new load
     gch = macos.channels.grid_channels(m, sgb);
     names_g = cellfun(@(c) c.name(), gch, 'UniformOutput', false);
     icg = find(strcmp(og.field_names, 'C'), 1);
@@ -446,6 +446,15 @@ if any(chansel == "grid")
     assert(isequal(size(W0g), size(Wb)), ...
         'run_compare: dwdgrid canvas %dx%d vs engine %dx%d', ...
         size(W0g, 1), size(W0g, 2), size(Wb, 1), size(Wb, 2));
+    gmask = W0g ~= 0;
+    if isfield(og, 'per_field_mask_2d') && ~isempty(og.per_field_mask_2d)
+        gmask = logical(og.per_field_mask_2d{icg});
+    end
+    base_vs_harvest_g = base_diff_(Wb, W0g, maskb & gmask, cbm);
+    say(['     exit pupil: %s; engine baseline less the grid harvest''s ' ...
+         'nominal map:\n     %.3g nm rms, %.3g nm PV (mean removed, %d rays)\n'], ...
+        xp_txt_(xp_how_g), base_vs_harvest_g(1), base_vs_harvest_g(2), ...
+        nnz(maskb & gmask));
     [~, jng] = macos.m2v(W0g);
     for k = 1:numel(og.channel_names)
         i = find(strcmp(names_g, og.channel_names{k}), 1);
@@ -530,6 +539,8 @@ art.dwdu = dwdu;
 art.units = units_;
 art.exit_pupil = xp_how;                      % 'finder' | 'file' | 'file (...)'
 art.baseline_vs_harvest_nm = base_vs_harvest; % [rms PV], mean removed
+art.exit_pupil_grid = xp_how_g;               % the same two for the grid Rx
+art.baseline_vs_harvest_grid_nm = base_vs_harvest_g;   % ('' and NaN: no grid leg)
 % figure-sensing measurement blocks (m = [l; e] order) for the
 % simulator stage's estimator H -- Dave 2026-07-19
 if ~isempty(dmz)
@@ -646,6 +657,15 @@ end
 
 function v = rms_(x)
 v = sqrt(mean(x(:).^2));
+end
+
+function v = base_diff_(Wb, W0, mk, cbm)
+% [rms PV] in nm of the engine's baseline map less the harvest's nominal
+% map over the rays both hold, mean removed; NaN where they share none
+v = [NaN NaN];
+if ~any(mk(:)), return; end
+d = (Wb(mk) - W0(mk)) * cbm;  d = d - mean(d);
+v = [sqrt(mean(d.^2)), max(d) - min(d)] * 1e9;
 end
 
 function s = xp_txt_(how)
