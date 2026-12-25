@@ -133,8 +133,8 @@ dig a dark zone on both sides of the star. A DM2 at a second image of the pupil 
 pair to one phase corrector.
 
 On axis, %pin:ch02_ctb_pass% of %pin:ch02_ctb_rays% rays reach the detector, the same rays the
-telescope passes on its own. The rms optical path difference there, against the chief ray, is
-%pin:ch02_ctb_wfe%. That number is from a trace to the detector; at a focal plane the path
+telescope passes on its own. The rms optical path difference there is %pin:ch02_ctb_wfe%
+(peak to valley %pin:ch02_ctb_pv%, over the same rays). That number is from a trace to the detector; at a focal plane the path
 differences are not the wavefront, and this train has no exit-pupil element to read the wavefront
 on. It serves below as a check that folding the train changes nothing. The beam on DM1 is
 an ellipse, %pin:ch02_ctb_ell_a% × %pin:ch02_ctb_ell_b% mm, not a circle: the telescope's beam is
@@ -180,7 +180,7 @@ accordion then runs in the vertical plane behind the instrument bench, with its 
 once after DM2 so that the chain climbs to %pin:ch02_fold_zmax% behind the primary's vertex and then
 comes back down; every other surface stays at the template's %pin:ch02_fold_aoi_max%, and the relay is
 the template's. Each gate is a number. %pin:ch02_fold_rays% rays reach the detector, the same rays as
-the unfolded train, and the rms path difference at the detector is %pin:ch02_fold_wfe%, the difference
+the unfolded train, and the rms path difference at the detector is %pin:ch02_fold_wfe% (peak to valley %pin:ch02_fold_pv%), the difference
 from the unfolded one %pin:ch02_fold_wfe_dev%: a flat fold is an isometry. The DM2 walk at 10″ is %pin:ch02_fold_walk10%,
 %pin:ch02_fold_walk_dev% from the unfolded table's and not identical, because turning the accordion
 into the vertical plane rotates each OAP's off-axis direction against the telescope's anamorphic

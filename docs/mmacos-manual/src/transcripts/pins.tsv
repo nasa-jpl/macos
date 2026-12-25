@@ -28,6 +28,7 @@ ch02_ctb_rays	1185
 ch02_ctb_ell_a	20.5
 ch02_ctb_ell_b	20.5
 ch02_ctb_wfe	0.0495 waves
+ch02_ctb_pv	0.2216 waves
 ch02_ctb_edge	0.21″
 ch02_ctb_w2_edge	0.14
 ch02_ctb_w1_edge	0.4 µm
@@ -40,6 +41,7 @@ ch02_fold_f0_m	0.30 m
 ch02_fold_f0_aoi	4°
 ch02_fold_rays	1168
 ch02_fold_wfe	0.0495 waves
+ch02_fold_pv	0.2225 waves
 ch02_fold_wfe_dev	< 0.0002 waves
 ch02_fold_walk10	4.51 mm
 ch02_fold_walk_dev	< 1 %

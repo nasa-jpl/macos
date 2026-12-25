@@ -12,7 +12,7 @@
        Lyot  1168 of 1185 rays, beam radius   4.03 mm
        FPA   1168 of 1185 rays, beam radius   0.04 mm
        DM1 beam 20.49 x 20.48 mm on the 32-actuator grid (21.300 mm across, pitch 0.666 mm; mirror clear aperture 45.0 mm)
-       FPA rms wavefront 0.0495 waves at 500 nm
+       FPA rms path difference 0.0495 waves at 500 nm, peak to valley 0.2216 (a trace to the detector: not the wavefront at a pupil)
 
     pupil walk, 8 field points per ring about the field center (max footprint-centroid walk)
        ring      DM1 mm  /r_pup   DM2 mm  /r_pup  /pitch   rays DM2      rays FPA

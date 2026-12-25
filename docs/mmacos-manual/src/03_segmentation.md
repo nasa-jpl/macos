@@ -49,7 +49,8 @@ and the runner's own report for the pie, the verification ladder step by step:
 
 Segment widths are flat to flat: %pin:ch03_pie_width% for the pie, %pin:ch03_hex2_width% for the
 hex. The primary's central hole rides on the pie's center segment (step [1], one obscuration carried
-over). The rmsWFE change against the parent is a sampling effect, not an optical one, as the report
+over). The report gives each deck's wavefront at the exit pupil, as rms and peak to valley over the
+same rays. The change in rms against the parent is a sampling effect, not an optical one, as the report
 says: the segmented deck's source grid samples the pupil differently from the parent's circular
 grid.
 

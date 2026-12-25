@@ -382,22 +382,30 @@ pm_pin("ch01_ml_inner_frac", ml_inner, "sig5", f"{ml_inner:g}")
 fxx, fyy = np.meshgrid(grid, grid)
 radius = np.hypot(fxx, fyy)
 w_nm_ = wvl * 1e9
-rows = [f"{'field radius (arcmin)':>22s} {'points here':>12s} {'MATLAB raw (waves)':>20s} "
-        f"{'pymacos (waves)':>16s} {'difference (waves)':>19s}"]
+# the report's field table: a row's first two numbers are the columns headed 'raw' and 'PV'
+assert re.search(r"\|\s+field\s+raw\s+PV\s", report), "the MATLAB report's field table no longer begins: raw, PV"
+rows = [f"{'field radius':>12s} {'points':>7s} {'MATLAB raw':>11s} {'pymacos':>9s} {'difference':>11s} "
+        f"{'MATLAB PV':>10s} {'pymacos':>9s} {'difference':>11s}",
+        f"{'(arcmin)':>12s} {'here':>7s} {'(waves)':>11s} {'':>9s} {'':>11s} {'(waves)':>10s}"]
 unit = None
 npts_ring = []
 for label, r in (("center", 0.0), ("0.50' ring", 0.5), ("1.00' ring", 1.0)):
-    m = re.search(rf"^\s*{re.escape(label)}\s+(\d+\.(\d+))\s+\S+\s+\S+\s*$", report, re.M)
+    # raw rms, then its peak to valley at the same point; further columns follow (-tilt, PV, Strehl)
+    m = re.search(rf"^\s*{re.escape(label)}\s+(\d+\.(\d+))\s+(\d+\.\d+)(?:\s+\S+)+\s*$", report, re.M)
     assert m, label
-    printed, dec = float(m.group(1)), len(m.group(2))
+    printed, dec, printed_pv = float(m.group(1)), len(m.group(2)), float(m.group(3))
     unit = 10.0 ** -dec
     sel = np.isclose(radius, r, atol=1e-9)
-    mine = float(rms_map[sel].max()) / w_nm_
+    worst = np.argmax(np.where(sel, rms_map, -np.inf))           # this run's worst point on the ring, by rms
+    mine = float(rms_map.flat[worst]) / w_nm_
+    mine_pv = float(pv_map.flat[worst]) / w_nm_                  # the peak to valley at that same point
     npts_ring.append(int(sel.sum()))
-    d = mine - printed
-    rows.append(f"{r:22.2f} {int(sel.sum()):12d} {printed:20.3f} {mine:16.4f} {d:19.4f}")
-    # within one unit of the report's last printed digit
+    d, d_pv = mine - printed, mine_pv - printed_pv
+    rows.append(f"{r:12.2f} {int(sel.sum()):7d} {printed:11.3f} {mine:9.4f} {d:11.4f} "
+                f"{printed_pv:10.3f} {mine_pv:9.4f} {d_pv:11.4f}")
+    # each within one unit of the report's last printed digit
     assert abs(d) <= unit * (1 + 1e-9), (label, printed, mine)
+    assert abs(d_pv) <= unit * (1 + 1e-9), (label, printed_pv, mine_pv)
 pm_transcript("ch01_rings", "\n".join(rows))
 pm_pin("ch01_ml_unit_waves", unit, "sig5", f"{unit:g} waves")
 pm_pin("ch01_ring_pts", npts_ring[1], "sig5", f"{npts_ring[1]:d}")

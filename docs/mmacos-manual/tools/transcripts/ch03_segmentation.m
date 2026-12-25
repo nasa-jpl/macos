@@ -37,8 +37,7 @@ np = nnz(logical(ri.ok_pass) & logical(ri.ok_trace));
 chk = { ...
  '>> macos.init(512);'
  '>> n = macos.load_rx(''e2e_pie.in'');  s = macos.trace(n);'
- sprintf('   %d elements, %d of %d rays pass', n, np, s.nRays)
- sprintf('   rmsWFE %.4g m', s.rmsWFE)};
+ sprintf('   %d elements, %d of %d rays pass', n, np, s.nRays)};
 mm_transcript('ch03_reload', strjoin(string(chk), newline));
 
 mm_figure('ch03_footprints_pie',  fullfile(work, 's3_footprints_pie.png'));

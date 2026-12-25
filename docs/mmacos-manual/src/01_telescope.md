@@ -70,7 +70,8 @@ properties; the wavefront error over the field, ring by ring; the focal plane; t
 packaging. The field table is in waves at 500 nm. Each wavefront is read at the exit pupil, against
 the reference sphere that FEX centers on that field point's chief ray; `raw` is its rms with only the
 mean removed, `-tilt` its rms with the mean and tilt removed, and the Strehl ratio is from the
-tilt-removed wavefront. A ring's row is the worst point on the ring. The ±1′ ring is the
+tilt-removed wavefront. The `PV` to the right of each rms is the peak to valley of the same wavefront
+over the same rays. A ring's row is the worst point on the ring. The ±1′ ring is the
 request's field, and it is diffraction-limited (the bar is 0.071 waves, Maréchal). The 2′ ring is
 there because Section 2 widens the field.
 

@@ -136,13 +136,14 @@ there, %pin:ch01_wave_ml_unit_nm%, and that the two masks hold the same number o
 
 <!-- transcript: ch01_wave_ml -->
 
-**The MATLAB design report's field rings.** The MATLAB design report prints the rms wavefront, in waves, at the
-center and on rings of field radius, each the worst point of its ring. Its `field_ring` gives a ring of
+**The MATLAB design report's field rings.** The MATLAB design report prints the rms wavefront and its peak to
+valley, in waves, at the center and on rings of field radius, each the worst point of its ring by rms. Its `field_ring` gives a ring of
 %pin:ch01_ml_ring_n% points at the ring's radius plus %pin:ch01_ml_inner_n% points at %pin:ch01_ml_inner_frac%
 of it. This run has %pin:ch01_ring_pts% points on each ring it compares: the points of the grid at that radius.
-The report's `raw` column is read from the file by the driver and compared with this run's center value and the
-largest of its points at each radius, in waves at the file's wavelength. The driver asserts that each pair
-agrees within one unit of the report's last printed digit, %pin:ch01_ml_unit_waves%:
+The report's `raw` column and the `PV` column beside it are read from the file by the driver and compared with
+this run's center values and, at each radius, with the rms and the peak to valley of this run's worst point
+there, in waves at the file's wavelength. The driver asserts that each pair agrees within one unit of the
+report's last printed digit, %pin:ch01_ml_unit_waves%:
 
 <!-- transcript: ch01_rings -->
 
