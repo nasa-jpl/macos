@@ -163,23 +163,39 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   `tg_psi_dm` / `tg_psi_dm_v2`'s registration gates (intensity zero after load_rx with POLARIZATION in
   force, (ooo)) pass since the engine fix macos c6c83d55 (CCL, 2026-10-24); their pages print the runs.
 
-- **Ch. 5: the tilt columns read zero because the runner's tilt split falls back.**  On a harvest of several
-  field points `run_met`'s split of the wavefront into tilt and non-tilt removes piston only (the nominal
-  map's finite pixels do not match the Jacobian's rows), so every tilt column reads zero and the non-tilt
-  columns include the tilt.  Since 2026-12-13 the runner warns (`run_met:detiltFallback`) and prints a
-  `tilt split:` line; chapter 5's listing predates that line, and chapters 4 to 7 have not been rerun on the
-  runners of that date (their reports now also print a UNITS block).  The chapter's text gives this reason
-  since 2026-12-24; before, it said the focal plane tracked the image, which holds for the detector's own
-  motions only.  Open: the repair of the split, which changes numbers in the examples and in chapters 5 to 7,
-  and the rerun of chapters 4 to 7.
-- **Ch. 6: the comparison's two sides read two reference spheres.**  `run_compare` and `run_simulator` read the
-  engine's wavefront on the element before the focal plane as the file holds it; the model's columns were
-  taken on the sphere FEX finds for the center field.  On the library's copy of `e2e_pie_metopt.in` FEX moves
-  that element's vertex by 0.117 m (measured 2026-12-24, pymacos).  The comparison is of changes, and agrees
-  to the figures the chapter quotes; whether the runners should call FEX first is open.
-- **Ch. 6 and 7: no peak to valley beside the single-map rms values** of the OPD-reference listing and of the
-  simulator's histories.  The simulator's needs a library change and the long rerun; both go with the rerun
-  of chapters 4 to 7.
+- **Ch. 5: the tilt columns read zero because the runner's tilt split fell back.**  **RESOLVED 2026-12-25.**
+  `run_met` took each field's pixel coordinates from the nominal map's finite pixels, which are the whole
+  canvas (the map reads 0, not NaN, where no ray lands), so the count never matched the Jacobian's rows and
+  every real harvest fell back to piston only: the tilt columns read zero and the non-tilt columns, the
+  layout optimizer's merit among them, included the tilt.  The split now takes its pixels from the harvest's
+  valid-ray mask (`per_field_indx`).  Chapters 4 to 7 were rerun on that runner.  Chapter 5: the prior splits
+  0.1077 nm tilt / 0.1887 nm non-tilt (it read < 1e-12 / 0.2173); as-built MET-only WEM 15.321 = 7.755 tilt
+  and 13.214 non-tilt; the non-tilt floor with edge sensors and truss 0.0926 -> 0.0001 of the prior; the
+  search, now on a merit without tilt, lands on the same launcher angles, and its engine check reads
+  0.003433 nm (it read 0.0204 with the tilt in).  Chapters 4, 6 and 7: no pinned number moved with this
+  repair.  Before
+  2026-12-24 the chapter's text said the focal plane tracked the image, which holds for the detector's own
+  motions only.
+- **Ch. 6: the comparison's two sides read two reference spheres.**  **RESOLVED 2026-12-25.**  `run_compare`
+  and `run_simulator` read the engine's wavefront on the element before the focal plane as the file holds
+  it; the model's columns were taken on the sphere the finder (FEX) places for the center field.  Both
+  runners now re-issue the stop and call the finder after each load, as the harvest did
+  (`design/runners/harvest_exit_pupil.m`), and print the check.  On the thread, the engine's baseline map
+  less the harvest's nominal map read 40.93 nm rms, 159.6 nm peak to valley on the file's sphere (mean
+  removed, 11950 rays, both prescriptions) and reads 0 on the finder's.  The comparison is of changes, so
+  the chapter's figures moved little: worst figure-mode w 6.12e-04 -> 6.24e-04, scenario A at 400 s
+  0.8971 -> 0.8973 nm, the image's peak 5.82e+03 -> 5.73e+03, and the broadband Strehl ratio 1.0145 ->
+  0.9800 (A) and 0.9852 -> 0.9743 (B); it no longer reads above 1.
+- **Ch. 6 and 7: no peak to valley beside the single-map rms values.**  **RESOLVED 2026-12-25.**  The
+  simulator prints a peak to valley beside each rms of a wavefront map (its table, its control lines, its
+  final line and its frames), and the OPD-reference listing prints one for each map.  Chapter 7's numbers
+  are statistical rms values and take none.
+- **The stored metrology reports of two other examples predate the tilt-split repair.**
+  `templates/20_segmentation/zemax_cassegrain/zc_hex1_met_report.txt` and `..._optimize.txt` (they print the
+  `tilt split: piston-only` line) and `templates/80_end_to_end/e2e6m_r2/r3_met_report.txt`.  Their full-WEM
+  columns do not depend on the split; their tilt and non-tilt columns, floors and searched layouts do.
+  Open: regenerate them on the repaired runner (the second needs its sensitivities harvest again) and
+  refresh what reads them (`e2e6m_r2_records.py`, the two Part II pages).
 
 ## Questions
 - Authorship / acknowledgment block in the front matter: copied from the MACOS manual as a placeholder.

@@ -8,6 +8,7 @@
 % Note the macos.modify() after the perturb: without it the next trace reuses the cached geometry
 % and the change reads zero (macos.channels.RigidBodyChannel does the same).
 % Signals (printed), except ch06_ref_mean_mean < 1e-9 nm: the mean-referenced map's own mean, a zero.
+% Each rms is one map's, so its peak to valley (PV, over the same rays) is printed beside it.
 
 root = getenv('MMACOS_ROOT');
 work = getenv('MMMAN_THREAD');
@@ -24,8 +25,9 @@ for ref = ["chief" "mean"]
     L{end+1} = sprintf('>> n = macos.load_rx(''e2e_pie_metopt.in'');  macos.opd_ref(''%s'');', ref); %#ok<SAGROW>
     L{end+1} = '>> macos.trace(n-1);  W0 = macos.opd();  macos.perturb(1, ''translation'', [0;0;1e-7]);  macos.modify();';
     L{end+1} = '>> macos.trace(n-1);  d = macos.opd() - W0;';
-    L{end+1} = sprintf('   %-5s  rms %.4g nm   mean %.4g nm   rms about the mean %.4g nm', ...
-        ref, sqrt(mean(d.^2)), mean(d), std(d, 1));
+    L{end+1} = sprintf('   %-5s  rms %.4g nm   mean %.4g nm   rms about the mean %.4g nm   PV %.4g nm', ...
+        ref, sqrt(mean(d.^2)), mean(d), std(d, 1), max(d) - min(d));
+    mm_pin("ch06_ref_" + ref + "_pv", max(d) - min(d), 'printed', sprintf('%.4g', max(d) - min(d)));
     if ref == "mean"                                    % the mean-referenced map's mean is a numerical zero
         L{end} = mm_zero('ch06_ref_mean_mean', L{end}, 'mean (\S+) nm   rms about', 1e-9);
     end
@@ -39,8 +41,9 @@ href = 'mean';  if isfield(ox, 'opd_ref'), href = char(ox.opd_ref); end   % pre-
 i = find(strcmp(ox.channel_names, 'Elt 1 Tz'), 1);  icf = find(strcmp(ox.field_names, 'C'), 1);
 c = ox.per_field_dwdx{icf}(:, i) * 1e-7 * 1e9;  c = c(isfinite(c));
 L{end+1} = sprintf('>> the Section 4 column (Elt 1 Tz, center field, harvested at ''%s'') x 100 nm:', href);
-L{end+1} = sprintf('   linear rms %.4g nm   mean %.4g nm   rms about the mean %.4g nm', ...
-    sqrt(mean(c.^2)), mean(c), std(c, 1));
+L{end+1} = sprintf('   linear rms %.4g nm   mean %.4g nm   rms about the mean %.4g nm   PV %.4g nm', ...
+    sqrt(mean(c.^2)), mean(c), std(c, 1), max(c) - min(c));
+mm_pin('ch06_ref_linear_pv', max(c) - min(c), 'printed', sprintf('%.4g', max(c) - min(c)));
 mm_pin('ch06_ref_linear_rms', sqrt(mean(c.^2)), 'printed', sprintf('%.4g', sqrt(mean(c.^2))));
 mm_pin('ch06_ref_linear_mean', mean(c), 'printed', sprintf('%.4g', mean(c)));
 mm_pin('ch06_ref_linear_ac', std(c, 1), 'printed', sprintf('%.4g', std(c, 1)));

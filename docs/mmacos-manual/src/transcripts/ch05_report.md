@@ -1,4 +1,14 @@
     ==== run_met: <thread>/e2e_pie.in ====
+      UNITS ---------------------------------------------------------------
+        deck                 BaseUnits = m (1 m), WaveUnits = m (1 m)
+        wavefront (OPD)      m, printed as nm (SI on any deck)
+        rotations            rad
+        translations         m
+        prior, sensor noise  rad and m
+        geometry options     m (the deck's BaseUnits)
+        trace parity rmsWFE  the engine's own number, in the deck's units
+        The sensitivities file holds the OPD in the deck's BaseUnits; it is converted on load.
+      ---------------------------------------------------------------------
     [0] e2e_pie: 7 segments (Pie tiling), 17 elements; 11950/12128 rays pass
 
     [1] as-built truss: 48 beams (6 launchers/segment + aft ring on elt 9), 6 fiducials at r=0.1964 on elt 8
@@ -17,25 +27,25 @@
           MET only                 0.1357   (0.02949 nm)
           edge + MET               0.0944   (0.0205 nm)
         as-built WEM (per unit gauge noise, suite ratios held;
-        prior split: < 1e-12 nm tilt / 0.2173 nm non-tilt):
+        prior split: 0.1077 nm tilt / 0.1887 nm non-tilt):
           config        WEM_full  WEM_tilt WEM_ntilt  floor_ntilt
-          MET only        15.321     0.000    15.321       0.1160
-          edge+MET         3.947     0.000     3.947       0.0926
+          MET only        15.321     7.755    13.214       0.0744
+          edge+MET         3.947     3.264     2.219       0.0001
         observability: H 120x54, sv(H*sqrt(X)) 7.185e-10 .. < 1e-15 (cond 3.24e+06)
         products: dxde 54x72, dxdl 54x48, dwde 59750x72, dwdl 59750x48
 
     [4] met_layout_opt (one pattern per shape class; MET-only, NON-TILT merit):
         class 1 (1 members, cluster): angs [170 190 50 70 -70 -50] deg
         class 2 (6 members, cluster): angs [175 185 55 65 -65 -55] deg
-        engine-FD validation (non-tilt merit): 0.0204 nm (analytic 0.0204, 0.00% off)
+        engine-FD validation (non-tilt merit): 0.003433 nm (analytic 0.003433, 0.00% off)
 
     [4b] configuration comparison (WEM per unit gauge noise):
           config         | MET_full MET_tilt   MET_nt | e+M_full e+M_tilt   e+M_nt |    flr_nt  min_sep
-          as-built       |   15.321    0.000   15.321 |    3.947    0.000    3.947 |    0.0926 
-          optimized      |    3.878    0.000    3.878 |    1.785    0.000    1.785 |    0.0922 
-          corner_pairs   |    4.102    0.000    4.102 |    1.802    0.000    1.802 |    0.0922  0.01502
+          as-built       |   15.321    7.755   13.214 |    3.947    3.264    2.219 |    0.0001 
+          optimized      |    3.879    1.808    3.432 |    1.784    1.220    1.302 |    0.0000 
+          corner_pairs   |    4.102    1.798    3.687 |    1.802    1.244    1.305 |    0.0000  0.01502
 
-    [5] Monte-Carlo (200 draws): 0.020 nm rms  (analytic 0.020) [2.0%]
+    [5] Monte-Carlo (200 draws): 0.021 nm rms  (analytic 0.020) [2.0%]
     metric chart (w_post / w_prior):
         prior         1
         edge only     0.4348

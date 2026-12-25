@@ -92,7 +92,9 @@ ch04_dwdgrid_cols	42
 ch04_dwdgrid_rank	42
 ch04_dwdgrid_cond	2.732e+00
 ch05_dldx_rel	< 1e-05
-ch05_tilt_prior	< 1e-12
+ch05_prior_tilt_nm	0.1077
+ch05_prior_ntilt_nm	0.1887
+ch05_prior_nm	0.2173
 ch05_h_svmin	< 1e-15
 ch05_beams	48
 ch05_edge_rows	72
@@ -100,28 +102,49 @@ ch05_dofs	54
 ch05_hole_margin	0.005969
 ch05_asbuilt_met	15.321
 ch05_asbuilt_emet	3.947
-ch05_optimized_met	3.878
-ch05_optimized_emet	1.785
+ch05_asbuilt_met_nt	13.214
+ch05_asbuilt_emet_nt	2.219
+ch05_optimized_met	3.879
+ch05_optimized_emet	1.784
+ch05_optimized_met_nt	3.432
+ch05_optimized_emet_nt	1.302
+ch05_floor_met	0.0744
+ch05_floor_edgemet	0.0001
 ch05_mc_draws	200
-ch05_mc_nm	0.020
+ch05_mc_nm	0.021
 ch05_mc_analytic_nm	0.020
+ch06_base_rms	< 0.001
+ch06_base_pv	< 0.01
 ch06_x_pokes	54
 ch06_x_w	2.84e-03
 ch06_x_l	< 1e-05
 ch06_x_e	< 1e-06
-ch06_z_w	6.12e-04
+ch06_z_w	6.24e-04
 ch06_g_pokes	42
 ch06_g_w	6.89e-01
+ch06_a_base_rms	< 0.001
+ch06_a_base_pv	< 0.01
 ch06_a_corr_390	44.03
-ch06_a_corr_400	0.8971
+ch06_a_corr_pv_390	165
+ch06_a_corr_400	0.8973
+ch06_a_corr_pv_400	6.663
 ch06_a_corr_500	11.82
+ch06_a_corr_pv_500	46.29
+ch06_b_base_rms	< 0.001
+ch06_b_base_pv	< 0.01
 ch06_b_corr_390	45.07
+ch06_b_corr_pv_390	403.3
 ch06_b_corr_400	24.26
+ch06_b_corr_pv_400	296.6
 ch06_b_corr_500	31.39
+ch06_b_corr_pv_500	330
+ch06_ref_chief_pv	199.9
 ch06_ref_chief_rms	188.9
 ch06_ref_chief_mean	178.4
+ch06_ref_mean_pv	199.9
 ch06_ref_mean_mean	< 1e-09
 ch06_ref_mean_rms	61.98
+ch06_ref_linear_pv	199.9
 ch06_ref_linear_rms	188.9
 ch06_ref_linear_mean	178.4
 ch06_ref_linear_ac	61.98

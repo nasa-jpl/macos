@@ -11,11 +11,11 @@
 %
 % Pinned as BOUNDS (numerical zeros), one line each:
 %   ch05_dldx_rel  < 1e-5   dldx engine-FD vs analytic, max relative difference (agreement = FD noise)
-%   ch05_tilt_prior < 1e-12 the prior's tilt share, nm: zero, because run_met's tilt split removes piston
-%                           only on a harvest of several field points (it warns run_met:detiltFallback and
-%                           prints a 'tilt split:' line since 2026-12-13; the listing predates that line)
 %   ch05_h_svmin   < 1e-15  sv(H*sqrt(X))'s smallest: a numerical null (the cond+ beside it is cut, a signal)
-% Everything else is a signal (sig5 or printed).
+% Everything else is a signal (sig5 or printed).  The prior's tilt and non-tilt parts are signals too:
+% run_met splits them over each field's pupil (the valid-ray mask of the harvest).  Until 2026-12-25 the
+% split fell back to piston-only on every real harvest and the tilt part was pinned as a zero; the driver
+% now fails if the report carries the fallback's 'tilt split:' line.
 
 root = getenv('MMACOS_ROOT');
 work = getenv('MMMAN_THREAD');
@@ -45,7 +45,14 @@ work = getenv('MMMAN_THREAD');
 
 rep = fileread(fullfile(work, 's5_report.txt'));
 rep = mm_zero('ch05_dldx_rel', rep, 'engine-FD vs analytic: (\S+) max rel', 1e-5);
-rep = mm_zero('ch05_tilt_prior', rep, 'prior split: (\S+) nm tilt', 1e-12);
+assert(~contains(rep, 'tilt split:'), 'ch05: run_met fell back from the pupil tilt split');
+t = regexp(rep, 'prior split: (\S+) nm tilt / (\S+) nm non-tilt', 'tokens', 'once');
+assert(~isempty(t), 'ch05: no prior split line');
+mm_pin('ch05_prior_tilt_nm',  str2double(t{1}), 'printed', t{1});
+mm_pin('ch05_prior_ntilt_nm', str2double(t{2}), 'printed', t{2});
+t = regexp(rep, 'prior \(no sensing\)\s+\S+\s+\((\S+) nm\)', 'tokens', 'once');
+assert(~isempty(t), 'ch05: no prior line');
+mm_pin('ch05_prior_nm', str2double(t{1}), 'printed', t{1});
 rep = mm_zero('ch05_h_svmin', rep, 'sv\(H\*sqrt\(X\)\) \S+ \.\. (\S+) \(cond', 1e-15);
 mm_transcript('ch05_report', strtrim(rep));
 
@@ -67,6 +74,15 @@ for c = ["as-built" "optimized"]
     k = strrep(c, '-', '');
     mm_pin("ch05_" + k + "_met",  str2double(t{1}), 'printed', t{1});
     mm_pin("ch05_" + k + "_emet", str2double(t{3}), 'printed', t{3});
+    mm_pin("ch05_" + k + "_met_nt",  str2double(t{2}), 'printed', t{2});   % the non-tilt columns:
+    mm_pin("ch05_" + k + "_emet_nt", str2double(t{4}), 'printed', t{4});   % the optimizer's merit
+end
+% the non-tilt floor of the as-built truss, alone and with the edge sensors (a fraction of the prior)
+for c = ["MET only" "edge+MET"]
+    t = regexp(rep, "\n[ \t]+" + regexptranslate('escape', c) + ...
+        "[ \t]+\S+[ \t]+\S+[ \t]+\S+[ \t]+(\S+)[ \t]*\n", 'tokens', 'once');
+    assert(~isempty(t), 'ch05: no as-built WEM row for %s', c);
+    mm_pin("ch05_floor_" + lower(erase(erase(c, " only"), "+")), str2double(t{1}), 'printed', t{1});
 end
 t = regexp(rep, 'Monte-Carlo \((\d+) draws\): (\S+) nm rms\s+\(analytic (\S+)\)', 'tokens', 'once');
 mm_pin('ch05_mc_draws', str2double(t{1}), 'sig5', t{1});

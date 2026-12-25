@@ -8,11 +8,10 @@
 % Pinned as BOUNDS (agreement ratios at the noise of the comparison), one line each:
 %   ch06_x_l   < 1e-5   worst rigid-body l: METcalc vs dldx, FD-noise class
 %   ch06_x_e   < 1e-6   worst rigid-body e: finite-rotation kinematics vs dedx
-% SIGNALS (printed), the worst w of each channel: on the live chain they are ~1, not noise --
-% run_compare's engine truth takes the engine's OPD default ('chief', since 2026-10-10) while s4
-% harvested at 'mean' (PLAN_CONSOLIDATION 1.2 (kkk): Seg 1 Tz +100 nm, engine 'chief' 188.9 nm rms,
-% 'mean' 61.98, linear 61.98).  (A first version bounded x/z w at 1e-2 and the helpers printed the
-% bound unchecked; they fail closed since dbc2aea2.)
+%   ch06_base_rms < 1e-3 nm, ch06_base_pv < 1e-2 nm   the engine's baseline map less the harvest's
+%                       nominal map, mean removed: both are read on the sphere the finder placed
+% SIGNALS (printed), the worst w of each channel.  Both sides use the harvest's OPD reference (1.2
+% (kkk)) with piston removed (1.2 (www)), and since 2026-12-25 the harvest's exit-pupil sphere.
 
 root = getenv('MMACOS_ROOT');
 work = getenv('MMMAN_THREAD');
@@ -35,6 +34,12 @@ rep = fileread(fullfile(work, 's6_report.txt'));
 k2 = strfind(rep, sprintf('\n[2] '));  k3 = strfind(rep, sprintf('\n[3] '));
 assert(numel(k2) == 1 && numel(k3) == 1, 'ch06a: report sections [2]/[3] not found once');
 txt = [rep(1:k2) rep(k3+1:end)];               % the header, then the summary from [3] on
+% the engine side reads on the harvest's exit-pupil sphere (run_compare calls the finder as the harvest
+% did, since 2026-12-25): its baseline map then repeats the harvest's nominal map, a numerical zero
+assert(contains(txt, 'exit pupil: placed by the finder, as in the harvest'), ...
+    'ch06a: run_compare did not place the exit pupil with the finder');
+txt = mm_zero('ch06_base_rms', txt, '\n\s+(\S+) nm rms, \S+ nm PV \(mean removed', 1e-3);
+txt = mm_zero('ch06_base_pv',  txt, 'nm rms, (\S+) nm PV \(mean removed', 1e-2);
 t = regexp(txt, '\n\s+x\s+\(\s*(\d+) pokes\): w (\S+) \(.*?\), l (\S+), e (\S+)\n', 'tokens', 'once');
 assert(~isempty(t), 'ch06a: no x summary row');
 mm_pin('ch06_x_pokes', str2double(t{1}), 'sig5', t{1});
