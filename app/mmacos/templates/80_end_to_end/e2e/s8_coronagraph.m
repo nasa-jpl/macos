@@ -17,7 +17,8 @@
 %   [1] the telescope's exit state and its own hardware union (shroud_deck):
 %       the gate is that the coronagraph adds NOTHING to the diameter the
 %       telescope already needs -- the instrument lives inside the envelope.
-%   [2] case C, unfolded, measured: rays, wavefront, the DM walk at the
+%   [2] case C, unfolded, measured: rays, the rms path difference at the
+%       detector (not the wavefront: a trace to a focal plane), the DM walk at the
 %       dark-zone edge and at 10", AOI, and how far outside the envelope it
 %       reaches (the chapter's statement, now a number).
 %   [3] the finder: one added near-normal fold on the converging feed (its
@@ -27,7 +28,7 @@
 %       margin, clearance and height; the pick = the first relay scale at
 %       which a candidate clears, then the largest shroud margin.
 %   [4] the pick re-measured in full (centre + the 10" ring, every leg);
-%       the gates, each a number: rays and wavefront equal to the unfolded
+%       the gates, each a number: rays and that path difference equal to the unfolded
 %       train (a flat fold is an isometry), the walk equal, every AOI
 %       under the rule, shroud margin >= 0, clearance >= P.coro.clear_min_m,
 %       the CTB no lower than the telescope's bench.
@@ -142,7 +143,7 @@ Mfe = ctb_fold_measure(Rf, 'shroud_D_m', 2*Rgate, 'holes', holes, 'leg_from', 3,
 aoi_max = max([Mf.aoi.aoi_deg]);
 G = struct();
 G.rays   = struct('v', Mf.rays(end) - Mc.rays(end), 'ok', Mf.rays(end) == Mc.rays(end), 'say', sprintf('rays at the FPA %d (unfolded %d)', Mf.rays(end), Mc.rays(end)));
-G.wfe    = struct('v', abs(Mf.wfe_waves - Mc.wfe_waves), 'ok', abs(Mf.wfe_waves - Mc.wfe_waves) <= Q.wfe_tol_waves, 'say', sprintf('FPA wavefront %.5f waves (unfolded %.5f)', Mf.wfe_waves, Mc.wfe_waves));
+G.wfe    = struct('v', abs(Mf.wfe_waves - Mc.wfe_waves), 'ok', abs(Mf.wfe_waves - Mc.wfe_waves) <= Q.wfe_tol_waves, 'say', sprintf('FPA rms path difference %.5f waves (unfolded %.5f)', Mf.wfe_waves, Mc.wfe_waves));
 G.walk   = struct('v', abs(Mf.walk.dm2_m - Mc.walk.dm2_m), 'ok', abs(Mf.walk.dm2_m - Mc.walk.dm2_m) <= Q.walk_tol_m, 'say', sprintf('DM2 walk at %g" %.3f mm (unfolded %.3f)', Q.ring_as, Mf.walk.dm2_m*1e3, Mc.walk.dm2_m*1e3));
 G.aoi    = struct('v', aoi_max, 'ok', aoi_max < Q.aoi_max_deg, 'say', sprintf('largest AOI %.2f deg (rule < %g)', aoi_max, Q.aoi_max_deg));
 G.shroud = struct('v', Rgate - Mf.shroud.ctb_max_r, 'ok', Rgate - Mf.shroud.ctb_max_r >= Q.shroud_min_m, 'say', sprintf('shroud margin %+.3f m (CTB to r = %.3f, gate %.3f, floor %.2f; the train''s union %.3f m)', Rgate - Mf.shroud.ctb_max_r, Mf.shroud.ctb_max_r, Rgate, Q.shroud_min_m, Mf.shroud.D));
