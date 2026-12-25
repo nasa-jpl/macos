@@ -34,7 +34,9 @@ function rep = design_report(t, opts)
 %   Returns rep with: .D_m .lambda_m .EFL_m (the plate-scale EFL at the
 %   field point) .EFL_sys_m (the engine's system EFL, SYSPROP) .fno_m1 .fno_fp
 %   .plate_um_per_arcsec .lamD_mas .bias_arcmin .rings_arcmin
-%   .wfe_raw/.wfe_tilt (per row, waves @ design lambda) .strehl (per
+%   .wfe_raw/.wfe_tilt (per row, waves @ design lambda)
+%   .wfe_pv_raw/.wfe_pv_tilt (per row: the peak to valley of the same
+%   wavefront, over the same rays, at the ring point of that rms) .strehl (per
 %   row; NaN rows when disabled/no pupil) .fp_tilt_deg .pupil (struct
 %   or []) .shroud_over_D .train_length_m .clear_ok .obstructors
 %   (names) .aoi (per powered mirror) .text
@@ -123,10 +125,11 @@ function rep = design_report(t, opts)
         ycol = sprintf('  -tilt @%.3gum', opts.yardstick_m(1)*1e6);
     end
     scol = '';  if doS, scol = '    Strehl'; end
-    L{end+1} = sprintf('   bias %+.1f'' | %8s %9s %9s%s%s', bias, ...
-                       'field', 'raw', '-tilt', ycol, scol);
+    L{end+1} = sprintf('   bias %+.1f'' | %8s %9s %9s %9s %9s%s%s', bias, ...
+                       'field', 'raw', 'PV', '-tilt', 'PV', ycol, scol);
     rows = [0, opts.rings_arcmin];
     wr = zeros(size(rows));  wt = zeros(size(rows));
+    pr = zeros(size(rows));  pt = zeros(size(rows));   % PV beside each rms
     sr = nan(size(rows));
     for i = 1:numel(rows)
         if rows(i) == 0
@@ -136,7 +139,8 @@ function rep = design_report(t, opts)
             tag = sprintf('%.2f'' ring', rows(i));
         end
         d = wfe_field_diag(t, F1, 'quiet', true);
-        [wr(i), iw] = max(d.rms_raw);  wt(i) = max(d.rms_tilt);
+        [wr(i), iw] = max(d.rms_raw);  [wt(i), it] = max(d.rms_tilt);
+        pr(i) = d.pv_raw(iw);  pt(i) = d.pv_tilt(it);  % same point, same rays
         yv = '';
         if ~isempty(opts.yardstick_m)
             w2 = wt(i)*lam/opts.yardstick_m(1);
@@ -148,8 +152,16 @@ function rep = design_report(t, opts)
             sr(i) = strehl_(t, F1(iw,:), lam);
             sv = sprintf('  %8.3f', sr(i));
         end
-        L{end+1} = sprintf('   %13s %9.3f %9.3f%s%s', tag, wr(i), wt(i), yv, sv);
+        L{end+1} = sprintf('   %13s %9.3f %9.3f %9.3f %9.3f%s%s', tag, ...
+                           wr(i), pr(i), wt(i), pt(i), yv, sv);
     end
+    L{end+1} = ['   (waves; the wavefront on the exit pupil''s reference ' ...
+                'sphere, centered on each'];
+    L{end+1} = ['    field''s chief ray.  raw: mean removed; -tilt: mean ' ...
+                'and tilt removed.  PV: the'];
+    L{end+1} = ['    peak to valley over the same rays as the rms to its ' ...
+                'left.  A ring''s row is'];
+    L{end+1} =  '    its worst point by that rms.)';
     if doS
         L{end+1} = ['   (Strehl = far-field peak / unaberrated-aperture ' ...
                     'peak, exact coherent sum over the'];
@@ -229,7 +241,8 @@ function rep = design_report(t, opts)
         'fno_m1',fno_m1, 'fno_fp',fno_fp, ...
         'plate_um_per_arcsec',plate, 'lamD_mas',lamD, ...
         'bias_arcmin',bias, 'rings_arcmin',rows, ...
-        'wfe_raw',wr, 'wfe_tilt',wt, 'strehl',sr, ...
+        'wfe_raw',wr, 'wfe_tilt',wt, 'wfe_pv_raw',pr, 'wfe_pv_tilt',pt, ...
+        'strehl',sr, ...
         'fp_tilt_deg',tilt, ...
         'pupil',pup, 'shroud_over_D',pk.shroud_over_D, ...
         'train_length_m',pk.length_m, 'clear_ok',isempty(obs), ...
