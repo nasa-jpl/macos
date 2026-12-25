@@ -125,6 +125,14 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyGreaterThan(min([T(~is_aft).w_rms_t]), 0, ...
                 'every optic poke must move the wavefront');
             tc.verifyLessThan(max([T(~is_aft).w_rel]), 0.05);
+            % the fixture's harvests held the file's exit pupil (reset_xp
+            % false), so the runner leaves it too, and its baseline map
+            % repeats the harvest's nominal one
+            tc.verifyEqual(art.exit_pupil, 'file');
+            tc.verifyLessThan(art.baseline_vs_harvest_nm(1), 1e-3, ...
+                'engine baseline vs the harvest''s nominal map, nm rms');
+            tc.verifySubstring(fileread(art.report), ...
+                'exit pupil: the prescription''s own; engine baseline less');
             tc.verifyTrue(all(isnan([T(is_aft).w_rel])), ...
                 'FPA pokes must hit the null-response floor');
             % (3) METcalc: beams respond and match dldx*poke
@@ -551,6 +559,8 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyEqual(art.pv_wfe_corr(1), art.pv_wfe_unc(1));
             tc.verifyEqual([art.table.pv_corr_nm], art.pv_wfe_corr);
             tc.verifyEqual([art.table.pv_unc_nm], art.pv_wfe_unc);
+            tc.verifyEqual(art.exit_pupil, 'file');   % reset_xp false harvests
+            tc.verifyLessThan(art.baseline_vs_harvest_nm(1), 1e-3);
             txt = fileread(art.report);
             tc.verifySubstring(txt, 'rms_unc(nm)  pv_unc(nm) rms_corr(nm) pv_corr(nm)');
             tc.verifyNotEmpty(regexp(txt, ...

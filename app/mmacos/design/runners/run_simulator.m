@@ -432,6 +432,7 @@ end
 
 %% -- [2] simulation baseline ------------------------------------------
 chx = {};  chz = {};  chg = {};              % filled by load_sim_rx_
+xp_how = 'file';                             % and the exit pupil's verdict
 Wb = [];  maskb = [];
 load_sim_rx_();
 n_elt = m.num_elt();
@@ -466,6 +467,22 @@ say(['[1] baseline on %s: %d rays in pupil; psf @ elt %d, peak %.3g;\n' ...
     strtrim(sprintf('%g ', wband)), opts.npix, pix_dx*1e6, ...
     iif_(engine_l, '', ' (grid Rx: no metrology)'), ...
     iif_(engine_l, 'cross-checked (corrected leg)', 'model-only'));
+W0j = ox.per_field_w_nom_2d{icf};
+base_vs_harvest = [NaN NaN];
+if isequal(size(W0j), size(Wb))
+    % the engine's baseline against the map the harvest recorded for the
+    % center field: the two agree when both are read on the same sphere
+    hmask = W0j ~= 0;
+    if isfield(ox, 'per_field_mask_2d') && ~isempty(ox.per_field_mask_2d)
+        hmask = logical(ox.per_field_mask_2d{icf});
+    end
+    bcm = maskb & hmask;
+    dB = (Wb(bcm) - W0j(bcm)) * cbm;  dB = dB - mean(dB);
+    base_vs_harvest = [rms_(dB), pv_(dB)] * 1e9;                  % nm
+end
+say(['    exit pupil: %s; engine baseline less the harvest''s nominal map:\n' ...
+     '    %.3g nm rms, %.3g nm PV (mean removed)\n'], ...
+    xp_txt_(xp_how), base_vs_harvest(1), base_vs_harvest(2));
 say('[2] channels in motion: %d rigid, %d zernike, %d grid\n', ...
     numel(chx), numel(chz), numel(chg));
 
@@ -806,6 +823,8 @@ art = struct('table', Tab, 't', tv, 'rms_wfe_unc', rms_unc, ...
     'psf_elt', psf_elt, 'dt', dt, 'engine_l', engine_l);
 art.m_hist = Mh;  art.ts = ts;
 art.units = units_;
+art.exit_pupil = xp_how;                      % 'finder' | 'file' | 'file (...)'
+art.baseline_vs_harvest_nm = base_vs_harvest; % [rms PV], mean removed
 if use_z, art.dmdz = dmz; end
 if use_g, art.dmdgrid = dmg; end
 save(art.mat, '-struct', 'art', '-v7.3');
@@ -817,6 +836,7 @@ say('\nartifacts: %s_sim.mat, frames in %s_sim_frames/%s, this report\n', ...
         m.load_rx(char(sim_rx));
         set_opd_ref_(m, opd_ref);
         if ~isempty(opts.ngridpts), m.set_src_sampling(opts.ngridpts); end
+        xp_how = harvest_exit_pupil(m, ox, 'run_simulator', sim_rx);   % the harvest's sphere
         chx = {};  chz = {};  chg = {};
         xrows = find(any(X ~= 0, 2)).';
         if opts.wfc, xrows = unique([xrows, ucols]); end
@@ -906,6 +926,15 @@ end
 
 function v = rms_(x)
 if isempty(x), v = 0; else, v = sqrt(mean(x(:).^2)); end
+end
+
+function s = xp_txt_(how)
+% the report's words for harvest_exit_pupil's verdict
+if strcmp(how, 'finder')
+    s = 'placed by the finder, as in the harvest';
+else
+    s = ['the prescription''s own' how(5:end)];
+end
 end
 
 function v = pv_(x)
