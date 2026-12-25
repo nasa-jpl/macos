@@ -203,7 +203,8 @@ page reads their products instead of running them; the driver says how to refres
 far-field terminal behind the nine telescope elements of the folded train; the chief ray at every
 optic is within 10⁻¹³ mm of the bare train, and the point image lands on the centre pixel. With the
 bench's plain Lyot disk the static dark zone is %pin:ch08_tel_static%, twenty times the bench's own
-%pin:ch08_tel_bench%. It is not the wavefront: the pupil carries %pin:ch08_tel_wfe% waves rms, and
+%pin:ch08_tel_bench%. It is not the wavefront: on DM1 the beam carries %pin:ch08_walk_rms% waves
+rms, %pin:ch08_walk_pv% peak to valley (the rays' path lengths there, piston and tilt removed), and
 flattening it with DM1 changes the dark zone by nothing. It is the secondary's shadow,
 %pin:ch08_tel_shadow% of the pupil area, whose diffraction the occulter throws into the Lyot plane
 around the shadow's image, where a plain disk passes it; the same deck without the obscuration sits
@@ -224,12 +225,18 @@ train from the stage-8 deck and walks the stage-9 model plane by plane. The view
 bench sits: on the primary's back, under the returning beam, its accordion stood up in the vertical
 plane, the whole within the 5.0 m envelope of Section 2. The walk reads the field at eight planes
 of the static model, from the primary to the camera: the log amplitude at each, and as the phase
-the ray-traced wavefront at the pupil planes (piston and tilt removed) and the propagated field's
-phase at the focal planes. The camera plane reads the static dark zone of the listing to the digit.
-What the wavefront row shows is worth knowing before reading a pupil phase map: at DM1 and DM2 the
-relay's own astigmatism, about a wave rms, which the apodizer plane has cancelled (the telescope's
-%pin:ch08_tel_wfe% waves from there on); the field's own phase on the grid carries the propagation
-frame's tilt and curvature besides, which is why the walk shows it only at the focal planes.
+the ray-traced wavefront at the pupil planes and the propagated field's phase at the focal planes.
+The wavefront at a plane is the optical path difference of the rays on that element, referenced to
+the chief ray, with piston and tilt removed. The tilt is removed as a plane in the rays' own
+positions on the element. A tilted mirror carries thousands of waves of it, and the beam's footprint
+there is not an exact copy of the source's ray grid, so a plane taken out in grid pixels leaves
+nearly a wave of false error behind. The camera plane reads the static dark zone of the listing to
+the digit. What the wavefront row shows is worth knowing before reading a pupil phase map: one
+wavefront, %pin:ch08_walk_rms% waves rms and %pin:ch08_walk_pv% peak to valley over
+%pin:ch08_walk_nrays% rays, at every pupil from DM1 to the exit pupil. It is what the beam brings
+to DM1, and the relay carries it through unchanged. The field's own phase on the grid
+carries the propagation frame's tilt and curvature besides, which is why the walk shows it only at
+the focal planes.
 
 ![](media/ch08_tel_views.png)
 
@@ -243,7 +250,8 @@ bench, and the folded bench alone with its elements labelled.
 **FIGURE 34** The field through the train at the static state (`ctb_e2e_figures`): the primary,
 DM1, DM2, the apodizer, the focal-plane mask after the occulter, the Lyot stop after the annular
 stop, the exit pupil and the camera; log amplitude above, below the ray-traced wavefront at the
-pupil planes (waves, piston and tilt removed) and the propagated phase at the focal planes.
+pupil planes (waves, chief-ray reference, piston and tilt removed; its rms and peak to valley are
+under each panel) and the propagated phase at the focal planes.
 
 The loop runs as on the bench, given the deck and its station map. The control matrix measured at
 the flat mirrors digs %pin:ch08_tel_lyot% to %pin:ch08_tel_efc0% in %pin:ch08_tel_efc0_it%

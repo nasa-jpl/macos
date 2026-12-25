@@ -54,11 +54,17 @@ for the %pin:ch05_dofs% sensed degrees of freedom (seven segments, the secondary
 each).
 
 Step [3] scores the sensors. "Fraction of prior" is the wavefront drift left after control, as a
-fraction of the drift with no sensing at all. The WEM is the same wavefront per unit of gauge noise,
+fraction of the drift with no sensing at all. The nanometre value beside each fraction is a
+statistical rms: the root of the mean-square change of the wavefront from the design, expected over
+the drift's distribution and taken over the rays of all five field points. Each field's piston is
+removed, and the reference is the harvest's chief ray. It is an expectation, not one map, so no
+peak to valley goes with it. The WEM is the same wavefront per unit of gauge noise,
 a number free of any assumed noise level, which is why it heads the comparison: the drift the truss
 tracks is the slow drift between wavefront corrections, far below a nanometre. The tilt columns read
-zero by construction, since the sensitivities of Section 4 were taken with the focal plane tracking
-the image.
+zero, and the reason is the runner's, not the telescope's. On a harvest of several field points its
+split of the wavefront into tilt and non-tilt removes piston only, so the tilt columns carry no
+tilt and the non-tilt columns include it. Today's runner warns of this and prints a `tilt split:`
+line, which the listing above predates (the open questions list has the repair).
 
 Step [4] is the layout search: one launcher pattern per segment shape class, the center hexagon and
 the six congruent wedges, on the metrology-only, non-tilt merit (the truss has to stand without the
@@ -89,8 +95,9 @@ built is not a result.
 
 The statistics have to agree. Step [5] draws %pin:ch05_mc_draws% drifts from the prior, each with a noisy
 reading of the edge sensors and the optimized truss, corrects each by its estimate, and measures the
-wavefront left: %pin:ch05_mc_nm% nm rms, against the
-analytic %pin:ch05_mc_analytic_nm% nm. The draws are seeded, so this run repeats.
+wavefront left: %pin:ch05_mc_nm% nm, the root mean square over the draws and over the rays of the
+five field points, against the %pin:ch05_mc_analytic_nm% nm the covariance gives for the same
+statistical rms. The draws are seeded, so this run repeats.
 
 The library's committed record of this stage was not produced by its committed script: its report
 says the layout was held from a saved preset, and the script as committed searches afresh. The

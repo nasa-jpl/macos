@@ -178,6 +178,9 @@ ch08_tel_blocker	0.08
 ch08_tel_lyot	5.3e-7
 ch08_tel_thr	97 %
 ch08_tel_wfe	0.0024
+ch08_walk_rms	0.0024
+ch08_walk_pv	0.012
+ch08_walk_nrays	50072
 ch08_tel_anam	4.2 %
 ch08_tel_efc0	1.4e-7
 ch08_tel_efc0_it	6

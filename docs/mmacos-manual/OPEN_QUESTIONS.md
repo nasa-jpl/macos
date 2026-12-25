@@ -163,6 +163,24 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   `tg_psi_dm` / `tg_psi_dm_v2`'s registration gates (intensity zero after load_rx with POLARIZATION in
   force, (ooo)) pass since the engine fix macos c6c83d55 (CCL, 2026-10-24); their pages print the runs.
 
+- **Ch. 5: the tilt columns read zero because the runner's tilt split falls back.**  On a harvest of several
+  field points `run_met`'s split of the wavefront into tilt and non-tilt removes piston only (the nominal
+  map's finite pixels do not match the Jacobian's rows), so every tilt column reads zero and the non-tilt
+  columns include the tilt.  Since 2026-12-13 the runner warns (`run_met:detiltFallback`) and prints a
+  `tilt split:` line; chapter 5's listing predates that line, and chapters 4 to 7 have not been rerun on the
+  runners of that date (their reports now also print a UNITS block).  The chapter's text gives this reason
+  since 2026-12-24; before, it said the focal plane tracked the image, which holds for the detector's own
+  motions only.  Open: the repair of the split, which changes numbers in the examples and in chapters 5 to 7,
+  and the rerun of chapters 4 to 7.
+- **Ch. 6: the comparison's two sides read two reference spheres.**  `run_compare` and `run_simulator` read the
+  engine's wavefront on the element before the focal plane as the file holds it; the model's columns were
+  taken on the sphere FEX finds for the center field.  On the library's copy of `e2e_pie_metopt.in` FEX moves
+  that element's vertex by 0.117 m (measured 2026-12-24, pymacos).  The comparison is of changes, and agrees
+  to the figures the chapter quotes; whether the runners should call FEX first is open.
+- **Ch. 6 and 7: no peak to valley beside the single-map rms values** of the OPD-reference listing and of the
+  simulator's histories.  The simulator's needs a library change and the long rerun; both go with the rerun
+  of chapters 4 to 7.
+
 ## Questions
 - Authorship / acknowledgment block in the front matter: copied from the MACOS manual as a placeholder.
 - **The thread's error budget (ch. 7):** e2e has no budget stage, and its group table (an allowed sigma per

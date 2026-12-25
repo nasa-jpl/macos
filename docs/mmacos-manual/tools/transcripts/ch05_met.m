@@ -11,8 +11,9 @@
 %
 % Pinned as BOUNDS (numerical zeros), one line each:
 %   ch05_dldx_rel  < 1e-5   dldx engine-FD vs analytic, max relative difference (agreement = FD noise)
-%   ch05_tilt_prior < 1e-12 the prior's tilt share, nm: zero, because the s4 channels are harvested
-%                           with focal-plane tracking (global tilt is out at the source)
+%   ch05_tilt_prior < 1e-12 the prior's tilt share, nm: zero, because run_met's tilt split removes piston
+%                           only on a harvest of several field points (it warns run_met:detiltFallback and
+%                           prints a 'tilt split:' line since 2026-12-13; the listing predates that line)
 %   ch05_h_svmin   < 1e-15  sv(H*sqrt(X))'s smallest: a numerical null (the cond+ beside it is cut, a signal)
 % Everything else is a signal (sig5 or printed).
 

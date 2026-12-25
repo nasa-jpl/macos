@@ -51,6 +51,12 @@ The report:
 
 <!-- transcript: ch07_report -->
 
+Every number in the report's WFE column is a statistical rms: the root of the mean-square change
+of the wavefront from the design, expected over the error distribution and taken over the rays of
+the five field points. The wavefront is read on each field's exit-pupil reference sphere; the
+reference is the chief ray and piston is removed (the report's third line). It is an expectation,
+not one map, so no peak to valley goes with it.
+
 The controlled rows (the segments and the secondary) are gone after control; what is left of them is
 a projection residual at the floor of the arithmetic, printed as a bound. The lens and the detector
 are not controlled, and their alignment errors pass through, small here because their sensitivities
