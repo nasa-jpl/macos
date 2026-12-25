@@ -256,6 +256,7 @@ m = macos.Session(opts.model_size);
 m.load_rx(char(met_rx));
 set_opd_ref_(m, opd_ref);                     % the harvest's reference (1.2 (kkk))
 if ~isempty(opts.ngridpts), m.set_src_sampling(opts.ngridpts); end
+xp_how = harvest_exit_pupil(m, ox, 'run_compare', met_rx);   % and its sphere
 cbm = m.cbm();
 for s = 1:nseg
     dedx(:, (s-1)*6+(1:3)) = dedx(:, (s-1)*6+(1:3)) * cbm;
@@ -298,6 +299,18 @@ say('    baseline: %d OPD pixels (jac mask mismatch %d px), %d met beams, %d edg
     nnz(maskb), nover, l0.n, es.nmeas);
 say('    OPD reference: %s (the harvest''s), piston %s on both sides\n', ...
     opd_ref, J.ox.opd_piston);
+% the engine's baseline map against the map the harvest recorded for the
+% same field: the two agree when both are read on the same sphere
+hmask = W0j ~= 0;
+if isfield(ox, 'per_field_mask_2d') && ~isempty(ox.per_field_mask_2d)
+    hmask = logical(ox.per_field_mask_2d{icf});
+end
+bcm = maskb & hmask;
+base_vs_harvest = base_diff_(Wb, W0j, bcm, cbm);                  % nm
+xp_how_g = '';  base_vs_harvest_g = [NaN NaN];                    % the grid Rx, if poked
+say(['    exit pupil: %s; engine baseline less the harvest''s nominal map:\n' ...
+     '    %.3g nm rms, %.3g nm PV (mean removed, %d rays)\n'], ...
+    xp_txt_(xp_how), base_vs_harvest(1), base_vs_harvest(2), nnz(bcm));
 
 %% -- [2] the poke loop: x, then z, then grid --------------------------
 fdir = pth("_frames");
@@ -419,6 +432,7 @@ if any(chansel == "grid")
     m.load_rx(char(grx));
     set_opd_ref_(m, opd_ref);
     if ~isempty(opts.ngridpts), m.set_src_sampling(opts.ngridpts); end
+    xp_how_g = harvest_exit_pupil(m, og, 'run_compare', grx);   % the sphere again: a new load
     gch = macos.channels.grid_channels(m, sgb);
     names_g = cellfun(@(c) c.name(), gch, 'UniformOutput', false);
     icg = find(strcmp(og.field_names, 'C'), 1);
@@ -432,6 +446,15 @@ if any(chansel == "grid")
     assert(isequal(size(W0g), size(Wb)), ...
         'run_compare: dwdgrid canvas %dx%d vs engine %dx%d', ...
         size(W0g, 1), size(W0g, 2), size(Wb, 1), size(Wb, 2));
+    gmask = W0g ~= 0;
+    if isfield(og, 'per_field_mask_2d') && ~isempty(og.per_field_mask_2d)
+        gmask = logical(og.per_field_mask_2d{icg});
+    end
+    base_vs_harvest_g = base_diff_(Wb, W0g, maskb & gmask, cbm);
+    say(['     exit pupil: %s; engine baseline less the grid harvest''s ' ...
+         'nominal map:\n     %.3g nm rms, %.3g nm PV (mean removed, %d rays)\n'], ...
+        xp_txt_(xp_how_g), base_vs_harvest_g(1), base_vs_harvest_g(2), ...
+        nnz(maskb & gmask));
     [~, jng] = macos.m2v(W0g);
     for k = 1:numel(og.channel_names)
         i = find(strcmp(names_g, og.channel_names{k}), 1);
@@ -514,6 +537,10 @@ art = struct('table', T, 'frames_dir', fdir, 'gif', gif_file, ...
     'u_bodies', bodies(control), 'u_cols', sort(ucols), 'worst', worst);
 art.dwdu = dwdu;
 art.units = units_;
+art.exit_pupil = xp_how;                      % 'finder' | 'file' | 'file (...)'
+art.baseline_vs_harvest_nm = base_vs_harvest; % [rms PV], mean removed
+art.exit_pupil_grid = xp_how_g;               % the same two for the grid Rx
+art.baseline_vs_harvest_grid_nm = base_vs_harvest_g;   % ('' and NaN: no grid leg)
 % figure-sensing measurement blocks (m = [l; e] order) for the
 % simulator stage's estimator H -- Dave 2026-07-19
 if ~isempty(dmz)
@@ -630,6 +657,24 @@ end
 
 function v = rms_(x)
 v = sqrt(mean(x(:).^2));
+end
+
+function v = base_diff_(Wb, W0, mk, cbm)
+% [rms PV] in nm of the engine's baseline map less the harvest's nominal
+% map over the rays both hold, mean removed; NaN where they share none
+v = [NaN NaN];
+if ~any(mk(:)), return; end
+d = (Wb(mk) - W0(mk)) * cbm;  d = d - mean(d);
+v = [sqrt(mean(d.^2)), max(d) - min(d)] * 1e9;
+end
+
+function s = xp_txt_(how)
+% the report's words for harvest_exit_pupil's verdict
+if strcmp(how, 'finder')
+    s = 'placed by the finder, as in the harvest';
+else
+    s = ['the prescription''s own' how(5:end)];
+end
 end
 
 function s = rel_txt_(v)
