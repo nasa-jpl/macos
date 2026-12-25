@@ -539,6 +539,22 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyEqual(art.strehl_corr(1), art.strehl_unc(1));
             tc.verifyLessThan(art.strehl_corr(1), 1);
             tc.verifyGreaterThan(art.strehl_bb(2), 0);
+            % each rms is one map's and has its peak to valley beside it,
+            % over the same rays and in the same unit (nm): a map with its
+            % mean removed has PV > rms, and at t=0 the two legs are one map
+            tc.verifySize(art.pv_wfe_unc, size(art.rms_wfe_unc));
+            tc.verifySize(art.pv_wfe_corr, size(art.rms_wfe_corr));
+            tc.verifyGreaterThan(art.pv_wfe_unc, art.rms_wfe_unc);
+            tc.verifyGreaterThan(art.pv_wfe_corr, art.rms_wfe_corr);
+            tc.verifyLessThan(art.pv_wfe_corr, 50 * art.rms_wfe_corr, ...
+                'a PV in another unit, or of another map');
+            tc.verifyEqual(art.pv_wfe_corr(1), art.pv_wfe_unc(1));
+            tc.verifyEqual([art.table.pv_corr_nm], art.pv_wfe_corr);
+            tc.verifyEqual([art.table.pv_unc_nm], art.pv_wfe_unc);
+            txt = fileread(art.report);
+            tc.verifySubstring(txt, 'rms_unc(nm)  pv_unc(nm) rms_corr(nm) pv_corr(nm)');
+            tc.verifyNotEmpty(regexp(txt, ...
+                'final: rms WFE \S+ nm \(PV \S+\) uncorrected vs \S+ nm \(PV \S+\) corrected', 'once'));
             % corrected-leg engine vs linear on the MIXED state:
             % superposition of the validated columns (the residual
             % after control is small, so compare where the response is
