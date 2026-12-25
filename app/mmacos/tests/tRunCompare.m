@@ -299,31 +299,50 @@ classdef tRunCompare < matlab.unittest.TestCase
                     'ngridpts', 15, 'optimize', false, 'mc', 0, 'verbose', false, ...
                     'out_dir', tc.wd, 'name', "pf_" + r{k});
             end
-            for f = ["prior", "edge", "met", "edge_met", "wem", "wem_dt", "floor_frac_dt"]
+            for f = ["prior", "edge", "met", "edge_met", "wem", "wem_tilt", ...
+                     "wem_dt", "prior_tilt", "prior_dt", "floor_frac_dt"]
                 tc.verifyEqual(a{1}.merits.(f), a{2}.merits.(f), 'RelTol', 1e-6, char(f));
             end
-            % the tilt WEM is a numerical zero on this fixture (8e-14 against
-            % a WEM of 1.2e3): a bound, not a match -- before the fix the
-            % chief harvest's per-field piston read 649 here
+            % the split is the pupil one on both harvests, it is orthogonal
+            % (full^2 = tilt^2 + non-tilt^2), and the tilt part is there: a
+            % rigid-body poke tilts the wavefront.  (While the split fell
+            % back to piston-only on every real harvest the tilt WEM read a
+            % numerical zero here, and this test held it to that.)
             for k = 1:2
-                tc.verifyLessThan(abs(a{k}.merits.wem_tilt), 1e-9 * a{k}.merits.wem, ...
-                    sprintf('wem_tilt (%s harvest)', r{k}));
+                mt = a{k}.merits;  tag = sprintf('(%s harvest)', r{k});
+                tc.verifyEqual(mt.tilt_split, 'pupil', tag);
+                tc.verifyEqual(mt.wem^2, mt.wem_tilt^2 + mt.wem_dt^2, ...
+                    'RelTol', 1e-9, tag);
+                tc.verifyEqual(mt.prior^2, mt.prior_tilt^2 + mt.prior_dt^2, ...
+                    'RelTol', 1e-9, tag);
+                tc.verifyGreaterThan(mt.prior_tilt, 0, tag);
+                tc.verifyGreaterThan(mt.wem_tilt, 0, tag);
             end
         end
 
         function test_met_tilt_split_is_reported(tc)
             % run_met records how it split tilt from non-tilt.  This class's
-            % harvest has finite nominal-map pixels over the whole canvas, so
-            % their count does not match the Jacobian rows: the split falls
-            % back to piston-only removal, and says so (warning + merits).
-            tc.verifyWarning(@() run_met(fullfile(tc.wd, 'pie.in'), ...
-                'hx', fullfile(tc.wd, 'pieHx.m'), ...
-                'jac', tc.harvest_('mean', '3x3'), ...
+            % harvest is a real one: its nominal maps read 0, not NaN, where
+            % no ray lands, so the pixels come from its valid-ray masks.  The
+            % split is then the pupil one, with no fallback warning (the
+            % warning is made an error here, so a fallback fails the test).
+            ws = warning('error', 'run_met:detiltFallback');
+            restore = onCleanup(@() warning(ws));
+            jac = tc.harvest_('mean', '3x3');
+            for f = 1:numel(jac.per_field_dwdx)
+                tc.assertLessThan(nnz(jac.per_field_mask_2d{f}), ...
+                    numel(jac.per_field_w_nom_2d{f}), ...
+                    'the fixture''s pupil must not fill its canvas');
+                tc.assertEqual(nnz(jac.per_field_mask_2d{f}), ...
+                    size(jac.per_field_dwdx{f}, 1));
+            end
+            run_met(fullfile(tc.wd, 'pie.in'), ...
+                'hx', fullfile(tc.wd, 'pieHx.m'), 'jac', jac, ...
                 'hub', 8, 'r_extra', 100, 'min_sep', 30, ...
                 'ngridpts', 15, 'optimize', false, 'mc', 0, 'verbose', false, ...
-                'out_dir', tc.wd, 'name', 'tilt_split'), 'run_met:detiltFallback');
+                'out_dir', tc.wd, 'name', 'tilt_split');
             S = load(fullfile(tc.wd, 'tilt_split_met.mat'), 'merits');
-            tc.verifyEqual(S.merits.tilt_split, 'piston-only');
+            tc.verifyEqual(S.merits.tilt_split, 'pupil');
         end
 
         function test_base_and_legacy_si_jac_compare_identically(tc)
