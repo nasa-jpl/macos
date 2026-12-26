@@ -191,11 +191,18 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   final line and its frames), and the OPD-reference listing prints one for each map.  Chapter 7's numbers
   are statistical rms values and take none.
 - **The stored metrology reports of two other examples predate the tilt-split repair.**
-  `templates/20_segmentation/zemax_cassegrain/zc_hex1_met_report.txt` and `..._optimize.txt` (they print the
-  `tilt split: piston-only` line) and `templates/80_end_to_end/e2e6m_r2/r3_met_report.txt`.  Their full-WEM
-  columns do not depend on the split; their tilt and non-tilt columns, floors and searched layouts do.
-  Open: regenerate them on the repaired runner (the second needs its sensitivities harvest again) and
-  refresh what reads them (`e2e6m_r2_records.py`, the two Part II pages).
+  **HALF RESOLVED 2026-12-25.**  `templates/20_segmentation/zemax_cassegrain`: both reports
+  (`zc_hex1_met_report.txt`, `..._optimize.txt`) are regenerated on the repaired runner.  Every
+  full-wavefront number reproduced, the search landed on the same launcher angles, and the tilt columns
+  now carry tilt (as-built, per unit gauge noise: 1.025 tilt and 1.642 other for MET only).
+  **Open:** `templates/80_end_to_end/e2e6m_r2/r3_met_report.txt`.  It cannot be regenerated alone: its
+  sensitivities harvest is not stored (269 MB), and a harvest made today on the current library is not the
+  stored one of 2026-08-26 (170235 rows against 170286; the grid channel's largest singular value
+  1.424e+03 against 1.148e+03).  On today's harvest the metrology stage's full-wavefront numbers move in
+  the fourth digit (edge + MET 0.864 -> 0.863) and its launcher angles stay; but the example's later
+  stages, its records and its deck were made from the August harvest, so a new R3 report alone would
+  disagree with them.  Open: rerun the whole of round 2 on the current library, or leave it as a record
+  of August with a line that says so.
 
 ## Questions
 - Authorship / acknowledgment block in the front matter: copied from the MACOS manual as a placeholder.
