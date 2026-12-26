@@ -201,8 +201,9 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   1.424e+03 against 1.148e+03).  On today's harvest the metrology stage's full-wavefront numbers move in
   the fourth digit (edge + MET 0.864 -> 0.863) and its launcher angles stay; but the example's later
   stages, its records and its deck were made from the August harvest, so a new R3 report alone would
-  disagree with them.  Open: rerun the whole of round 2 on the current library, or leave it as a record
-  of August with a line that says so.
+  disagree with them.  Decided 2026-12-25: the reports stay, and the example's README says they were made
+  from the August harvest.  Open, as a change of its own: rerun the whole of round 2 on the current
+  library.
 
 ## Questions
 - Authorship / acknowledgment block in the front matter: copied from the MACOS manual as a placeholder.
