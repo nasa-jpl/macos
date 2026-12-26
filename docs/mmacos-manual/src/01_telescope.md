@@ -87,7 +87,9 @@ and the wavefront error over the field, the request's ±1′:
 ### Checking the assistant's work
 
 The deliverable is the prescription `s1_telescope.in`; everything else in the run is evidence for
-it. Its source block and first element, as emitted by the design layer:
+it. The repository carries this run's copy at `docs/mmacos-manual/examples/s1_telescope.in`, the
+file the pymacos Manual's Section 1 analyzes. Its source block and first element, as emitted by the
+design layer:
 
 <!-- transcript: ch01_rx_head -->
 
@@ -100,7 +102,7 @@ MACOS Manual):
 The engine reads an effective focal length of %pin:ch01_efl_m% (%pin:ch01_fno%) from the emitted
 file. The request asked for f/18, and the closed-form layout of step (1) gave exactly that before
 the conics and the freeform departures were solved. The design report's own "EFL" line is a
-different measurement and reads a little longer: it is the chief ray's image displacement per unit
+different measurement and reads a little shorter (both are in the report above): it is the chief ray's image displacement per unit
 field angle over ±0.1′ about the 2′ field bias (`design_report.m`), the local plate scale at the
 field point, which carries the off-axis design's distortion; SYSPROP is the engine's chief- and
 marginal-ray analysis. Quote the one that answers the question: SYSPROP for the f-number, the
