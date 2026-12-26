@@ -283,7 +283,7 @@ SUITE_FAST=$(join_suites \
     "tDesignOptimize" "tDesignTelescope" "tWavefrontAtPupil" "tConfocalStart" "tCheckClippingSource" "tVeneerXP" "tCoroContrast" \
     "tCompose" "tSysProp" "tBeam" "tSegMirMaker" "tSegmentRx" "tEdgeSensors" \
     "tMet" "tMetView" "tRunMet" "tRunSensitivities" "tRunSegmentation" \
-    "tRunCompare" "tSpot" "tDrawFrameGuard" "tDwDgridElts" \
+    "tRunCompare" "tHarvestExitPupil" "tSpot" "tDrawFrameGuard" "tDwDgridElts" \
     "tApertureFrame" "tAppendRx" "tAddExitPupil" "tPerFieldIndx" "tPropLayout" \
     "tPolarization" "tJonesPupil" "tVecChain" \
     "tPolElement" "tPolRadiometric" "tPolExternal" "tBench" "tBeamFocus" "tOpdRef" \

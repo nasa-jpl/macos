@@ -205,6 +205,31 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             rep = design_report(t, 'rings_arcmin', 2.4, 'quiet', true);
             tc.verifyEqual(rep.strehl(2), want, 'AbsTol', 1e-9, 'design_report: the Strehl is taken on the exit pupil''s sphere');
             tc.verifyEqual(rep.wfe_raw(2), max(dr.rms_raw), 'RelTol', 1e-9);
+            % the peak to valley beside each rms is over the same rays of the same wavefront
+            wv = W(M);
+            tc.verifyEqual(dr.rms_raw(iw), std(wv)/lam, 'RelTol', 1e-9);
+            tc.verifyEqual(dr.pv_raw(iw), (max(wv) - min(wv))/lam, 'RelTol', 1e-9, 'wfe_field_diag: pv_raw is max - min over the rays of rms_raw');
+            tc.verifyEqual(rep.wfe_pv_raw(2), dr.pv_raw(iw), 'RelTol', 1e-9, 'design_report: the PV of the ring''s worst point by raw rms');
+            [~, it] = max(dr.rms_tilt);
+            tc.verifyEqual(rep.wfe_pv_tilt(2), dr.pv_tilt(it), 'RelTol', 1e-9);
+            % all four rungs of the ladder, rms and peak to valley, against a fit written here in the
+            % map's own pixel coordinates (wfe_field_diag fits in centered, scaled ones; the spans are
+            % the same, so the residuals are): a swap of two columns, or a PV taken on another
+            % residual than its rms, fails here
+            [ny, nx] = size(W);  [Xp, Yp] = meshgrid(1:nx, 1:ny);
+            xp = Xp(M) - (nx + 1)/2;  yp = Yp(M) - (ny + 1)/2;   % about the grid's center
+            Bt = [ones(size(xp)), xp, yp];  Bf = [Bt, xp.^2 + yp.^2];  Ba = [Bf, xp.^2 - yp.^2, xp.*yp];
+            res = [wv, wv - Bt*(Bt\wv), wv - Bf*(Bf\wv), wv - Ba*(Ba\wv)] / lam;
+            got_rms = [dr.rms_raw(iw), dr.rms_tilt(iw), dr.rms_focus(iw), dr.rms_astig(iw)];
+            got_pv  = [dr.pv_raw(iw),  dr.pv_tilt(iw),  dr.pv_focus(iw),  dr.pv_astig(iw)];
+            tc.verifyEqual(got_rms, std(res, 0, 1), 'RelTol', 1e-7, 'the four rms rungs');
+            tc.verifyEqual(got_pv, max(res, [], 1) - min(res, [], 1), 'RelTol', 1e-7, 'the four PV rungs, each over its own rms''s residual');
+            % the rungs must differ by far more than the comparison's tolerance (1e-7), or a swap could not be seen
+            tc.assertGreaterThan(min(abs(diff(got_pv)) ./ got_pv(1:3)), 1e-5, 'the fixture''s four PV values must differ by 100 times the tolerance');
+            tc.assertGreaterThan(min(abs(diff(got_rms)) ./ got_rms(1:3)), 1e-5, 'and its four rms values too');
+            tc.verifySubstring(rep.text, 'PV: the');
+            hdr = regexp(rep.text, 'field\s+raw\s+PV\s+-tilt\s+PV', 'once');
+            tc.verifyNotEmpty(hdr, 'the field table carries a PV column beside each rms');
         end
         function test_a_solve_says_what_it_did_to_the_image(tc)
             % The pupil merit is taken about each field's own chief ray and does not hold the image in place

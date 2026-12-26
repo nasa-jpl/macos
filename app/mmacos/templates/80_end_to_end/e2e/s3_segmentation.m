@@ -70,15 +70,24 @@ for iv = 1:numel(vs)
 end
 
 say('==== stage-3 summary ====\n');
-say('%-6s %5s %9s %10s %9s %12s\n', 'name','nseg','width_m','pass/src','clipped','rmsWFE d%');
+say('%-6s %5s %9s %10s %9s %9s %9s %9s\n', 'name','nseg','width_m','pass/src','clipped', ...
+    'rms nm','PV nm','rms d%');
 for iv = 1:numel(vs)
     v = char(vs(iv)); q = S.(v);
-    say('%-6s %5d %9.4g %6d/%-5d %8d %+11.2f\n', v, q.seg.nseg, q.seg.width, ...
+    say('%-6s %5d %9.4g %6d/%-5d %8d %9.3f %9.3f %+9.2f\n', v, q.seg.nseg, q.seg.width, ...
         q.pass_ap, q.src, q.pass_bare - q.pass_ap, ...
+        q.rms_ap*1e9, q.pv_ap*1e9, ...               % the decks are in m
         100*(q.rms_ap - q.rms_parent)/q.rms_parent);
 end
-say('(rmsWFE deltas vs parent = pupil-sampling coverage: the segment tilings\n');
-say(' sample the pupil differently from the parent Circular grid)\n');
+wat = S.(char(vs(1))).wavefront_at;
+if strcmp(wat, 'the exit pupil')
+    say('(the wavefront of each deck at the exit pupil, on the chief-ray reference sphere,\n');
+else
+    say('(read at: %s;\n', wat);
+end
+say(' mean removed; PV over the same rays.  rms d%% = change against the parent:\n');
+say(' pupil-sampling coverage, the segment tilings sample the pupil differently\n');
+say(' from the parent Circular grid)\n');
 say('downstream variant (P.seg.variant) = "%s" -> stages 4-6 consume e2e_%s.in\n', ...
     P.seg.variant, P.seg.variant);
 fclose(log_);

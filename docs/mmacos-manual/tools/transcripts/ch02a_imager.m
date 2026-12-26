@@ -47,3 +47,7 @@ mm_pin('ch02_efl_m', fo.efl_baseunits, 'sig5', sprintf('%.2f m', fo.efl_baseunit
 mm_pin('ch02_fno',   fo.fno,          'sig5', sprintf('f/%.2f', fo.fno));
 mm_pin('ch02_rays_pass', np,          'sig5', sprintf('%d', np));
 mm_pin('ch02_rays',  s.nRays,         'sig5', sprintf('%d', s.nRays));
+
+% ---- the wavefront at the exit pupil, at the field point the file carries (last: FEX moves the
+% pupil's element, and nothing after this reads the engine) ----------------------------------------
+mm_wavefront('ch02_wavefront', 1);                    % the deck's BaseUnits are m

@@ -44,12 +44,12 @@ summary (the per-poke table is in `s6_report.txt`):
 
 ![](media/ch06_poke_x.png)
 
-**FIGURE 16** One rigid-body poke, segment 2 piston +100 nm: the engine (left) and the linear model
+**FIGURE 20** One rigid-body poke, segment 2 piston +100 nm: the engine (left) and the linear model
 (right), both referenced to the chief ray.
 
 ![](media/ch06_poke_g.png)
 
-**FIGURE 17** One grid poke, segment 2 influence function 5: the wavefront agrees in shape; the
+**FIGURE 21** One grid poke, segment 2 influence function 5: the wavefront agrees in shape; the
 engine's measurement bars read zero, because the engine holds the metrology and sensor points rigid
 for figure states (the report says so), while the model shows what the figure-sensing model
 predicts.
@@ -61,7 +61,15 @@ edge sensors to %pin:ch06_x_e%, relative. So does the wavefront: the worst rigid
 %pin:ch06_x_w% and the worst figure mode %pin:ch06_z_w%, relative, the linearization error at these
 poke sizes.
 
-Both sides use the same OPD reference, and that matters. The engine references the OPD map to the
+Both sides read on the same sphere. The Section 4 harvest placed the exit pupil's reference sphere
+with the finder, for the center field's chief ray, and held it there through each poke. The
+comparison does the same before its baseline trace (the `exit pupil:` line of the report's header),
+and then checks itself: its own baseline map less the nominal map the harvest stored reads
+%pin:ch06_base_rms% nm rms and %pin:ch06_base_pv% nm peak to valley. The engine's wavefront change
+is the change of the optical path difference at the center field on that sphere, which is not
+re-centered after a poke. So a poke's image motion is in both maps as tilt.
+
+Both sides use the same OPD reference too, and that matters. The engine references the OPD map to the
 chief ray by default. The Section 4 harvest used the same reference and recorded it in its output,
 and the comparison reads that record and sets the engine to match (the report's header line). Under
 the chief-ray reference, a poke that moves the chief ray's own path adds a constant across the whole
@@ -70,10 +78,12 @@ the linear column:
 
 <!-- transcript: ch06_opdref -->
 
-The engine under the chief-ray reference gives %pin:ch06_ref_chief_rms% nm rms, %pin:ch06_ref_chief_mean%
-nm of it a constant; under the mean reference %pin:ch06_ref_mean_rms% nm. The linear column carries
-the same constant (%pin:ch06_ref_linear_rms% nm rms, mean %pin:ch06_ref_linear_mean% nm), and about
-its mean it is %pin:ch06_ref_linear_ac% nm, the engine's change under either reference. (The
+In this listing "rms" is the root mean square with the mean counted in, "rms about the mean"
+is what the rest of this manual calls rms, and PV is the peak to valley of the same map. The engine under the chief-ray reference gives
+%pin:ch06_ref_chief_rms% nm rms, %pin:ch06_ref_chief_mean% nm of it a constant; under the mean
+reference %pin:ch06_ref_mean_rms% nm. The linear column carries the same constant
+(%pin:ch06_ref_linear_rms% nm rms, mean %pin:ch06_ref_linear_mean% nm), and about its mean it is
+%pin:ch06_ref_linear_ac% nm, the engine's change under either reference. (The
 `macos.modify()` after the perturb matters: without it the next trace reuses the cached geometry and
 the change reads zero.)
 
@@ -102,8 +112,14 @@ rerun from this page gives these numbers:
 run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s7_simulate.m')
 ```
 
-Both scenarios start from the as-deployed telescope, about 100 µm of wavefront error, mostly
-segment piston and tilt; image-based wavefront control comes on at 20 s, the metrology loop holds
+Every wavefront number the simulator prints is a change from the design wavefront: an rms, with
+the peak to valley of the same map beside it. The map is the optical path difference at the center
+field, on the exit pupil's reference sphere, placed by the finder as in the harvest, less the same
+map of the undisturbed telescope; the reference is the chief ray and piston is removed. The design's own wavefront error (%pin:ch03_wavefront_pie_rms_nm% nm rms and
+%pin:ch03_wavefront_pie_pv_nm% nm peak to valley at the exit pupil, Section 3) is not in it.
+
+Both scenarios start from the as-deployed telescope, about 100 µm rms of wavefront error (about
+530 µm peak to valley), mostly segment piston and tilt; image-based wavefront control comes on at 20 s, the metrology loop holds
 pose from then on, and a wavefront-maintenance recontrol runs at 400 s. Scenario A, the metrology
 bias: the metrology's zero point drifts, so the loop faithfully holds a biased reading while the
 true pose walks away, unseen.
@@ -112,12 +128,14 @@ true pose walks away, unseen.
 
 ![](media/ch06_simA_t390.png)
 
-**FIGURE 18** Scenario A at 390 s, just before the recontrol: the uncorrected and corrected
+**FIGURE 22** Scenario A at 390 s, just before the recontrol: the uncorrected and corrected
 wavefronts, the corrected point-spread functions (monochromatic and broadband), the sensed drift of
-the metrology and the edge sensors, and the history of the wavefront error and the Strehl ratio.
+the metrology and the edge sensors, and the history of the rms wavefront error and the Strehl ratio.
 
-The corrected wavefront drifts to %pin:ch06_a_corr_390% nm by 390 s; the recontrol at 400 s takes
-it to %pin:ch06_a_corr_400% nm, and it re-accumulates to %pin:ch06_a_corr_500% nm by 500 s.
+The corrected wavefront drifts to %pin:ch06_a_corr_390% nm rms (%pin:ch06_a_corr_pv_390% nm peak
+to valley) by 390 s; the recontrol at 400 s takes it to %pin:ch06_a_corr_400% nm
+(%pin:ch06_a_corr_pv_400% nm), and it re-accumulates to %pin:ch06_a_corr_500% nm
+(%pin:ch06_a_corr_pv_500% nm) by 500 s.
 Scenario B, a figure drift: each segment's focus and astigmatism trend, the low-order modes that
 drift thermally, while the truss reads only rigid pose.
 
@@ -125,14 +143,16 @@ drift thermally, while the truss reads only rigid pose.
 
 ![](media/ch06_simB_t500.png)
 
-**FIGURE 19** Scenario B at 500 s, the same panels; the dashed line marks the recontrol.
+**FIGURE 23** Scenario B at 500 s, the same panels; the dashed line marks the recontrol.
 
-The figure accumulates unseen to %pin:ch06_b_corr_390% nm; the recontrol, with a tight ridge that
+The figure accumulates unseen to %pin:ch06_b_corr_390% nm rms (%pin:ch06_b_corr_pv_390% nm peak
+to valley); the recontrol, with a tight ridge that
 engages the segments' lateral motions (a decentered segment on a curved parent changes its own
-best-fit radius), removes the focus and part of the astigmatism, to %pin:ch06_b_corr_400% nm. What
-is left, the higher orders and the static grid figure, no rigid-body control removes; it reads
-%pin:ch06_b_corr_500% nm at 500 s. (The broadband Strehl ratio can read slightly above 1: it is a
-peak ratio against a nominal image, not the exact aperture form.)
+best-fit radius), removes the focus and part of the astigmatism, to %pin:ch06_b_corr_400% nm
+(%pin:ch06_b_corr_pv_400% nm). What is left, the higher orders and the static grid figure, no
+rigid-body control removes; it reads %pin:ch06_b_corr_500% nm (%pin:ch06_b_corr_pv_500% nm) at
+500 s. (The broadband Strehl ratio is a peak ratio against a nominal
+image, not the exact aperture form the monochromatic one uses.)
 
 ### What to ask next
 

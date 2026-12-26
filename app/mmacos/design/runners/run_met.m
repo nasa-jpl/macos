@@ -24,7 +24,9 @@ function art = run_met(seg_in, opts)
 %                         meter, whatever the deck's BaseUnits; merits.prior
 %                         .. edge_met, rfd, mc: meters of OPD; wem*: per unit
 %                         gauge noise; floor_frac_dt: a fraction;
-%                         merits.tilt_split: 'pupil' | 'piston-only' | 'unavailable')
+%                         merits.tilt_split: 'pupil' | 'piston-only' | 'unavailable';
+%                         merits.prior_tilt, prior_dt: the prior's tilt and
+%                         non-tilt parts, meters of OPD)
 %     <name>_met_report.txt + layout/metric/view figures
 %
 %   Forward model on one state vector x (bodies = [segments, hub(, aft)],
@@ -344,6 +346,7 @@ if ~isempty(ox)
     merits.tilt_split = tsplit;
     prior_dt = sqrt(trace(X*Gdt)/nwdt);
     prior_t  = sqrt(trace(X*Gt)/nwdt);
+    merits.prior_tilt = prior_t;  merits.prior_dt = prior_dt;
     % per-config metric rows: WEM full / tilt / non-tilt + non-tilt
     % floor fraction (each metric from the two-point decomposition on
     % its own Gram; full^2 = tilt^2 + non-tilt^2 by orthogonality)
@@ -753,9 +756,14 @@ function [Gdt, Gt, nwdt, split, counts] = detilt_gram_(ox, idx)
 %   orthogonal: G_full = Gdt + Gt.  Works
 %   from the multi-field supervisor's per-field blocks; only Grams are
 %   needed downstream (row order is irrelevant to a trace).
-%   Each field's pixel coordinates are the finite pixels of its nominal
-%   map.  When their count differs from the field's Jacobian rows the
-%   field falls back to piston-only removal; that is reported, not silent:
+%   Each field's pixel coordinates come from per_field_indx: the field's
+%   valid-ray mask (per_field_mask_2d, the mask the harvest scattered its
+%   rows with), or the nonzero pixels of its nominal map on a harvest
+%   that predates the mask.  (The finite pixels of the nominal map are
+%   NOT the rows: the map reads 0, not NaN, where no ray lands, so that
+%   count is the whole canvas and every real harvest fell back.)  When
+%   the count differs from the field's Jacobian rows the field falls
+%   back to piston-only removal; that is reported, not silent:
 %   SPLIT is 'pupil' when every field had matching coordinates,
 %   'piston-only' when one did not; COUNTS = [coordinates rows] of the
 %   first such field.
@@ -763,10 +771,19 @@ nz = numel(idx);
 Gdt = zeros(nz);  Gt = zeros(nz);
 nwdt = 0;
 split = 'pupil';  counts = [0 0];
+if isempty(which('per_field_indx'))             % <mmacos>/sensitivities, when the
+    addpath(fullfile(fileparts(fileparts(fileparts( ...   % caller added the runners only
+        mfilename('fullpath')))), 'sensitivities'));
+end
 for f = 1:numel(ox.per_field_dwdx)
     Bf = ox.per_field_dwdx{f}(:, idx);
-    W2 = ox.per_field_w_nom_2d{f};
-    [ri, ci] = find(isfinite(W2));              % column-major == m2v order
+    if isvector(ox.per_field_dwdx)              % Nf x 1: field f
+        pix = per_field_indx(ox, 1, f);
+    else                                        % Nc x Nf: configuration, field
+        [icf, kf] = ind2sub(size(ox.per_field_dwdx), f);
+        pix = per_field_indx(ox, icf, kf);
+    end
+    ri = pix.i(:);  ci = pix.j(:);              % one pixel per Jacobian row
     ok = all(isfinite(Bf), 2);
     if numel(ri) ~= size(Bf, 1)
         % fall back: pupil coords unavailable -> piston-only removal

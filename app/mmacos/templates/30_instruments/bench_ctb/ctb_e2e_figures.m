@@ -23,10 +23,15 @@ function out = ctb_e2e_figures(opts)
 %       Lyot stop (after the stop), the exit pupil and the camera.  Row 1
 %       log10 amplitude; row 2 phase -- at the pupil planes from DM1 on the
 %       ray-traced wavefront (macos.opd at that element, waves, the
-%       chief-ray reference, piston and tilt removed: the beam's physical
+%       chief-ray reference, piston and tilt removed, the tilt as a plane
+%       in the rays' own positions on the element: the beam's physical
 %       phase, free of the tilt and curvature of the propagation frame that
 %       the field's own phase carries on the grid), at the focal planes the
-%       propagated field's phase.  The primary shows its traced pupil only
+%       propagated field's phase.  Each wavefront panel prints its rms and
+%       its peak to valley over the rays that pass, and out.wavefront
+%       returns them (name, elt, rms_waves, pv_waves, nrays per plane, and
+%       tilt_in: 'ray positions', or 'pixels' when the ray order could
+%       not be confirmed and the tool fell back, with a warning).  The primary shows its traced pupil only
 %       (at a curved mirror the surface path difference is the sag), and
 %       the telescope's foci are ray-traced planes in this deck (the
 %       diffraction chain starts at DM1) and are not shown.  The dark-zone contrast read from
@@ -91,15 +96,17 @@ function out = ctb_e2e_figures(opts)
              'after the occulter', 'after the annular stop', 'exit pupil', 'camera'};
     % the ray-traced wavefront at each pupil plane after the primary (OPD, waves, the
     % chief reference, piston and tilt removed: the engine measures the path at the
-    % element's own tilted surface, so a 5-degree fold carries ~1e3 waves of tilt).
+    % element's own tilted surface, so a 5-degree fold carries ~1e3 waves of tilt;
+    % remove_pt_ takes it out in the rays' positions on the element and says why).
     % The primary is left out: at a curved mirror the path difference at the surface
     % is the mirror's own sag, not a wavefront.
     addpath(e2e);  P = e2e_params();  lam_m = P.lambda_m;
-    Wr = cell(size(idx));
+    Wr = cell(size(idx));  how = cell(size(idx));
     for k = find(strcmp(kind, 'pupil') & idx > 1)
-        macos.trace(idx(k));
-        W = macos.opd() / lam_m;  m = logical(macos.opd_mask());
-        Wr{k} = remove_pt_(W, m);
+        t = macos.trace(idx(k));
+        lam = lam_m / macos.cbm();                    % the wavelength in the deck's BaseUnits
+        W = macos.opd() / lam;  m = logical(macos.opd_mask());
+        [Wr{k}, how{k}] = remove_pt_(W, m, macos.get_ray_info(t.nRays), lam);
     end
     E = walk_(ch, e, idx);
     Efpa = E{end};
@@ -111,6 +118,7 @@ function out = ctb_e2e_figures(opts)
     tl = tiledlayout(fig, 2, numel(names), 'TileSpacing', 'compact', 'Padding', 'compact');
     title(tl, sprintf(['The field through the telescope and the coronagraph, static: flat mirrors, annular Lyot ' ...
         '(blocker %.2f), N=%d -- log amplitude (top) and phase (bottom) at each plane'], lyot_inner, ch.N), 'FontWeight', 'bold');
+    wf = struct('name', {}, 'elt', {}, 'rms_waves', {}, 'pv_waves', {}, 'nrays', {}, 'tilt_in', {});
     for k = 1:numel(names)
         A = abs(E{k});  pk = max(A(:));
         w = crop_w_(A, kind{k}, ch);
@@ -127,8 +135,13 @@ function out = ctb_e2e_figures(opts)
             ylabel(ax, 'phase: wavefront (waves) / field phase (rad)', 'Visible', 'on');
         elseif strcmp(kind{k}, 'pupil')
             W = Wr{k};  wrms = std(W(:), 'omitnan');  wmax = max(abs(W(:)), [], 'omitnan');
+            wpv = max(W(:), [], 'omitnan') - min(W(:), [], 'omitnan');
             show_opd_(ax, W, [-wmax wmax]);
-            xlabel(ax, sprintf('ray-traced wavefront, %.4f waves rms', wrms));
+            xlabel(ax, {'ray-traced wavefront', sprintf('%.4f waves rms, %.4f PV', wrms, wpv)});
+            fprintf('[e2e figures] wavefront at %s (E%d): %.4f waves rms, %.4f PV over %d rays (tilt removed in %s)\n', ...
+                names{k}, idx(k), wrms, wpv, nnz(~isnan(W)), how{k});
+            wf(end+1) = struct('name', names{k}, 'elt', idx(k), 'rms_waves', wrms, ...
+                'pv_waves', wpv, 'nrays', nnz(~isnan(W)), 'tilt_in', how{k}); %#ok<AGROW>
         else
             sup = A >= 1e-3 * pk;
             ph = angle(E{k});  ph(~sup) = NaN;
@@ -140,6 +153,7 @@ function out = ctb_e2e_figures(opts)
     exportgraphics(fig, fp2, 'Resolution', 150);  close(fig);
     fprintf('[e2e figures] wrote %s\n', fp2);
     out = struct('fig_views', fp1, 'fig_walk', fp2, 'contrast', contrast, 'contrast_s9', S9.S.coupled.contrast_lyot);
+    out.wavefront = wf;       % the wavefront row: one entry per pupil plane from DM1 on
 end
 
 % ======================================================================
@@ -161,12 +175,51 @@ function E = walk_(ch, e, idx)
     E{idx == e.FPA} = macos.complex_field(e.FPA, 'reset_trace', false);
 end
 
-function W = remove_pt_(W, m)
+function [W, how] = remove_pt_(W, m, ri, lam)
 %REMOVE_PT_  Least-squares piston and tilt off the OPD over its mask; NaN outside it.
-    [I, J] = ndgrid(1:size(W, 1), 1:size(W, 2));
-    A = [ones(nnz(m), 1), I(m), J(m)];
-    c = A \ W(m);
-    W = W - (c(1) + c(2) * I + c(3) * J);
+%   W is the OPD map in waves, M its mask, RI the per-ray data of the same trace
+%   (macos.get_ray_info), LAM the wavelength in the deck's BaseUnits.  HOW says
+%   where the tilt was removed: 'ray positions' or 'pixels'.
+%
+%   The tilt is a plane in the rays' own positions on the element, in the two
+%   directions the beam's footprint spans.  It is not a plane in the OPD grid's
+%   pixel indices: the grid is the source's, and a footprint departs from a
+%   linear map of it (pupil distortion, some micrometres across a 22 mm beam
+%   here).  A mirror at 5 degrees carries about 3800 waves of tilt peak to valley
+%   on this deck; taken out in pixels it left 0.92 waves rms of false wavefront
+%   error at DM1 and DM2, a saddle in the map.  That same plane alone, put through
+%   the pixel fit, leaves the same 0.92 waves.  In the rays' positions both
+%   mirrors carry what every later pupil carries (measured 2026-12-24).
+%
+%   Ray 1 is the chief ray; the grid rays follow in the mask's column order.  That
+%   order is checked, not assumed: each ray's path length, less the mean, must
+%   reproduce its pixel's OPD to 1e-6 waves, at one wave per wavelength of path.
+%   If it does not, the plane is fitted in pixels as before, and a warning says so.
+    w = W(m);
+    ok = ri.ok_trace(:) & ri.ok_pass(:);  ok(1) = false;
+    byray = nnz(ok) == numel(w);
+    if byray
+        p = ri.opl(ok) / lam;  p = p - mean(p);  q = w - mean(w);     % both in waves
+        sgn = sign(p.' * q);                                          % the OPD's sign convention
+        miss = max(abs(q - sgn * p));
+        byray = sgn ~= 0 && miss <= 1e-6;
+    else
+        miss = NaN;
+    end
+    if byray
+        how = 'ray positions';
+        pc = ri.pos(:, ok) - mean(ri.pos(:, ok), 2);
+        [u, ~, ~] = svd(pc * pc.');                    % the footprint's two wide directions
+        A = [ones(numel(w), 1), (u(:, 1:2).' * pc).'];
+    else
+        how = 'pixels';
+        warning('ctb_e2e_figures:rayOrder', ['the rays'' path lengths do not reproduce the OPD map ' ...
+            'pixel by pixel (%d rays for %d pixels, worst miss %.3g waves); tilt removed in pixel ' ...
+            'coordinates, which leaves false wavefront error at a tilted mirror'], nnz(ok), numel(w), miss);
+        [I, J] = ndgrid(1:size(W, 1), 1:size(W, 2));
+        A = [ones(numel(w), 1), I(m), J(m)];
+    end
+    W(m) = w - A * (A \ w);
     W(~m) = NaN;
 end
 

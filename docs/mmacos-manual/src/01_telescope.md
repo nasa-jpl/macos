@@ -66,8 +66,12 @@ and reloaded alone as a check; (8) the design report:
 <!-- transcript: ch01_report -->
 
 The report reads top to bottom as the request does: the elements and their conics; the first-order
-properties; the wavefront error over the field, in waves at 500 nm, with tilt removed and as a
-Strehl ratio, ring by ring; the focal plane; the exit pupil; the packaging. The ±1′ ring is the
+properties; the wavefront error over the field, ring by ring; the focal plane; the exit pupil; the
+packaging. The field table is in waves at 500 nm. Each wavefront is read at the exit pupil, against
+the reference sphere that FEX centers on that field point's chief ray; `raw` is its rms with only the
+mean removed, `-tilt` its rms with the mean and tilt removed, and the Strehl ratio is from the
+tilt-removed wavefront. The `PV` to the right of each rms is the peak to valley of the same wavefront
+over the same rays. A ring's row is the worst point on the ring. The ±1′ ring is the
 request's field, and it is diffraction-limited (the bar is 0.071 waves, Maréchal). The 2′ ring is
 there because Section 2 widens the field.
 
@@ -78,16 +82,33 @@ The layout, from `macos.view_std`:
 **FIGURE 1** The e2e telescope, front, back, isometric and side views (`macos.view_std`; the
 elements are labeled by number, E1 the primary with its central hole).
 
-and the wavefront error over the field, the request's ±1′:
+The wavefront at the field point the file carries, read on the exit pupil's reference sphere:
+
+<!-- transcript: ch01_wavefront -->
+
+![](media/ch01_wavefront.png)
+
+**FIGURE 2** The wavefront at the exit pupil, at the design's field point: optical path difference
+against the chief ray on the reference sphere that `macos.fex` centers on the chief ray, in nm.
+Nothing is fitted or removed. Columns run along the source grid's x axis and rows along its y axis;
+white pixels hold no ray. Over the %pin:ch01_wavefront_nrays% rays that reach the pupil the wavefront
+error is %pin:ch01_wavefront_rms_nm% nm rms, about their mean, and %pin:ch01_wavefront_pv_nm% nm peak
+to valley.
+
+and the rms wavefront error over the field, the request's ±1′:
 
 ![](media/ch01_wfe_field.png)
 
-**FIGURE 2** RMS wavefront error over the ±1′ field (waves at 500 nm).
+**FIGURE 3** RMS wavefront error over the ±1′ field (waves at 500 nm): at each field point the
+wavefront at the exit pupil, against the reference sphere centered on that point's chief ray, with
+the mean removed and tilt kept (the report's `raw`).
 
 ### Checking the assistant's work
 
 The deliverable is the prescription `s1_telescope.in`; everything else in the run is evidence for
-it. Its source block and first element, as emitted by the design layer:
+it. The repository carries this run's copy at `docs/mmacos-manual/examples/s1_telescope.in`, the
+file the pymacos Manual's Section 1 analyzes. Its source block and first element, as emitted by the
+design layer:
 
 <!-- transcript: ch01_rx_head -->
 
@@ -100,7 +121,7 @@ MACOS Manual):
 The engine reads an effective focal length of %pin:ch01_efl_m% (%pin:ch01_fno%) from the emitted
 file. The request asked for f/18, and the closed-form layout of step (1) gave exactly that before
 the conics and the freeform departures were solved. The design report's own "EFL" line is a
-different measurement and reads a little longer: it is the chief ray's image displacement per unit
+different measurement and reads a little shorter (both are in the report above): it is the chief ray's image displacement per unit
 field angle over ±0.1′ about the 2′ field bias (`design_report.m`), the local plate scale at the
 field point, which carries the off-axis design's distortion; SYSPROP is the engine's chief- and
 marginal-ray analysis. Quote the one that answers the question: SYSPROP for the f-number, the

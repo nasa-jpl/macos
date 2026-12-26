@@ -37,8 +37,7 @@ np = nnz(logical(ri.ok_pass) & logical(ri.ok_trace));
 chk = { ...
  '>> macos.init(512);'
  '>> n = macos.load_rx(''e2e_pie.in'');  s = macos.trace(n);'
- sprintf('   %d elements, %d of %d rays pass', n, np, s.nRays)
- sprintf('   rmsWFE %.4g m', s.rmsWFE)};
+ sprintf('   %d elements, %d of %d rays pass', n, np, s.nRays)};
 mm_transcript('ch03_reload', strjoin(string(chk), newline));
 
 mm_figure('ch03_footprints_pie',  fullfile(work, 's3_footprints_pie.png'));
@@ -56,3 +55,9 @@ for v = ["pie" "hex2"]
 end
 mm_pin('ch03_reload_nelt', n,  'sig5', sprintf('%d', n));
 mm_pin('ch03_reload_pass', np, 'sig5', sprintf('%d', np));
+
+% ---- the wavefront at the exit pupil of each segmented deck, at the field point it carries (last:
+% FEX moves the pupil's element, and nothing after this reads the engine) --------------------------
+mm_wavefront('ch03_wavefront_pie', 1);                % the decks' BaseUnits are m
+macos.init(512);  nh = macos.load_rx(fullfile(work, 'e2e_hex2.in'));  macos.trace(nh);
+mm_wavefront('ch03_wavefront_hex2', 1);

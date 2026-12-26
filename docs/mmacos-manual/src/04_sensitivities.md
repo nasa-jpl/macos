@@ -5,6 +5,9 @@ traces a ray to do so. They work on a linear model of the telescope, harvested o
 how the wavefront over the science field moves for a unit motion of every body, a unit of every
 figure mode of every segment, and a unit of every grid influence function. Each channel is a matrix
 in one stacked form, `w = J·x + w0`: a column per degree of freedom, a row per ray per field point.
+The wavefront here is the optical path difference on the exit pupil's reference sphere. The sphere
+is found once for each field point, centered on that field's chief ray, and held there while the
+optics are poked, so a poke's own image motion stays in its column as tilt.
 
 ### You ask
 
@@ -47,7 +50,7 @@ Zernike modes 4 to 11 on each segment, and the grid channel `dwdgrid` has
 
 ![](media/ch04_svspec.png)
 
-**FIGURE 12** The singular-value spectra of the three channels, each normalized to its largest.
+**FIGURE 16** The singular-value spectra of the three channels, each normalized to its largest.
 
 The spectrum says what the conditioning table says, and more. `dwdz` and `dwdgrid` are flat: full
 rank (%pin:ch04_dwdz_rank% and %pin:ch04_dwdgrid_rank%), condition numbers %pin:ch04_dwdz_cond% and
@@ -57,8 +60,11 @@ long tail at the floor, then two columns that are exactly zero. The channel page
 
 ![](media/ch04_dwdx_channels.png){height=8in}
 
-**FIGURE 13** The rigid-body channel, one row per element and one column per degree of freedom (the
-index page of `s4_pages/`; each tile is the center-field wavefront change, with its rms).
+**FIGURE 17** The rigid-body channel, one row per element and one column per degree of freedom (the
+index page of `s4_pages/`; each tile shows the wavefront change at the five field points, and the
+number under it is the rms over the pixels drawn, about their mean, in metres of wavefront per
+radian or per metre. A pixel a poke does not change is not drawn, so a segment's tile covers that
+segment's rays only, and its number is not the column norm of the report).
 
 The two exact zeros are the fold flat's (element 9) in-plane motions, Rx and Ty, which move a flat
 mirror within its own plane. The segments' clocking, Rz, is near the floor too: rotating a segment
@@ -69,10 +75,11 @@ about its own axis on a nearly flat parent moves almost nothing, the center segm
 Two checks, both on numbers in the report.
 
 The first is units. The column norms are in the deck's native units per unit motion, metres of
-wavefront per radian or per metre (BaseUnits are metres here). A segment's piston, Tz, reads about
-0.7, and that can be checked by hand: a mirror moved along its normal changes the reflected path by
-twice the motion, on about a seventh of the rays; with the mean removed (the report's analyses
-remove each field's piston, its `piston:` line says so, Section 6 says why), the rms is
+wavefront per radian or per metre (BaseUnits are metres here). Each norm is the rms of one column
+over the rays of all five field points, with each field's mean removed (the report's analyses
+remove each field's piston, its `piston:` line says so, Section 6 says why). A segment's piston,
+Tz, reads about 0.7, and that can be checked by hand: a mirror moved along its normal changes the
+reflected path by twice the motion, on about a seventh of the rays, so about the mean the rms is
 2·√(1/7 · 6/7) ≈ 0.70. (The center segment reads less: the primary's hole takes some of its rays.)
 A units slip would show as a factor of a thousand.
 

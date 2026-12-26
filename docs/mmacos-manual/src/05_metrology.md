@@ -54,28 +54,44 @@ for the %pin:ch05_dofs% sensed degrees of freedom (seven segments, the secondary
 each).
 
 Step [3] scores the sensors. "Fraction of prior" is the wavefront drift left after control, as a
-fraction of the drift with no sensing at all. The WEM is the same wavefront per unit of gauge noise,
+fraction of the drift with no sensing at all. The nanometre value beside each fraction is a
+statistical rms: the root of the mean-square change of the wavefront from the design, expected over
+the drift's distribution and taken over the rays of all five field points. Each field's piston is
+removed, and the reference is the harvest's chief ray. It is an expectation, not one map, so no
+peak to valley goes with it. The WEM is the same wavefront per unit of gauge noise,
 a number free of any assumed noise level, which is why it heads the comparison: the drift the truss
-tracks is the slow drift between wavefront corrections, far below a nanometre. The tilt columns read
-zero by construction, since the sensitivities of Section 4 were taken with the focal plane tracking
-the image.
+tracks is the slow drift between wavefront corrections, far below a nanometre.
+
+The WEM table splits the wavefront into tilt and non-tilt. Over each field's pupil the runner fits a
+piston and two tilts to every column of the Jacobian, at the pupil positions of that field's rays.
+The fitted part is the tilt column and the rest is the non-tilt column, so the squares of the two
+add to the square of the full one. The prior drift of %pin:ch05_prior_nm% nm is
+%pin:ch05_prior_tilt_nm% nm of tilt and %pin:ch05_prior_ntilt_nm% nm of everything else. Tilt is
+image motion, which pointing control removes, so a layout is judged on the non-tilt columns. The
+floor column is the share of the non-tilt prior that no gauge accuracy removes, because the sensors
+cannot see the motions that make it: %pin:ch05_floor_met% for the truss alone and
+%pin:ch05_floor_edgemet% with the edge sensors added. What the two sensor sets together cannot see
+(the observability line's smallest singular value is a numerical zero) moves the image and changes
+little else. Most of what the list above shows left after edge sensors and truss together is
+therefore tilt.
 
 Step [4] is the layout search: one launcher pattern per segment shape class, the center hexagon and
 the six congruent wedges, on the metrology-only, non-tilt merit (the truss has to stand without the
 edge sensors). Step [4b] compares the as-built truss, the optimized one, and a hand-placed layout of
-launcher pairs at each class's corners. The optimizer takes the metrology-only WEM from
-%pin:ch05_asbuilt_met% to %pin:ch05_optimized_met%, and with the edge sensors from
-%pin:ch05_asbuilt_emet% to %pin:ch05_optimized_emet%.
+launcher pairs at each class's corners. The optimizer takes the metrology-only non-tilt WEM from
+%pin:ch05_asbuilt_met_nt% to %pin:ch05_optimized_met_nt% (the full WEM from %pin:ch05_asbuilt_met%
+to %pin:ch05_optimized_met%), and with the edge sensors from %pin:ch05_asbuilt_emet_nt% to
+%pin:ch05_optimized_emet_nt% (full: %pin:ch05_asbuilt_emet% to %pin:ch05_optimized_emet%).
 
 ![](media/ch05_met_layout.png)
 
-**FIGURE 14** The as-built truss (`e2e_pie_met_layout.png`): the 3-D scene, the fiducials on the
+**FIGURE 18** The as-built truss (`e2e_pie_met_layout.png`): the 3-D scene, the fiducials on the
 secondary's rim (the inset's axes are labeled mm; the deck's units are metres), and the face-on view
 of the beams and launchers, colored by segment, with the edge sensors as gray dots.
 
 ![](media/ch05_metopt_layout.png)
 
-**FIGURE 15** The optimized truss, the same views (open circles: the as-built launchers).
+**FIGURE 19** The optimized truss, the same views (open circles: the as-built launchers).
 
 ### Checking the assistant's work
 
@@ -89,8 +105,9 @@ built is not a result.
 
 The statistics have to agree. Step [5] draws %pin:ch05_mc_draws% drifts from the prior, each with a noisy
 reading of the edge sensors and the optimized truss, corrects each by its estimate, and measures the
-wavefront left: %pin:ch05_mc_nm% nm rms, against the
-analytic %pin:ch05_mc_analytic_nm% nm. The draws are seeded, so this run repeats.
+wavefront left: %pin:ch05_mc_nm% nm, the root mean square over the draws and over the rays of the
+five field points, against the %pin:ch05_mc_analytic_nm% nm the covariance gives for the same
+statistical rms. The draws are seeded, so this run repeats.
 
 The library's committed record of this stage was not produced by its committed script: its report
 says the layout was held from a saved preset, and the script as committed searches afresh. The

@@ -1,12 +1,22 @@
     ==== run_compare: <thread>/e2e_pie.in ====
     [0] 9 bodies (7 segments), channels [x z grid]; met Rx <thread>/e2e_pie_metopt.in
         jac: center field 11950 x 54 x-cols; dedx 72x54; dldx 48x54
+      UNITS ---------------------------------------------------------------
+        deck                 BaseUnits = m (1 m), WaveUnits = m (1 m)
+        wavefront (OPD)      m, printed as nm (SI on any deck)
+        rotations            rad
+        translations         m
+        poke sizes           poke_rot rad, poke_trans m
+        The sensitivities file holds the OPD in the deck's BaseUnits; it is converted on load.
+      ---------------------------------------------------------------------
         baseline: 11950 OPD pixels (jac mask mismatch 0 px), 48 met beams, 72 edge rows
         OPD reference: chief (the harvest's), piston removed on both sides
+        exit pupil: placed by the finder, as in the harvest; engine baseline less the harvest's nominal map:
+        < 0.001 nm rms, < 0.01 nm PV (mean removed, 11950 rays)
 
     [3] worst engine-vs-linear agreement per channel:
         x     ( 54 pokes): w 2.84e-03 (Seg 3 Rz +100 nrad), l < 1e-05, e < 1e-06
-        z     ( 56 pokes): w 6.12e-04 (Seg 7 Z8 +100 nm), l     null, e     null
+        z     ( 56 pokes): w 6.24e-04 (Seg 7 Z8 +100 nm), l     null, e     null
         grid  ( 42 pokes): w 6.89e-01 (Seg 4 G5 +100 nm), l     null, e     null
         (4 poke(s) below the 0.001 nm response floor -- no physical
          response, engine delta is FD noise; rel = null)
