@@ -14,7 +14,7 @@ Round 2 hangs the coronagraph testbed's topology (8 OAPs, two DMs) at observator
 
 ## Age of the stored outputs
 
-The stored reports, records and deck of round 2 are a record of the run of 2026-08-26, not of the current library: a sensitivities harvest made on 2026-12-25 differs from the stored one (170235 rows against 170286), and `r3_met_report.txt` predates the repair of `run_met`'s tilt split, so its tilt and non-tilt columns are not to be used (its full-wavefront columns stand).
+The stored reports, records and deck of round 2 were made from the sensitivities harvest of 2026-08-26, not on the current library: a sensitivities harvest made on 2026-12-25 differs from the stored one (170235 rows against 170286), and `r3_met_report.txt` predates the repair of `run_met`'s tilt split, so its tilt and non-tilt columns are not to be used (its full-wavefront columns stand).
 
 ## Source
 
