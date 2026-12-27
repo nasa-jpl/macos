@@ -73,6 +73,10 @@ classdef tDesignAfocal < matlab.unittest.TestCase
             t.add_exit_reference('ColdStop');
         end
         function rm_(~, p), if exist(p,'file'), delete(p); end, end
+        function resolve_quietly_(~, t)
+            % resolve a telescope's layout without an engine load: describe() resolves it and prints
+            evalc('t.describe();');
+        end
     end
 
     methods (Test)
@@ -224,5 +228,18 @@ classdef tDesignAfocal < matlab.unittest.TestCase
                 'macos:design:Telescope:nmirror:lastDerive');
         end
 
+
+        function test_a_tilted_mirror_with_an_exit_reference_is_refused(tc)
+            % with the last spacing 'derive' plus an exit reference and a tilt on a mirror, the tilted-fold
+            % layout used to ignore the exit reference and end on a focal plane without a word.  Refused by name.
+            t = macos.design.Telescope('family','tma', ...
+                    'aperture_diameter_m', tc.D, 'wavelength_m', 1e-6, ...
+                    'grid_npts', 21, 'model_size', 256);
+            t.add_mirror('M1','radius_m',tc.R1,'spacing_after_m',tc.SEP,'conic',-1,'tilt_deg',2);
+            t.add_mirror('M2','radius_m',tc.R2,'spacing_after_m',1.0,'conic',-1,'convex',true);
+            t.add_mirror('M3','radius_m',4.0,'spacing_after','derive','conic',0);
+            t.add_exit_reference('ColdStop','dist_m',tc.IFACE);
+            tc.verifyError(@() tc.resolve_quietly_(t), 'macos:design:Telescope:nmirror:afocalTilt');
+        end
     end
 end

@@ -1,5 +1,5 @@
 classdef Telescope < handle
-%MACOS.DESIGN.TELESCOPE  De-novo two-mirror telescope builder (Sprint 2A-ii).
+%MACOS.DESIGN.TELESCOPE  De-novo telescope builder: two-mirror, N-mirror and afocal trains.
 %   The fixed-topology builder front-end of the design layer
 %   (PLAN_DESIGN_LAYER §1.0/§2/§5).  The user states design intent
 %   (family + first-order parameters); the builder derives the full
@@ -10,7 +10,9 @@ classdef Telescope < handle
 %   shared analysis core — import the emitted Rx with
 %   macos.design.System.from_rx(t.build()).
 %
-%   Families (2-mirror): Cassegrain, RC, Gregorian, Dall-Kirkham.
+%   Families: Cassegrain, RC, Gregorian, Dall-Kirkham (two-mirror, closed
+%   form) and TMA (N-mirror, built with add_mirror; add_exit_reference
+%   ends the train afocally).
 %
 %   Example (PLAN_DESIGN_LAYER §2, Stage 1-2):
 %       t  = macos.design.Telescope('family','RC', ...
@@ -98,6 +100,20 @@ classdef Telescope < handle
             if any(strcmp(fam, obj.NMIRROR_FAMILIES))
                 % N-mirror (TMA...): mirrors come via add_mirror; the
                 % layout + Seidel-seeded conics resolve at build() time.
+                % system_fnum, primary_fnum and a back focal distance are
+                % two-mirror intent: the N-mirror focus is derived from the
+                % mirrors, so a value the caller gave is not used.
+                given = {};
+                if ~isnan(opts.system_fnum),  given{end+1} = 'system_fnum';  end
+                if ~isnan(opts.primary_fnum), given{end+1} = 'primary_fnum'; end
+                if ~isnan(opts.BFD_m),        given{end+1} = 'BFD_m';        end
+                if ~isnan(opts.BFD_mm),       given{end+1} = 'BFD_mm';       end
+                for q = 1:numel(given)
+                    warning('macos:design:Telescope:ignoredOption', ...
+                        ['%s is ignored for the N-mirror family %s (the focus ' ...
+                         'is derived from the mirrors): remove it.'], ...
+                        given{q}, fam);
+                end
                 sp.is_nmirror = true;
                 sp.mirrors    = obj.empty_mirror_list_();
                 sp.fp_name    = 'FP';
@@ -189,6 +205,12 @@ classdef Telescope < handle
         %   (radii + fold) sets first-order f/# and packaging, the Zernikes do
         %   the rest, so geometry and correction fully decouple.
             arguments, obj, tf (1,1) logical = true, end
+            if ~obj.is_nmirror_()
+                error('macos:design:Telescope:set_base_sphere:family', ...
+                    ['set_base_sphere is for N-mirror families (family=%s); ' ...
+                     'a two-mirror family derives its conics in closed form.'], ...
+                    obj.spec.family);
+            end
             obj.spec.base_sphere = tf;
             obj.spec.elt = [];                           % invalidate -> re-resolve
         end
@@ -346,7 +368,6 @@ classdef Telescope < handle
         %   the body in the wrong place (and a real detector would sit in
         %   the wrong place).  Returns the offset applied (m).
             obj.ensure_loaded_();
-            if ~macos.has_rx(), obj.build(); else, obj.build('','init',false); end
             e  = obj.spec.elt;  nE = numel(e);
             fk = find(strcmp({e.kind},'FocalPlane'), 1, 'last');
             if isempty(fk)
@@ -428,7 +449,6 @@ classdef Telescope < handle
                 opts.allow_pupil (1,1) logical = false
             end
             obj.ensure_loaded_();
-            if ~macos.has_rx(), obj.build(); else, obj.build('','init',false); end
             e  = obj.spec.elt;
             if any(strcmp({e.name}, 'FP_return')) && ~opts.allow_pupil
                 error('macos:design:Telescope:align_fp:afterPupil', ...
@@ -454,6 +474,13 @@ classdef Telescope < handle
             if size(F,1) < 3
                 error('macos:design:Telescope:align_fp:nfields', ...
                     'need >= 3 field points to identify the FP tilt.');
+            end
+            sF = svd(F - mean(F,1));         % the field set's own rank, mean removed
+            if sF(2) <= 1e-6*sF(1)
+                error('macos:design:Telescope:align_fp:fieldsCollinear', ...
+                    ['the %d field points (with the center anchor) lie on one ' ...
+                     'line, so the detector tilt cannot be identified: give ' ...
+                     'fields that do not all lie on one line.'], size(F,1));
             end
             nF   = size(F,1);
             foci = zeros(3,nF);  blur = zeros(1,nF);
@@ -532,7 +559,9 @@ classdef Telescope < handle
         %   The centered (Korsch/Cassegrain) families need this for their
         %   perforated primary -- without it every through-the-hole pass of
         %   the M2->M3 beam is charged to M1 as a false body-in-beam hit.
-        %   r_m = 0 removes the hole.  The hole is ALSO emitted into the Rx
+        %   r_m = 0 replaces an earlier hole of that element by a zero-radius
+        %   one, which the deck and check_clipping treat as no hole (the entry
+        %   stays in spec.holes; nothing is deleted).  The hole is ALSO emitted into the Rx
         %   as a real ObsType=Circle obscuration centered on the vertex
         %   (2026-07-18): the trace clips the central rays (no glass there
         %   -- physically honest) and layout views (macos.view_rx /
@@ -559,7 +588,7 @@ classdef Telescope < handle
         function set_bandwidth(obj, wvl)
         %SET_BANDWIDTH  Wavelength list (SI metres).  nλ=1 default is the
         %   all-reflective policy (§1.3.6); the first λ is the layout λ.
-            arguments, obj, wvl (1,:) double {mustBePositive}, end
+            arguments, obj, wvl (1,:) double {mustBePositive, mustBeNonempty}, end
             obj.spec.wavelength = wvl(1);
             obj.spec.bandwidth  = wvl;
         end
@@ -804,6 +833,25 @@ classdef Telescope < handle
                 opts.stop_elt  (1,1) double {mustBeInteger,mustBePositive} = 1
                 opts.field_rad (1,1) double {mustBePositive} = 2.908882e-4
                 opts.mode      double {mustBeScalarOrEmpty, mustBeMember(opts.mode, [0 1])} = []
+            end
+            if obj.is_nmirror_() && (~isfield(obj.spec,'elt') || isempty(obj.spec.elt))
+                obj.resolve_nmirror_();            % layout not resolved yet
+            end
+            % refuse only when the pair add_pupil makes is really in the layout
+            % (a setter that re-resolves the layout leaves spec.pupil behind)
+            if isfield(obj.spec,'pupil') && ~isempty(obj.spec.pupil)
+                pp = obj.spec.pupil;  ne = numel(obj.spec.elt);
+                if max(pp.img_elt, pp.ep_elt) <= ne ...
+                        && strcmp(obj.spec.elt(pp.img_elt).name, 'FP_return') ...
+                        && strcmp(obj.spec.elt(pp.ep_elt).name, 'ExitPupil') ...
+                        && strcmp(obj.spec.elt(pp.img_elt).kind, 'Return') ...
+                        && strcmp(obj.spec.elt(pp.ep_elt).kind, 'Return')
+                    error('macos:design:Telescope:add_pupil:exists', ...
+                        ['this design already carries an exit pupil (elements %d ' ...
+                         'and %d); add_pupil inserts a second pair only by ' ...
+                         'mistake: build a new Telescope to start again.'], ...
+                        pp.img_elt, pp.ep_elt);
+                end
             end
             n0 = numel(obj.spec.elt);
             if ielt < 0, ielt = n0; end            % default: terminal FocalPlane
@@ -1080,7 +1128,10 @@ classdef Telescope < handle
         %                     said, to a solve given its own 'beam_pos_fov',
         %                     to one that solves for the detector ('fpa_dofs'),
         %                     or to an afocal design (HOLD_IMAGE_); the
-        %                     result's .image_held says what was done.  The
+        %                     result's .image_held says what was done.  Said
+        %                     true together with 'fpa_dofs' it is an error (the
+        %                     image targets would pin the detector that is
+        %                     being solved for).  The
         %                     merit is the wavefront about each field's own
         %                     chief ray; it says nothing of where the image
         %                     is, nor of the plate scale.  With radii, pistons,
@@ -1558,6 +1609,13 @@ classdef Telescope < handle
                     'freeform applies to a Reflector; elt %d is %s.', ...
                     elt, obj.spec.elt(elt).kind);
             end
+            if abs(obj.spec.elt(elt).Kr) >= 1e21
+                error('macos:design:Telescope:freeform:flat', ...
+                    ['elt %d (%s) is a flat surface, which the deck writer emits ' ...
+                     'as Surface= Flat and cannot carry a Zernike figure: give ' ...
+                     'the freeform to a powered mirror.'], ...
+                    elt, obj.spec.elt(elt).name);
+            end
             obj.spec.elt(elt).freeform = struct( ...
                 'modes',modes(:).', 'coef',coef(:).', 'type',opts.type, ...
                 'lmon',opts.lmon);
@@ -1988,7 +2046,6 @@ classdef Telescope < handle
                 opts.fields (:,2) double = [0 0]
             end
             obj.ensure_loaded_();
-            if ~macos.has_rx(), obj.build(); else, obj.build('','init',false); end
             nE = numel(obj.spec.elt);
             nF = size(opts.fields,1);
             B  = struct('nelt',nE, 'fields',opts.fields, ...
@@ -2072,6 +2129,9 @@ classdef Telescope < handle
             arguments
                 obj
                 F (:,2) double
+            end
+            if obj.is_nmirror_() && (~isfield(obj.spec,'elt') || isempty(obj.spec.elt))
+                obj.resolve_nmirror_();            % layout not resolved yet
             end
             saved = [];
             if isfield(obj.spec,'trace_field'), saved = obj.spec.trace_field; end
@@ -3249,7 +3309,8 @@ classdef Telescope < handle
         %               FocalPlane (the beam rows need one); or a field's
         %               chief ray is lost in the design as it stands (a
         %               warning, and the solve runs unheld).
-        %     true      held, or an error where it cannot be.
+        %     true      held, or an error where it cannot be (that includes a
+        %               solve for the detector, 'fpa_dofs').
         %     false     not held.
         %   T comes back as the targets to give CALIB (the caller's own,
         %   untouched, when given).
@@ -3281,6 +3342,12 @@ classdef Telescope < handle
                 ask = true;
             end
             if ~ask, return; end
+            if detector_free
+                error('macos:design:Telescope:holdImage', ...
+                    ['''hold_image'' true cannot be combined with ''fpa_dofs'': the ' ...
+                     'image-position targets would pin the detector that is being ' ...
+                     'solved for. Drop ''hold_image'', or set it false.']);
+            end
             if given
                 error('macos:design:Telescope:holdImage', ...
                     '''hold_image'' makes the image-position targets itself; do not pass ''beam_pos_fov'' with it.');
@@ -3596,9 +3663,11 @@ classdef Telescope < handle
                 d = 0;  return;                        % already clear (unlikely)
             end
             if obj.probe_clearance_(hi, target) < margin_m
+                tname = target;
+                if iscell(tname), tname = strjoin(tname, ', '); end
                 warning('macos:design:Telescope:offaxis:noclear', ...
                     ['%s does not clear by %.3g m even at decenter %.3g m; ' ...
-                     'using the max.'], target, margin_m, hi);
+                     'using the max.'], tname, margin_m, hi);
                 d = hi;  return;
             end
             lo = 0;
@@ -3628,7 +3697,7 @@ classdef Telescope < handle
                 if isinf(ck) && ck > 0, continue; end           % infinitely clear
                 c = min(c, ck);
             end
-            if isinf(c), c = 1e9; end                            % all targets clear
+            if isinf(c) && c > 0, c = 1e9; end                   % all targets clear (a -Inf stays)
         end
 
         function names = clear_targets_(obj, target)
@@ -3683,6 +3752,7 @@ classdef Telescope < handle
 
             R1 = 2*f1;
             if greg
+                % beta > 0 is a guard only: the constructor's BFD must be positive already
                 if ~(beta > 0) || ~(m > 1)
                     error('macos:design:Telescope:greg', ...
                         'Gregorian needs m>1 and beta>0 (intermediate focus).');
@@ -4122,7 +4192,8 @@ classdef Telescope < handle
             else
                 error('macos:design:Telescope:family', ...
                     ['unknown family ''%s'' (Cassegrain/RC/Gregorian/' ...
-                     'Dall-Kirkham).'], fam);
+                     'Dall-Kirkham for two-mirror trains, TMA for N-mirror ' ...
+                     'and afocal trains).'], fam);
             end
         end
 
@@ -4183,7 +4254,7 @@ classdef Telescope < handle
         function [u_out, y_out, M] = paraxial_afocal_(~, R, t, convex)
         %PARAXIAL_AFOCAL_  Marginal ray LEAVING the last mirror of an N-mirror
         %   train: exit angle, exit height, and the angular magnification.
-        %   Same unfolded thin-lens model as PARAXIAL_FOCUS_ (mirror f = R/2,
+        %   Same unfolded thin-lens model as the focal derivation (mirror f = R/2,
         %   convex = negative lens), collimated unit-height input.
         %
         %   U_OUT is the AFOCAL CONDITION residual: exactly 0 when the train
@@ -4216,11 +4287,20 @@ classdef Telescope < handle
         %   share psiElt=(0,0,-1); vertices fold along z (the propagation
         %   direction flips each reflection); KrElt=-|R|, KcElt=K.
         %   Validated against the proof_korsch f/8 layout
-        %   (R=[8 2 4], t=[3 4.5,derive] -> K~[-0.622 0.148 -3.904]).
+        %   (R=[8 2 4], t=[3 4.5,derive]); the conics an EARLIER seed gave
+        %   there, K~[-0.622 0.148 -3.904], are an example and not what
+        %   the present seed returns.
             sp  = obj.spec;
             mir = sp.mirrors;
             N   = numel(mir);
             if isfield(mir,'tilt_deg') && any([mir.tilt_deg] ~= 0)
+                if obj.is_afocal_()
+                    error('macos:design:Telescope:nmirror:afocalTilt', ...
+                        ['tilt_deg on a mirror cannot be combined with ' ...
+                         'add_exit_reference (the tilted layout has no afocal ' ...
+                         'branch and would end on a focal plane): remove ' ...
+                         'tilt_deg, or tilt the mirrors after the build.']);
+                end
                 obj.resolve_nmirror_fold_();     % Bauer tilted-fold unobscuring
                 return;
             end
@@ -4365,7 +4445,6 @@ classdef Telescope < handle
                         [0 0 -1], -1.0e22, fpr, 'derived(tma)', 1.0e20);
             end
 
-            obj.spec.elt     = elts;
             obj.spec.derived = struct('N',N, 'R',R, 'K',K, 't',t, 'z',z, ...
                 'EFL',EFL, 'fnum',EFL/D, 't_focus',t_focus);
             if afoc
@@ -4378,7 +4457,8 @@ classdef Telescope < handle
                 obj.spec.derived.exit_dia   = D/abs(Mang);
                 obj.spec.derived.iface_dist = t_last;
             end
-            obj.apply_folds_();                  % flat folds (no-op if none)
+            % stored once, after every queued fold has succeeded
+            obj.spec.elt = obj.apply_folds_(elts);   % flat folds (no-op if none)
         end
 
         function resolve_nmirror_fold_(obj)
@@ -4458,14 +4538,14 @@ classdef Telescope < handle
             elts(N+1) = obj.new_elt_(sp.fp_name, 'FocalPlane', Vpt(N+1,:), ...
                     -din, -1.0e22, fpr, 'derived(tma)', 1.0e20);   % FP faces the beam
 
-            obj.spec.elt     = elts;
             obj.spec.derived = struct('N',N, 'R',R, 'K',K, 't',t, 'Vpt',Vpt, ...
                 'psi',psi, 'tilt_deg',[mir.tilt_deg], 'EFL',EFL, 'fnum',EFL/D, ...
                 't_focus',t_focus, 'folded',true);
-            obj.apply_folds_();                  % flat folds (no-op if none)
+            % stored once, after every queued fold has succeeded
+            obj.spec.elt = obj.apply_folds_(elts);   % flat folds (no-op if none)
         end
 
-        function apply_folds_(obj)
+        function elts = apply_folds_(obj, elts)
         %APPLY_FOLDS_  Insert the queued flat folds (add_fold) into the
         %   resolved element chain.  Each fold: station P sits 'dist' along
         %   the beam after the named element (the beam direction there is
@@ -4487,7 +4567,7 @@ classdef Telescope < handle
             D = sp.in.D;
             for q = 1:numel(sp.folds)
                 f = sp.folds(q);
-                e = obj.spec.elt;
+                e = elts;
                 k = find(strcmp({e.name}, f.after), 1);
                 if isempty(k)
                     error('macos:design:Telescope:fold:after', ...
@@ -4528,28 +4608,8 @@ classdef Telescope < handle
                 fe = obj.new_elt_(f.name, 'Reflector', P, -n, -1.0e22, ...
                                   apr, 'derived(fold)', slen - f.dist);
                 e(k).zElt = f.dist;
-                obj.spec.elt = [e(1:k), fe, e(k+1:end)];
+                elts = [e(1:k), fe, e(k+1:end)];
             end
-        end
-
-        function [bf, EFL] = paraxial_focus_(~, R, t, convex)
-        %PARAXIAL_FOCUS_  Back focus after the last mirror + system EFL via the
-        %   unfolded thin-lens equivalent (mirror f = R/2; a CONVEX mirror is a
-        %   NEGATIVE lens, f = -R/2).  The Seidel seed takes |radii| only, so its
-        %   n-flip focus is wrong for a system with a convex secondary (it places
-        %   the focus as if the secondary were concave); this recovers the true
-        %   paraxial focus.  R = |radii| (1xN), t = inter-mirror spacings (1xN-1),
-        %   convex = logical(1xN).  Validated vs the e5mono real-ray intermediate
-        %   image (0.585 m beam at M2, image 25 m past M2, f/20.8).
-            N = numel(R);
-            f = R/2;  f(convex) = -f(convex);     % convex mirror = negative lens
-            y = 1.0;  u = 0.0;                     % collimated unit-height marginal
-            for k = 1:N
-                u = u - y/f(k);                   % thin-lens (mirror) power
-                if k < N, y = y + u*t(k); end     % propagate to next vertex
-            end
-            bf  = -y / u;                          % distance to on-axis crossing
-            EFL = 1.0 / abs(u);                    % collimated in, unit input height
         end
 
         function describe_nmirror_(obj)
