@@ -76,13 +76,13 @@ Functions and methods listed: 160. With at least one finding: 104. Findings per 
 | lens.py | `Lens.from_iodc` | 383 | returns |  |
 | lens.py | `lens_catalog` | 485 | returns |  |
 | lens.py | `lens_emit` | 714 | param | param: nGridpts, stop_clips, title |
-| oi/firstorder.py | `oi_seed` | 140 | returns |  |
-| oi/gates.py | `oi_gates` | 21 | param | param: X, G, offset_deg |
-| oi/geometry.py | `oi_fieldset` | 67 | returns |  |
-| oi/geometry.py | `oi_standoff` | 105 | returns |  |
+| oi/firstorder.py | `oi_seed` | 142 | returns |  |
+| oi/gates.py | `oi_gates` | 23 | param | param: X, G, offset_deg |
+| oi/geometry.py | `oi_fieldset` | 69 | returns |  |
+| oi/geometry.py | `oi_standoff` | 107 | returns |  |
 | oi/params.py | `params` | 62 | returns |  |
-| oi/run.py | `offset_imager` | 349 | param | param: echo |
-| oi/zern.py | `oi_zern_seed` | 27 | returns |  |
+| oi/run.py | `offset_imager` | 352 | param | param: echo |
+| oi/zern.py | `oi_zern_seed` | 28 | returns |  |
 | prop_layout.py | `prop_layout` | 133 | returns |  |
 | reports.py | `wfe_field_diag` | 75 | returns |  |
 | reports.py | `packaging_report` | 283 | returns |  |
@@ -95,8 +95,8 @@ Functions and methods listed: 160. With at least one finding: 104. Findings per 
 | sens.py | `dwdz_for_current_source` | 776 | param | param: channels, wf_func, delta, method, verbose, mask_func |
 | sens.py | `dw_dx` | 850 | param | param: rx_path, elts, fp_mode, ep_elt, include_source, include_non_optics, stop_elt, stop_obj_pos, groups, groups_auto, rot_output, delta_units, method, exit_pupil_elt, verbose, reload_rx, ngridpts, src_samp, compute_los, orient, sign, opd_ref, piston |
 | sens.py | `dw_dz_zernike` | 965 | param | param: rx_path, model_size, session, kinds, delta, method, exit_pupil_elt, verbose, reload_rx, ngridpts, src_samp, compute_los, spot_elt, orient, sign, opd_ref |
-| strict.py | `strict_refs` | 47 | param | param: P, D, L, p1, d1 |
-| strict.py | `strict_rungs` | 111 | param | param: P, D, L, p1, d1, Vd, Nd, X |
+| strict.py | `strict_refs` | 69 | param | param: P, D, L, p1, d1 |
+| strict.py | `strict_rungs` | 134 | param | param: P, D, L, p1, d1, Vd, Nd, X |
 | system.py | `System.spec` | 92 | none |  |
 | system.py | `System.from_rx` | 97 | returns |  |
 | system.py | `System.n_elt` | 161 | returns |  |
