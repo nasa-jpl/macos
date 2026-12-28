@@ -66,6 +66,16 @@ so no engine is needed. The groups follow the banner comments of `macos.py`; `to
 `tools/reference_audit.md` (same tool) lists the weak docstrings, with the rule that found each; they are
 fixed in the source file, then `make reference` is run again.
 
+The reference has a second part, the design layer. It lists the functions and classes of `pymacos.design` (with the
+public methods of the classes) that have the name of a public MATLAB function or class file in one of four folders:
+`app/mmacos/src/+macos/+design`, the top level of `app/mmacos/src/+macos`, `app/mmacos/design/src` and the offset
+imager's template folder. The match is by name only. The text of a module that a listed docstring refers to ("the
+module text") is printed once before that module's first name. The result is kept in `tools/reference_design.txt`
+(group, module path, name); `python3 tools/gen_reference.py --design-list` remakes it, and a test fails when the file
+is not what the rule gives. `tools/reference_audit.md` lists the MATLAB names of the design folders and the offset
+imager folder that have no same-named Python definition (a starting point, since a function may be ported under
+another name), the listed names with no docstring, and the same weak-docstring findings as for the binding.
+
 ## The rule: generated, never typed
 
 Nothing under `src/transcripts/` or `src/media/` is edited by hand. A driver that errors, a pinned number

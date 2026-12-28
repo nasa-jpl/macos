@@ -18,3 +18,233 @@ Functions listed: 155. Functions with at least one finding: 5. Findings per rule
 | view.py | `paint_order` | 262 | param, returns | param: sc, cam |
 | view.py | `render` | 1171 | param | param: sc |
 | view.py | `view_std` | 1364 | param | param: title |
+
+## The design layer (pymacos.design)
+
+Functions and methods listed: 160. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
+
+| file | function | line | rules | detail |
+|---|---|---|---|---|
+| bench.py | `Bench.elt` | 269 | one-line, returns |  |
+| bench.py | `Bench.add_baffle` | 274 | one-line, param | param: dist, radius, name |
+| bench.py | `Bench.add_lens` | 288 | param | param: dist, f, D, n, edge_margin, name |
+| bench.py | `Bench.add_optic` | 343 | param | param: L, dist, reverse, apertures |
+| bench.py | `Bench.add_bs_reflect` | 441 | param | param: dist, out |
+| bench.py | `Bench.add_mirror` | 462 | param, returns | param: dist, name, aprad |
+| bench.py | `Bench.add_bs_reflect_return` | 516 | param | param: bs, tag |
+| bench.py | `Bench.add_oap` | 570 | param | param: dist, out, mode, name, aprad |
+| bench.py | `Bench.add_relay` | 626 | param | param: dist, name |
+| bench.py | `Bench.add_fold` | 700 | one-line, returns |  |
+| bench.py | `Bench.plate` | 708 | param, returns | param: dist, thickness, n, name |
+| bench.py | `Bench.add_bs_transmit` | 720 | param | param: bs, tag |
+| bench.py | `Bench.pbs_cube` | 771 | param, returns | param: dist, out, side, name |
+| bench.py | `Bench.add_pbs_pass` | 791 | param | param: tok, tag |
+| bench.py | `Bench.add_reference` | 849 | param, returns | param: dist, name |
+| bench.py | `Bench.add_polarizer` | 870 | param | param: dist, name |
+| bench.py | `Bench.add_waveplate` | 895 | param | param: dist, retardance, name |
+| bench.py | `Bench.add_substrate` | 921 | param | param: dist, n, t, name |
+| bench.py | `Bench.add_detector` | 950 | one-line, param | param: dist, name |
+| bench.py | `Bench.emit` | 962 | one-line, param | param: file |
+| bench.py | `Bench.step` | 1193 | one-line, param | param: dist |
+| bench.py | `Bench.blank` | 1199 | one-line, param, returns | param: name |
+| bench.py | `Bench.push` | 1207 | param | param: e |
+| bench.py | `Bench.station` | 1220 | one-line, param, returns | param: e |
+| bench.py | `Bench.unit` | 1230 | one-line, returns |  |
+| bench.py | `Bench.perp` | 1239 | one-line, param, returns | param: d |
+| bench.py | `Bench.reflect` | 1248 | one-line, param, returns | param: d, nh |
+| bench.py | `Bench.sphere_hit` | 1255 | one-line, param, returns | param: p0, d, rho |
+| bench.py | `Bench.refract` | 1274 | param, returns | param: d, nh, n1, n2 |
+| bench.py | `Bench.nm_per_unit` | 1291 | one-line, param, returns | param: u |
+| bench.py | `Bench.conic_sag` | 1299 | one-line, param, returns | param: Rmag, Kc, r |
+| camera.py | `camera_emit` | 279 | param | param: title |
+| confocal.py | `confocal_start` | 139 | returns |  |
+| fields.py | `field_grid` | 32 | returns |  |
+| ideal_lens.py | `ideal_lens` | 32 | returns |  |
+| ideal_lens.py | `ideal_lens_emit` | 96 | returns |  |
+| lens.py | `Lens.N` | 202 | none |  |
+| lens.py | `Lens.z` | 206 | returns |  |
+| lens.py | `Lens.span` | 211 | returns |  |
+| lens.py | `Lens.curv` | 216 | returns |  |
+| lens.py | `Lens.index` | 223 | one-line, returns |  |
+| lens.py | `Lens.paraxial` | 230 | returns |  |
+| lens.py | `Lens.sag` | 247 | one-line, returns |  |
+| lens.py | `Lens.edge_thickness` | 268 | returns |  |
+| lens.py | `Lens.scale` | 295 | one-line, returns |  |
+| lens.py | `Lens.names` | 303 | returns |  |
+| lens.py | `Lens.powered` | 309 | returns |  |
+| lens.py | `Lens.plano` | 339 | param, returns | param: mode, n, Kc, thickness, edge_margin, name |
+| lens.py | `Lens.from_iodc` | 383 | returns |  |
+| lens.py | `lens_catalog` | 485 | returns |  |
+| lens.py | `lens_emit` | 714 | param | param: nGridpts, stop_clips, title |
+| oi/firstorder.py | `oi_seed` | 140 | returns |  |
+| oi/gates.py | `oi_gates` | 21 | param | param: X, G, offset_deg |
+| oi/geometry.py | `oi_fieldset` | 67 | returns |  |
+| oi/geometry.py | `oi_standoff` | 105 | returns |  |
+| oi/params.py | `params` | 62 | returns |  |
+| oi/run.py | `offset_imager` | 349 | param | param: echo |
+| oi/zern.py | `oi_zern_seed` | 27 | returns |  |
+| prop_layout.py | `prop_layout` | 133 | returns |  |
+| reports.py | `wfe_field_diag` | 75 | returns |  |
+| reports.py | `packaging_report` | 283 | returns |  |
+| reports.py | `fold_station_report` | 370 | param | param: t |
+| rxtext.py | `append_rx` | 92 | param | param: base_in, add_in |
+| sens.py | `m2v` | 266 | returns |  |
+| sens.py | `find_zern_elts` | 279 | param, returns | param: rx_path |
+| sens.py | `piston` | 351 | one-line, param, returns | param: out, mode |
+| sens.py | `dwdx_for_current_source` | 728 | param | param: channels, wf_func, method, output_scale_fn, verbose, mask_func |
+| sens.py | `dwdz_for_current_source` | 776 | param | param: channels, wf_func, delta, method, verbose, mask_func |
+| sens.py | `dw_dx` | 850 | param | param: rx_path, elts, fp_mode, ep_elt, include_source, include_non_optics, stop_elt, stop_obj_pos, groups, groups_auto, rot_output, delta_units, method, exit_pupil_elt, verbose, reload_rx, ngridpts, src_samp, compute_los, orient, sign, opd_ref, piston |
+| sens.py | `dw_dz_zernike` | 965 | param | param: rx_path, model_size, session, kinds, delta, method, exit_pupil_elt, verbose, reload_rx, ngridpts, src_samp, compute_los, spot_elt, orient, sign, opd_ref |
+| strict.py | `strict_refs` | 47 | param | param: P, D, L, p1, d1 |
+| strict.py | `strict_rungs` | 111 | param | param: P, D, L, p1, d1, Vd, Nd, X |
+| system.py | `System.spec` | 92 | none |  |
+| system.py | `System.from_rx` | 97 | returns |  |
+| system.py | `System.n_elt` | 161 | returns |  |
+| system.py | `System.sensitivities` | 165 | param, returns | param: delta_rigid, delta_zern, ngridpts, verbose |
+| system.py | `System.design_vars` | 247 | returns |  |
+| system.py | `System.optimize` | 284 | param, returns | param: MaxIter, verbose |
+| telescope/apertures.py | `Telescope.aperture_center` | 78 | returns |  |
+| telescope/apertures.py | `Telescope.apply_full_field_apertures` | 172 | param | param: fields, margin, quiet |
+| telescope/apertures.py | `Telescope.realize_apertures` | 194 | param | param: margin, quiet |
+| telescope/core.py | `Telescope.spec` | 74 | none |  |
+| telescope/core.py | `Telescope.add_mirror` | 157 | param | param: name, radius_m, radius_mm, spacing_after_m, spacing_after_mm, convex |
+| telescope/core.py | `Telescope.set_base_sphere` | 182 | param | param: tf |
+| telescope/core.py | `Telescope.add_exit_reference` | 203 | param | param: name, dist_m, dist_mm |
+| telescope/core.py | `Telescope.set_field_points` | 267 | one-line, param | param: fp |
+| telescope/core.py | `Telescope.set_bandwidth` | 276 | one-line, param | param: wvl |
+| telescope/core.py | `Telescope.set_aperture_decenter` | 292 | one-line |  |
+| telescope/core.py | `Telescope.declare_apertures` | 296 | one-line |  |
+| telescope/core.py | `Telescope.save_spec` | 306 | one-line, param | param: path |
+| telescope/core.py | `Telescope.load_spec` | 311 | returns |  |
+| telescope/emit.py | `Telescope.save` | 69 | returns |  |
+| telescope/figures.py | `Telescope.view_layout` | 577 | param, returns | param: save, visible |
+| telescope/figures.py | `Telescope.view_orthoviews` | 586 | param, returns | param: hide, nrays, save, visible |
+| telescope/figures.py | `Telescope.view_field_map` | 598 | param, returns | param: save, visible |
+| telescope/freeform.py | `Telescope.optimize_freeform` | 85 | param | param: max_iters, target, type |
+| telescope/offaxis.py | `Telescope.check_clipping` | 76 | param | param: tol |
+| telescope/optimize.py | `Telescope.optimize` | 339 | param | param: max_iters, tol, target, weights, elts, fpa_dofs, beam_pos_fov, beam_dir, asph_elts, asph_terms |
+| telescope/pupil.py | `Telescope.align_exit_reference` | 203 | param | param: quiet |
+| telescope/pupil.py | `Telescope.exit_pupil` | 232 | param | param: quiet |
+| telescope/pupil.py | `Telescope.wavefront` | 284 | returns |  |
+| telescope/pupil.py | `Telescope.wavefront_rms` | 326 | param, returns | param: what |
+| telescope/pupil.py | `Telescope.wavefront_loaded` | 339 | returns |  |
+| telescope/pupil.py | `Telescope.wavefront_close` | 344 | param | param: tok |
+
+### MATLAB public names with no same-named Python definition
+
+102 of the 155 MATLAB public names of the design folders and the offset imager folder have no function or class of the same name in `pymacos.design` (for `offset_imager_params`, the name looked for is `params` in `oi/params.py`). A function may be ported under another name, for example `oi_deck.m` as `deck_text` of `oi/deck.py`, so this list is where to start looking, not a statement of what is missing. The reference does not list these names.
+
+- `add_met`
+- `afocal_first_order`
+- `afocal_ladder_deck`
+- `afocal_plane_opl`
+- `afocal_refs`
+- `afocal_rungs`
+- `afocal_score_psf`
+- `afocal_wfe_deck`
+- `apodizer_lp`
+- `calib_blind_fields`
+- `chain_aim`
+- `chain_bundle`
+- `chain_footprints`
+- `chain_trace`
+- `configs_from_table`
+- `ctb_fold_build`
+- `ctb_fold_measure`
+- `ctb_stop_image`
+- `ctb_template_params`
+- `deck_clearance`
+- `dldx_analytic`
+- `dmet_dfig`
+- `dmet_dx`
+- `drop_channels`
+- `dyson_layout`
+- `dyson_scaling`
+- `e2e_geom`
+- `edge_sensors`
+- `flag_zero_norm_channels`
+- `focal_surface`
+- `footprint_radius`
+- `grid_augment_rx`
+- `hex_tile`
+- `jac_fingerprint`
+- `jacobian_check`
+- `met_bodies`
+- `met_layout_opt`
+- `met_view`
+- `offner_layout`
+- `oi_deck`
+- `oi_demo_show`
+- `oi_demo_step`
+- `oi_layout_fig`
+- `oi_map_fig`
+- `oi_story`
+- `oi_walk`
+- `optic_footprints`
+- `param_table`
+- `pie_rings`
+- `pie_wedge_geom`
+- `place_collimated`
+- `promote_segments_freeform`
+- `pupil_find`
+- `pupil_gate`
+- `pupil_map`
+- `run_oi_demo`
+- `run_t4`
+- `run_t5_endgame`
+- `run_t5_walk`
+- `run_t5r`
+- `seg_apertures`
+- `seg_boundary`
+- `seg_footprint_view`
+- `seg_footprints`
+- `seg_from_rx`
+- `segment_rx`
+- `segmirmaker_run`
+- `shroud_deck`
+- `spectrometer_clearance`
+- `spectrometer_geom`
+- `spectrometer_layout_fig`
+- `spectrometer_maps_fig`
+- `spectrometer_rx`
+- `spectrometer_score`
+- `spectrometer_score_chain`
+- `spectrometer_score_fwhm`
+- `spectrometer_sens`
+- `spectrometer_sens_defaults`
+- `spectrometer_sens_dn`
+- `spectrometer_slit_loss`
+- `spectrometer_wave`
+- `spectrometer_wave_fig`
+- `stage_score`
+- `strict_ladder_deck`
+- `strict_wfe_deck`
+- `tel_deck_geom`
+- `telescope_clear_quick`
+- `telescope_cloud`
+- `telescope_geom`
+- `telescope_ladder`
+- `telescope_maps_fig`
+- `telescope_score`
+- `telescope_score_chain`
+- `telescope_seed`
+- `through_hole_radius`
+- `tma_screen`
+- `tms_clear`
+- `tms_firstorder`
+- `tms_geom`
+- `tms_paraxial`
+- `zern_jacobian_solve`
+- `zern_seg_eval`
+
+### Listed names with no docstring
+
+- `Telescope.spec` (telescope/core.py)
+- `System.spec` (system.py)
+- `Lens.N` (lens.py)
+
+### Names the module table does not place
+
+These went to the group Reports and helpers by default.
+
+None.
