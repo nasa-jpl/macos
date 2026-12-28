@@ -1,0 +1,57 @@
+{
+ "section": "10_telescopes",
+ "title": "Unobscured off-axis convex-secondary three-mirror anastigmat",
+ "entry": "python 10_telescopes/tma_offaxis/tma_offaxis.py --out DIR",
+ "knobs": {
+  "file": "tma_offaxis.py",
+  "from": "^PARAMS = \\{",
+  "to": "^\\}$"
+ },
+ "figure": "tma_offaxis_wfe.png",
+ "run": {
+  "from": "=+\\n Unobscured off-axis convex",
+  "to": ""
+ },
+ "deck": "tma_offaxis.in",
+ "pins": [
+  {
+   "name": "ax",
+   "pattern": "on-axis conic optimize: \\S+ -> (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "dec",
+   "pattern": "decenter (\\S+) m \\(",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "area",
+   "pattern": "AREA \\(3x3\\): worst \\S+ -> (\\S+) waves",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "fov",
+   "pattern": "\\+-(\\S+)' AREA",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "lam",
+   "pattern": "lambda=(\\S+) um",
+   "rule": "printed",
+   "format": "%g"
+  }
+ ],
+ "caption": "RMS wavefront error over the field of the delivered off-axis design, a filled contour map against the two field angles (`tma_offaxis_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed).",
+ "number": "The convex-secondary seed conic-optimizes on axis to %pin:p2_tma_offaxis_ax% waves (the template's own wavefront reading, piston and tilt removed, N - 1 in the divisor); taken off axis by %pin:p2_tma_offaxis_dec% m and re-balanced over a 3 x 3 grid on the +-%pin:p2_tma_offaxis_fov%' field, its worst field is %pin:p2_tma_offaxis_area% waves at %pin:p2_tma_offaxis_lam% um, which the run prints as diffraction-limited (the largest over the fields of the CALIB solve's per-field merit). The map's figures below use the convention stated with them.",
+ "prompt": "Using the Python template 10_telescopes/tma_offaxis, rebalance the off-axis design over a +-1.5 arcmin field and tell me whether it stays diffraction-limited at 2.3 um.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

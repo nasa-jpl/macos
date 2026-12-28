@@ -1,0 +1,49 @@
+{
+ "section": "36_cameras",
+ "entry": "python 36_cameras/small_camera/small_camera.py --out DIR",
+ "knobs": {
+  "file": "small_camera.py",
+  "from": "^def small_camera\\(",
+  "to": "^\\s*# =+$"
+ },
+ "figure": "small_camera_field.png",
+ "run": {
+  "from": "=+\\n Small dedicated imager",
+  "to": ""
+ },
+ "pins": [
+  {
+   "name": "rms700",
+   "pattern": "RMS  700 nm(?:\\s+\\S+){4}\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "merit",
+   "pattern": "re-solve (\\S+) waves -- KEPT",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "q700",
+   "pattern": "nm: \\[\\S+ (\\S+) \\S+\\]; Nyquist",
+   "rule": "printed",
+   "format": "%.3f"
+  }
+ ],
+ "deck": "design.in",
+ "wfe": {
+  "kind": "camera",
+  "model": 128,
+  "unit": "waves",
+  "json": "small_camera.json",
+  "camera": "C5",
+  "function": "small_camera",
+  "args": {
+   "ngrid": "NGRID"
+  }
+ },
+ "caption": "The small dedicated imager's field curves (`small_camera_field.png`; the template draws no layout panel in Python yet, the next figure is the layout). Left: RMS wavefront error (log scale) against field for the deck in its matched catalog glasses (solid) and the camera re-designed from its spec (dashed), one color for each wavelength of the band, the bare Ritchey-Chretien without its corrector (dotted) and Marechal's limit. Right: distortion against field for the same two designs.",
+ "number": "As shipped, the deck's worst RMS at 700 nm is %pin:p2_small_camera_rms700% waves, at the edge of its field.  Re-designed from its spec, the camera's worst RMS over the band and the field is %pin:p2_small_camera_merit% waves (the template's own figures: the rms of the rays about their mean, piston removed, tilt and focus kept, N in the divisor; the map's figures below use the convention stated with them), and at 700 nm the pixel samples the image at Q = lambda N / p = %pin:p2_small_camera_q700%, under Nyquist by design.",
+ "prompt": "Using the Python template 36_cameras/small_camera, design the camera for a 250 mm aperture at f = 2500 mm with 10 um pixels over 450-850 nm, and tell me the field curve at each wavelength, the distortion at the edge, which CALIB rounds were kept and how undersampled the detector is."
+}

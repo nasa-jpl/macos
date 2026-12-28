@@ -1,0 +1,63 @@
+{
+ "section": "10_telescopes",
+ "title": "Centered (obscured) j18-family three-mirror anastigmat, scored against its unobscured section",
+ "entry": "python 10_telescopes/tma_centered/tma_centered.py --out DIR",
+ "knobs": {
+  "file": "tma_centered.py",
+  "from": "^# =+  USER DESIGN CHOICES",
+  "to": "^# =+$"
+ },
+ "figure": "tma_centered_wfe.png",
+ "run": {
+  "from": "\\n\\[1\\]",
+  "to": ""
+ },
+ "deck": "tma_centered.in",
+ "pins": [
+  {
+   "name": "centered",
+   "pattern": "CENTERED: axial \\S+ \\| worst ring field (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "section",
+   "pattern": "SECTION \\(unobscured, decenter \\S+ D\\): worst ring field (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "axial",
+   "pattern": "CENTERED: axial (\\S+) \\|",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "dia",
+   "pattern": "A/B: (\\S+)'-dia circular field",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "astc",
+   "pattern": "CENTERED \\(obscured\\)\\s+\\S+\\s+\\S+\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "asts",
+   "pattern": "SECTION \\(unobscured\\)\\s+\\S+\\s+\\S+\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.4f"
+  }
+ ],
+ "caption": "The rms wavefront error of the centered design at the field points its scan evaluates, one dot for each point on the field plane (field angles in arcmin), colored by the rms in waves (`tma_centered_wfe.png`, the template's own figure, the metric 'global': piston and tilt removed).",
+ "number": "Over a %pin:p2_tma_centered_dia%' circular field the centered (obscured) design's worst field is %pin:p2_tma_centered_centered% waves, diffraction-limited; the unobscured section of the same mirrors reads %pin:p2_tma_centered_section% waves. Both are the largest over the fields of the CALIB solve's per-field merit. The on-axis figure printed beside the first, %pin:p2_tma_centered_axial% waves, is the template's own wavefront reading (piston and tilt removed, N - 1 in the divisor) taken before the balance, so it is not the balanced design's value that the map below shows. The A/B table's first column is that same solve merit; its other three columns are the largest over the fields of the rms after removing, in turn, the piston and tilt, then also the defocus, then also the astigmatism, from the template's per-field ladder (sample standard deviation, N - 1 in the divisor). The table shows where the section goes: field astigmatism, %pin:p2_tma_centered_astc% waves in the last column for the centered design against %pin:p2_tma_centered_asts% for the section, the price of the clear pupil. The map's figures below use the convention stated with them.",
+ "prompt": "Using the Python template 10_telescopes/tma_centered, take my centered TMA (radii and spacings below) and score it against its unobscured section over a 4' circular field at 1.6 um, with the same A/B table.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

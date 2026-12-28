@@ -100,3 +100,37 @@ but cannot design one; the design half waits for the design layer in `app/pymaco
 **For Dave:** write Section 1 now as the analysis of a shipped telescope and add the design half with the port,
 or hold Section 1 until the port.
 
+
+## 7. The chapters that the design layer's port makes possible (2026-12-27)
+
+Dave, 2026-12-27, when the port had reached the benches: "Go ahead with D9, then the manual chapters."
+
+The design layer now exists in Python outside this repository (the telescope class and its helpers, `System`
+and the sensitivities, lenses and cameras, the bench class and the interferometer builders, twenty-three
+templates), and so does the analysis chain (the runners of Sections 3 to 7). It moves into `app/pymacos` on a
+new branch when it has caught up with mmacos; until then a chapter's driver finds it through the variable
+`PYDESIGN_ROOT`, and nothing in a page names where it is.
+
+| Piece | What it needs | State |
+|---|---|---|
+| Part 2, one page per worked example, under the MATLAB manual's page numbers: a generator (`tools/gen_part2.py`), a driver helper (`pm_page`), a spec per page. Every page has a layout rendering and a wavefront map beside the example's own figure | nothing more | in work: the generator and four pilot pages (203, 211, 235, 238), then the other ported examples and page 291 |
+| Section 1, the design half (a telescope designed, not only analyzed) | the end-to-end example's first stage in Python | not started |
+| Sections 3 to 7 (segmentation, sensitivities, metrology, closing the loop, a budget) | the end-to-end example's stages 3 to 7 in Python; the runners they call are ported | not started |
+| Section 2 (instruments) | the Offner layout and the coronagraph-bench functions are not ported; the bench class is | later, in part |
+| Section 8 (a coronagraph) | not ported | its number stays unused |
+| The reference (Section 11) | the design layer's public functions join it when the code is in `app/pymacos` | with the move |
+
+The MATLAB manual moves with it (Section 5): what a Python page gains that the MATLAB page lacks (the layout
+rendering and the wavefront map on every example page) is owed to the MATLAB generator too.
+
+**Found by the pilot (2026-12-27): the MATLAB manual's example transcripts are older than the library.** Two
+pinned numbers of the MATLAB pages differ from what the current library prints: the on-axis Ritchey-Chretien's
+diffraction-limited field (2.7 arcmin on the MATLAB page; 3.3 from the current library, and on the Python page)
+and the on-axis three-mirror design's wavefront (0.0059 waves against 0.0056). The MATLAB transcripts for those
+pages date from 2026-11-18. The MATLAB example pages are to be regenerated on the current library before the two
+manuals are compared page by page (a MATLAB job; `regen_mmacos_transcripts.py` for the `p2_` chapters).
+
+**Review of the pilot (same day).** Rulings: a run with no names skips the example pages when the design package
+is absent; a map's caption states the field the deck holds (the three-mirror template saves its deck 1 arcmin off
+axis); a page with no map fails unless its spec says why it has none; a template's own rms is quoted with what it
+removes; map axes are the pupil coordinate over the pupil radius.

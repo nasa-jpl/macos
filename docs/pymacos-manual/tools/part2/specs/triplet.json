@@ -1,0 +1,60 @@
+{
+ "section": "35_lenses",
+ "title": "The Cooke triplet",
+ "entry": "python 35_lenses/triplet/triplet.py --out DIR",
+ "knobs": {
+  "file": "triplet.py",
+  "from": "^def triplet\\(",
+  "to": "^\\s*# =+$"
+ },
+ "figure": "triplet_field.png",
+ "run": {
+  "from": "=+\\n Cooke triplet",
+  "to": ""
+ },
+ "deck": "triplet.in",
+ "wfe": {
+  "kind": "lens",
+  "model": 128,
+  "unit": "waves",
+  "json": "triplet.json",
+  "lens": "lens",
+  "function": "triplet",
+  "args": {
+   "lambda_nm": "LAMBDA_NM",
+   "epd": "EFL_MM/FNUM",
+   "stop": "[out['stop_z'], nan]",
+   "image": "out['image_z']",
+   "ngrid": "NGRID"
+  }
+ },
+ "pins": [
+  {
+   "name": "m0",
+   "pattern": "CALIB fields\\) (\\S+) ->",
+   "rule": "printed",
+   "format": "%.1f"
+  },
+  {
+   "name": "m1",
+   "pattern": "CALIB fields\\) \\S+ -> (\\S+) waves",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "rmsedge",
+   "pattern": "edge of the field: RMS (\\S+) waves",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "distedge",
+   "pattern": "distortion (\\S+) %, reported",
+   "rule": "printed",
+   "format": "%+.2f"
+  }
+ ],
+ "caption": "RMS wavefront error (log scale, left) and distortion (right) against field angle for the triplet: the thick seed from the textbook thin-lens solve (blue, dashed) and the lens after the alternating CALIB rounds (red) (`triplet_field.png`).",
+ "number": "From the textbook thin-lens seed, the alternating CALIB rounds take the merit (the rms over the CALIB fields) from %pin:p2_triplet_m0% to %pin:p2_triplet_m1% waves; at the edge of the field the rms is %pin:p2_triplet_rmsedge% waves and the distortion, reported and never fitted, is %pin:p2_triplet_distedge% % (the template's own figures: the rms of the rays about their mean, piston removed, tilt and focus kept, N in the divisor; the map below is on axis and uses the convention stated with it).",
+ "prompt": "Using the Python template 35_lenses/triplet, design a Cooke triplet for f = 50 mm at f/4 over +/-25 degrees in N-SK4 / SF2, and tell me the field curve, the distortion at the edge and which CALIB rounds were accepted."
+}

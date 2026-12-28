@@ -1,0 +1,39 @@
+{
+ "section": "10_telescopes",
+ "title": "Unobscured off-axis Ritchey-Chretien",
+ "entry": "python 10_telescopes/rc_unobscured/rc_unobscured.py --out DIR",
+ "knobs": {
+  "file": "rc_unobscured.py",
+  "from": "^# =+  USER DESIGN CHOICES",
+  "to": "^# =+$"
+ },
+ "figure": "rc_unobscured_wfe.png",
+ "run": {
+  "from": "=+\\n Unobscured off-axis RC",
+  "to": ""
+ },
+ "deck": "rc_unobscured.in",
+ "pins": [
+  {
+   "name": "dec",
+   "pattern": "off-axis decenter = (\\S+) m \\(",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "field",
+   "pattern": "worst-field WFE\\s+\\S+ -> (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  }
+ ],
+ "caption": "RMS wavefront error over the field of the delivered unobscured section, a filled contour map against the two field angles (`rc_unobscured_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed).",
+ "number": "With the knobs' primary f-number and system f-number the eccentric pupil clears the secondary's shadow at a decenter of %pin:p2_rc_unobscured_dec% m, and after the axial refigure and the field optimization the worst field over the design half-field is %pin:p2_rc_unobscured_field% waves, diffraction-limited, with all three optics clear (the largest over the fields of the CALIB solve's per-field merit; the map's figures below use the convention stated with them).",
+ "prompt": "Using the Python template 10_telescopes/rc_unobscured, design an unobscured 1.5 m off-axis RC at f/16 with an f/1.8 primary, and report the decenter it needs and the worst-field wavefront error over +-0.5 arcmin.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

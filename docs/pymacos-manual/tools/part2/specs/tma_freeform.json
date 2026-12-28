@@ -1,0 +1,45 @@
+{
+ "section": "10_telescopes",
+ "title": "Off-axis unobscured three-mirror freeform designer",
+ "entry": "python 10_telescopes/tma_freeform/tma_freeform.py --out DIR",
+ "knobs": {
+  "file": "tma_freeform.py",
+  "from": "^# =+  USER DESIGN CHOICES",
+  "to": "^# =+$"
+ },
+ "figure": "tma_freeform_fields.png",
+ "run": {
+  "from": "=+\\n Off-axis unobscured 3-mirror",
+  "to": ""
+ },
+ "deck": "tma_freeform.in",
+ "pins": [
+  {
+   "name": "lim",
+   "pattern": "worst-field (\\S+) waves \\(3-mirror limit\\)",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "ff",
+   "pattern": "worst-field \\S+ -> (\\S+) waves\\s+\\(",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "dec",
+   "pattern": "decenter (\\S+) m \\(",
+   "rule": "printed",
+   "format": "%.2f"
+  }
+ ],
+ "caption": "Per-field wavefront error at the field center and at two field half-angles, as bars: the three-conic limit beside the freeform design, with the diffraction limit as a dashed line (`tma_freeform_fields.png`).",
+ "number": "Taken off axis by %pin:p2_tma_freeform_dec% m to clear its beams, the three-conic design reaches %pin:p2_tma_freeform_lim% waves at its worst field over the design half-field; freeform departures on M2 and M3, every radius and conic held, take it to %pin:p2_tma_freeform_ff% waves (both are the largest over the fields of the CALIB solve's per-field merit; the map's figures below use the convention stated with them). The conic limit is already diffraction-limited here, so the freeform's gain is small; `wf2_freeform` shows why a third mirror is what makes the freeform useful at all.",
+ "prompt": "Using the Python template 10_telescopes/tma_freeform, widen the half-field to 6 arcmin and rerun, and tell me how much the freeform M2 and M3 buy over the three-conic limit there.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

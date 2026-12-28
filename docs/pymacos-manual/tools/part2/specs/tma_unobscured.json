@@ -1,0 +1,69 @@
+{
+ "section": "10_telescopes",
+ "title": "Visible-band unobscured TMA front end",
+ "entry": "python 10_telescopes/tma_unobscured/tma_unobscured_search.py --out SEARCH\npython 10_telescopes/tma_unobscured/tma_unobscured.py --out DIR --geometry SEARCH/tma_unobscured_geometry.json",
+ "pre": {
+  "script": "tma_unobscured_search.py",
+  "geometry": "tma_unobscured_geometry.json"
+ },
+ "script": "tma_unobscured.py",
+ "knobs": {
+  "file": "tma_unobscured_search.py",
+  "from": "^# =+  USER DESIGN CHOICES",
+  "to": "^# =+$"
+ },
+ "figure": "tma_unobscured_fpmap.png",
+ "run": {
+  "from": "\\n\\[1\\]",
+  "to": "\\n\\[6\\] design report:"
+ },
+ "zeros": [
+  {
+   "name": "fp_foot",
+   "pattern": "FocalPlane\\s+\\S+\\s+(\\S+)\\s+\\S+\\s+\\S+\\s+\\d+\\s+OK",
+   "bound": 0.0001
+  }
+ ],
+ "deck": "tma_unobscured.in",
+ "pins": [
+  {
+   "name": "ffm1",
+   "pattern": "\\[2d\\] \\+ freeform M1:\\s+raw\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "ring1",
+   "pattern": "1\\.00'\\s+\\S+\\s+(\\S+)\\s+<-",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "ringfov",
+   "pattern": "(1\\.00)'\\s+\\S+\\s+\\S+\\s+<-",
+   "rule": "printed",
+   "format": "%.2f"
+  },
+  {
+   "name": "lam",
+   "pattern": "waves RMS @ (\\S+) nm",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "defocus",
+   "pattern": "defocus removed (\\S+) mm",
+   "rule": "printed",
+   "format": "%+.3f"
+  }
+ ],
+ "caption": "Field curvature on the fitted focal plane: the sag of the best focus from the tilted, refocused plane, as a filled contour map over a square of field angles whose half-width is the SPAN the script sets for its focal-plane fit, not the field half-angle (`tma_unobscured_fpmap.png`; the sag scale is in micrometers).",
+ "number": "The correction ladder reaches %pin:p2_tma_unobscured_ffm1% waves rms at the field center at %pin:p2_tma_unobscured_lam% nm with the freeform primary, and the field ladder stays diffraction-limited out to the %pin:p2_tma_unobscured_ringfov%' ring (%pin:p2_tma_unobscured_ring1% waves). These are the template's own ladder figures, the sample standard deviation (N - 1 in the divisor): its `raw` column is the rms with the piston removed, and its `-tilt` column (the ring's figure) the rms with the piston and tilt removed. The ladder's center value is read before `align_focal_plane` moves the focal plane (the printout then says 'defocus removed %pin:p2_tma_unobscured_defocus% mm'), and the map's figures below are of the saved deck, after it; they use the convention stated with them.",
+ "prompt": "Using the Python template 10_telescopes/tma_unobscured, run the finder and the demo for a 4 m unobscured visible TMA with an f/3 primary, keeping every mirror's AOI spread under 15 degrees, and report the field ladder to 1'.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}
