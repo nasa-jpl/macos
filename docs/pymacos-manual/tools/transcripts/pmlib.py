@@ -24,6 +24,7 @@ from pathlib import Path
 
 
 _nfig = 0
+NO_FIGURE_OK = ("design_layer_api",)         # the extra pages (gen_part2.EXTRA): a template that draws nothing
 
 
 def _emit(line):
@@ -530,7 +531,7 @@ def engine_figures(spec, name, out_dir, work, root):
 def pm_page(name, figures=None):
     """Port of mm_page: one Part 2 page's material from tools/part2/specs/NAME.json.  Runs the design template
     (a child process, `--out` in the scratch directory), refuses the page when it fails, and emits the knobs
-    listing (p2_NAME_knobs), the run's printout (p2_NAME_run), the template's own figure (p2_NAME_fig), the pins
+    listing (p2_NAME_knobs), the run's printout (p2_NAME_run), the template's own figure (p2_NAME_fig; none for a spec without `figure`), the pins
     of the spec, the layout (p2_NAME_layout) and the map of the wavefront at the exit pupil (p2_NAME_wfe) with
     its field, rms and peak to valley.  A spec with wfe.kind none has no map and says why (p2_NAME_wfe_none); any
     other page without a map fails.  FIGURES replaces `engine_figures` (a function of spec, name, out folder,
@@ -553,7 +554,11 @@ def pm_page(name, figures=None):
             ex = pm_zero(f"p2_{name}_{z['name']}", ex, z["pattern"], z["bound"])
         pm_transcript(f"p2_{name}_run", ex)
         shown = ex
-    pm_figure(f"p2_{name}_fig", out / spec["figure"])
+    if "figure" not in spec and name not in NO_FIGURE_OK:
+        raise ValueError(f"tools/part2/specs/{name}.json: the key 'figure' is missing (only {sorted(NO_FIGURE_OK)} may "
+                         "have none)")
+    if "figure" in spec:                       # a template that draws nothing has no figure of its own
+        pm_figure(f"p2_{name}_fig", out / spec["figure"])
     for q in spec["pins"]:
         # a pin's pattern must match in the text the page SHOWS (the run's excerpt, after the zeros step).  A pin
         # that says "from": "pre" is searched in the search script's text, and the excerpt must show that line.

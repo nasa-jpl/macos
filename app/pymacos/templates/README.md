@@ -1,9 +1,9 @@
 # templates (Python)
 
 The telescope templates of the MATLAB library (`templates/10_telescopes/NAME/NAME.m`), ported one script to one
-file, `10_telescopes/NAME/NAME.py`, with the same stages, the same calls and the same printed text.
+file, `10_telescopes/NAME/NAME.py`, with the same stages, the same calls and the same printed text. The offset imager's folder is the one exception, described below the table of scripts.
 
-Each file has: the MATLAB header as its docstring; the user's choices as the dict `PARAMS` (a range of MATLAB is
+Each file (the offset imager's is the exception, below the table) has: the MATLAB header as its docstring; the user's choices as the dict `PARAMS` (a range of MATLAB is
 the list of its VALUES, written with `pymacos.design.mltext.colon`); one entry point
 `main(out_dir, *, figures=True, **overrides)` that returns the dict `ws` of the variables MATLAB's script leaves
 (and only those it reaches: a name a failed `try` left unset is not there); MATLAB's local functions as functions of
@@ -17,7 +17,7 @@ numbers given to `Telescope` are MATLAB's (1-based). Nothing is written beside t
 python 10_telescopes/NAME/SCRIPT.py --out DIR [--no-figures]
 ```
 
-`DIR` is created and must be new or empty (exit 2 and one line on stderr otherwise). Every script takes `--no-figures`;
+`DIR` is created and must be new or empty (exit 2 and one line on stderr otherwise). Every script but the offset imager's takes `--no-figures`;
 the three that draw nothing (the two `design_layer_api` examples and `tma_3plus1_aoi_search`) accept it and ignore it.
 The three scripts that read the geometry a search chose (`tma_centered_foldfp`, `tma_unobscured`,
 `tma_3plus1_optimize`) require `--geometry FILE`: the `.json` the Python search wrote or MATLAB's `.mat` (one reader,
@@ -25,7 +25,7 @@ The three scripts that read the geometry a search chose (`tma_centered_foldfp`, 
 the output folder must be new, so without `--geometry` the script says which file it wants and which script writes
 it (exit 2).
 
-## The nineteen scripts
+## The twenty scripts
 
 MATLAB s: `REF.seconds` of MATLAB's record; Python s: one run on this machine (2026-12-26/27, loaded, one engine at a
 time).
@@ -51,6 +51,14 @@ time).
 | `10_telescopes/tma_unobscured/` | `tma_unobscured.py` | the visible unobscured TMA at the geometry the search found, with the aligned detector and the design report | `tma_unobscured_search` (its geometry file) | 159.5 | 105 |
 | `10_telescopes/sz_tma/` | `sz_tma.py` | sphere-plus-Zernike unobscured three-mirror telescope (e5mono-derived), polished over the field | nothing | 837.4 | 491 |
 | `10_telescopes/freeform_unobscured/` | `freeform_unobscured.py` | freeform unobscured three-mirror telescope built mirror by mirror | nothing | 539.2 | 475 |
+| `10_telescopes/offset_imager/` | `offset_imager.py` | the five-stage offset imager (a thin script that calls `pymacos.design.oi`; its own README has the options and the parameters) | nothing | to be measured | to be measured |
+
+The offset imager is the one exception to the form above: `offset_imager.py` holds no design code, no `PARAMS` and no
+`main(out_dir, ...)` of its own, and no `--no-figures` (an unknown option is refused). It imports the package's
+`main(argv)` and passes its command line, `--out DIR [--over FILE.json] [--stages N ...] [--iters N] [--dry-run]`, to it:
+the same call as `python -m pymacos.design.oi`, which draws no figure. It refuses a `DIR` that holds a result (a file ending
+`_run.mat`, `_run.npz` or `_REPORT.md`), not one that is merely not empty. The folder's README lists the options, the
+parameters and what is not ported.
 
 ## Lenses and a small camera (step D8)
 
@@ -72,7 +80,7 @@ runs (`app/pymacos/tests/design/ref/d8/templates/`).
 
 Each template is tested by running it in a new process (`app/pymacos/tests/design/d5t_common.py`, the shared harness) and comparing what
 it printed, the variables it left, the deck and the spec it saved with MATLAB's record in
-`app/pymacos/tests/design/ref/d5/templates/NAME/`; a run of a template is marked `template`: `-m "not template"` leaves them out. What is
+`app/pymacos/tests/design/ref/d5/templates/NAME/` (the offset imager is the exception: its tests are `test_d2*.py` against `app/pymacos/tests/design/ref/d2/`, and `test_oi_template.py` for its command line); a run of a template is marked `template`: `-m "not template"` leaves them out. What is
 measured downstream of `align_focal_plane` is held to `RTOL_AFTER_ALIGN` and `ATOL_AFTER_ALIGN` of the harness. The
 bounds themselves (those two, and the absolute bounds of the wavefront rms, the peak to valley and the detector's tilt)
 are in one place, `app/pymacos/tests/design/align_bounds.py`, which the harness, the tests of the class and the tests of the helpers

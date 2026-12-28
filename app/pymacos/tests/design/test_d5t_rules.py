@@ -16,7 +16,11 @@ import pytest
 
 import d5t_common as C
 
+# offset_imager is left out: its script is a pass-through to the package's command line (`python -m pymacos.design.oi`),
+# not a port of a MATLAB script in the template form (no main, no PARAMS, no --no-figures); its own test is
+# test_oi_template.py.
 SCRIPTS = [(d, f[:-3]) for d in sorted(os.listdir(C.TEMPLATES)) if os.path.isdir(os.path.join(C.TEMPLATES, d))
+           and d != "offset_imager"
            for f in sorted(os.listdir(os.path.join(C.TEMPLATES, d))) if f.endswith(".py")]
 IDS = [s for _d, s in SCRIPTS]
 assert len(SCRIPTS) == 19, SCRIPTS

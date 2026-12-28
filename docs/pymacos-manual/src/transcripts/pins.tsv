@@ -46,6 +46,18 @@ ch01_plate_y_ratio	0.99989
 ch01_plate_delta_arcmin	0.1
 ch01_ml_plate_m	71.97 m
 ch01_ml_sys_m	71.98 m
+p2_design_layer_api_onaxis	< 1e-09
+p2_design_layer_api_recovered	< 1e-09
+p2_design_layer_api_k1	-1.002185
+p2_design_layer_api_k2	-1.524259
+p2_design_layer_api_pert	1.752e-05
+p2_design_layer_api_wfe_rms	0.016923 nm
+p2_design_layer_api_wfe_pv	0.06041 nm
+p2_design_layer_api_wfe_rms_waves	2.6735e-05 waves
+p2_design_layer_api_wfe_pv_waves	9.5435e-05 waves
+p2_design_layer_api_wfe_nrays	1184
+p2_design_layer_api_wfe_wvl	633 nm
+p2_design_layer_api_wfe_field	0 arcmin
 p2_doublet_sse	-0.04895
 p2_doublet_sstb	0.04993
 p2_doublet_worstcal	0.076

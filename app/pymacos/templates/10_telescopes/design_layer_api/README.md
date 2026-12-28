@@ -1,21 +1,23 @@
 # design_layer_api (Python) -- the design-layer walkthroughs
 
-The Python ports of `example_telescope_design.m` (a 6 m f/20 Ritchey-Chretien: build, describe, compare with a
-Cassegrain of the same layout, add the exit pupil, export) and `example_telescope_align.m` (a 1 m f/8 Cassegrain:
-build, describe, add the exit pupil, export).
+The Python ports of `example_telescope_design.m` (a 6 m f/20 Ritchey-Chretien: build, describe, evaluate it on axis, compare with a
+Cassegrain of the same layout, align a perturbed secondary with the optimizer, add the exit pupil, export)
+and `example_telescope_align.m` (a 1 m f/8 Cassegrain: build, describe, align a 0.5 mm secondary despace with the
+optimizer, add the exit pupil, export).
 
-## The System class is not ported
+## The System class
 
-Both MATLAB scripts also use `macos.design.System` (`from_rx`, `vary`, `evaluate`, `optimize`). Python has no such
-class yet, so those stages are the function `stage_needs_system_`, which prints one line,
-`  (this stage needs the System class, not yet in Python: skipped)`, and nothing else:
+Both scripts use `pymacos.design.system.System` (`app/pymacos/src/pymacos/design/system.py`): `System.from_rx`, `vary`,
+`evaluate` and `optimize`, as the MATLAB scripts use `macos.design.System`. No stage is skipped; neither script prints a
+"skipped" line, and the `System` object and its results are in the `ws` dictionary that `main` returns.
 
-| Script | Skipped | Variables not in `ws` |
+| Script | Stages that use `System` | Printed by them |
 |---|---|---|
-| `example_telescope_design.py` | Stage 3 (single-point evaluation), Stage 5 (align a perturbed secondary) | `s`, `wfe_nom`, `wfe_off`, `res` |
-| `example_telescope_align.py` | steps 3 to 5 (`from_rx`, align baseline and +0.5 mm, optimize) | `s`, `m_nom`, `m_off`, `res` |
+| `example_telescope_design.py` | Stage 3 (single-point evaluation, on axis), Stage 5 (align a perturbed secondary) | the on-axis RMS WFE of the nominal design; the RMS WFE with a +2 mm secondary despace and after `optimize` |
+| `example_telescope_align.py` | the baseline and +0.5 mm despace evaluations and the `optimize` call | the WFE of the aligned baseline and of the +0.5 mm despace, then the optimizer's start and end merit, recovered despace and exit flag |
 
-Every other stage runs.
+`ws` of `example_telescope_design` holds `s`, `wfe_nom`, `wfe_off` and `res`; that of `example_telescope_align` holds
+`s`, `m_nom`, `m_off` and `res`.
 
 ## Running them
 

@@ -1,0 +1,15 @@
+{
+ "name": "t4smoke",
+ "EPD_m": 0.2,
+ "Fno": 2.5,
+ "box_deg": [10, 10],
+ "offset_deg": 12,
+ "z_m1_m": 1.0,
+ "spacings_m": [-0.1, 0, 1.1],
+ "seed_R1_m": 15,
+ "nsolve": 3,
+ "sampling": 21,
+ "stages": [1, 2, 3, 4, 5],
+ "gn_iters": 7,
+ "map_n": 5
+}

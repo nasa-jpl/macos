@@ -1,0 +1,53 @@
+{
+ "section": "10_telescopes",
+ "entry": "python 10_telescopes/design_layer_api/example_telescope_design.py --out DIR",
+ "script": "example_telescope_design.py",
+ "run": {
+  "from": " Stage 3",
+  "to": "detector #\\d+"
+ },
+ "pins": [
+  {
+   "name": "k1",
+   "pattern": "RC\\s+: K1 = (\\S+)",
+   "rule": "printed",
+   "format": "%.6f"
+  },
+  {
+   "name": "k2",
+   "pattern": "RC\\s+: K1 = \\S+\\s+K2 = (\\S+)",
+   "rule": "printed",
+   "format": "%.6f"
+  },
+  {
+   "name": "pert",
+   "pattern": "perturbed \\(\\+2\\.000 mm\\) : RMS WFE = (\\S+) m",
+   "rule": "printed",
+   "format": "%.3e"
+  }
+ ],
+ "zeros": [
+  {
+   "name": "onaxis",
+   "pattern": "on-axis RMS WFE \\(nominal\\) = (\\S+) m",
+   "bound": 1e-09
+  },
+  {
+   "name": "recovered",
+   "pattern": "recovered\\s+: RMS WFE = (\\S+) m",
+   "bound": 1e-09
+  }
+ ],
+ "deck": "rc_6m_f20.in",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ },
+ "run_note": "The page runs `example_telescope_design.py`, the builder front end from design intent to a saved deliverable (`rc_6m_f20.in` and `rc_6m_f20.json`). Its sibling in the folder, `example_telescope_align.py`, builds a 1 m f/8 Cassegrain, despaces its secondary by 0.5 mm, lets the optimizer recover it and saves `cass_1m_f8.in` and `cass_1m_f8.json`.",
+ "caption": "",
+ "number": "From design intent (6 m, f/20) the builder derives a Ritchey-Chretien with K1 = %pin:p2_design_layer_api_k1% and K2 = %pin:p2_design_layer_api_k2%. On axis the script's own reading, the merit that `System.evaluate` returns (the engine's rms wavefront error for a trace to the last element of the built prescription, in the deck's wave units, meters here), is below 1e-9 m rms (the page prints it as a bound). A 2 mm despace of the secondary raises that merit to %pin:p2_design_layer_api_pert% m rms, and the optimizer returns it to below 1e-9 m.",
+ "prompt": "Using app/pymacos/templates/10_telescopes/design_layer_api/example_telescope_design.py, build a 4 m f/15 Ritchey-Chretien instead, despace the secondary by 1 mm and let the optimizer recover it, and report the conics and the recovered wavefront error.",
+ "number_after": "The script's merit and the map's rms are two computations (the map is the page's own reading at the exit pupil) and are not compared here. The map has no central hole: the saved deck has no obscuring element (`nObs` is 0 on both mirrors and the header obscuration is 0) and both apertures are circular, so this deck does not model the secondary's shadow."
+}
