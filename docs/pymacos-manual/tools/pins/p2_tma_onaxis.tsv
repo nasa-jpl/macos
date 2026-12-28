@@ -3,6 +3,8 @@ p2_tma_onaxis_wfe	0.0055999999999999999	printed	0.0056
 p2_tma_onaxis_bias	1	sig5	1'
 p2_tma_onaxis_wfe_rms	3.5681812259614922	sig5	3.5682 nm
 p2_tma_onaxis_wfe_pv	13.059974435236654	sig5	13.06 nm
+p2_tma_onaxis_wfe_rms_waves	0.0056369371658159433	sig5	0.0056369 waves
+p2_tma_onaxis_wfe_pv_waves	0.020631871145713517	sig5	0.020632 waves
 p2_tma_onaxis_wfe_nrays	1184	sig5	1184
 p2_tma_onaxis_wfe_wvl	633	sig5	633 nm
 p2_tma_onaxis_wfe_field	1	sig5	1 arcmin

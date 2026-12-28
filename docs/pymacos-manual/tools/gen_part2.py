@@ -67,7 +67,7 @@ def scrub(text, root):
     return text
 
 
-def readme_intro(root, name, section, title=None):
+def readme_intro(root, name, section, title=None, drop=()):
     """The README's title (the spec's `title`, else the heading's text after the dash) and its opening paragraph:
     the text after the heading up to the next heading or the first blank-line break, blockquotes and tables left
     out, links turned into their text."""
@@ -82,6 +82,11 @@ def readme_intro(root, name, section, title=None):
             body.append(ln)
     ps = [p.strip() for p in re.split(r"\n\s*\n", "\n".join(body)) if p.strip()][:1]
     para = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", "\n\n".join(ps))
+    for d in drop:                       # a README sentence the page's transcript contradicts: the spec removes it
+        if d not in para:
+            raise ValueError(f"{name}: intro_drop text not found in the README's opening: {d!r}")
+        para = para.replace(d, "")
+    para = para.strip()
     if title is None:
         if not re.search(r"\s(?:--|—)\s", head):
             raise ValueError(f"{name}: the README heading has no title after a dash; the spec needs a title")
@@ -121,9 +126,10 @@ def where(name, pins):
 
 def page(root, name, s, fig_no, pins):
     """The page's text and the number of figures it used."""
-    title, intro = readme_intro(root, name, s["section"], s.get("title"))
+    title, intro = readme_intro(root, name, s["section"], s.get("title"), s.get("intro_drop", ()))
     t = SRC / "transcripts"
-    _need(t / f"p2_{name}_knobs.md")
+    if "knobs" in s:
+        _need(t / f"p2_{name}_knobs.md")
     if "run" in s:
         _need(t / f"p2_{name}_run.md")
     for fig in ("fig", "layout"):
@@ -140,7 +146,8 @@ def page(root, name, s, fig_no, pins):
         _need(t / f"p2_{name}_wfe_none.md")
     out = [f"### `{name}`: {title}", "", intro, ""]
     out += ["**Run it.**", "", "```", "cd <pydesign>/templates", s["entry"], "```", ""]
-    out += [f"**The knobs** (`{s['knobs']['file']}`):", "", f"<!-- transcript: p2_{name}_knobs -->", ""]
+    if "knobs" in s:
+        out += [f"**The knobs** (`{s['knobs']['file']}`):", "", f"<!-- transcript: p2_{name}_knobs -->", ""]
     if "run" in s:
         out += ["**What it prints:**", "", f"<!-- transcript: p2_{name}_run -->", ""]
     n = fig_no
@@ -152,10 +159,12 @@ def page(root, name, s, fig_no, pins):
     n += 1
     if has_map:
         unit = s["wfe"]["unit"]
+        wv_cap = (f"; its rms and peak to valley are %pin:p2_{name}_wfe_rms_waves% and "
+                  f"%pin:p2_{name}_wfe_pv_waves% at that wavelength") if unit == "nm" else ""
         extra = (" " + s["wfe_note"]) if "wfe_note" in s else ""
         out += [f"![](media/p2_{name}_wfe.png)", "",
                 f"**FIGURE {n}** The wavefront of the final design at its exit pupil, {at}: the optical path "
-                f"difference against the chief ray's path, in {unit} (at %pin:p2_{name}_wfe_wvl%). "
+                f"difference against the chief ray's path, in {unit} (at %pin:p2_{name}_wfe_wvl%{wv_cap}). "
                 "A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X "
                 "(horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the "
                 "engine's OPD grid being indexed by global X first and global Y second; which side the pupil is "
@@ -166,9 +175,11 @@ def page(root, name, s, fig_no, pins):
         out += [f"The wavefront map is left out: {why}.", ""]
     num = f"**The number it reproduces.** {s['number']}"
     if has_map:
+        r_w = f" (%pin:p2_{name}_wfe_rms_waves%)" if unit == "nm" else ""
+        p_w = f" (%pin:p2_{name}_wfe_pv_waves%)" if unit == "nm" else ""
         num += (f" The map's own figures, which use one convention on every page: the final design's wavefront at "
-                f"its exit pupil, {at}, is %pin:p2_{name}_wfe_rms% rms and "
-                f"%pin:p2_{name}_wfe_pv% peak to valley, both over the same %pin:p2_{name}_wfe_nrays% rays "
+                f"its exit pupil, {at}, is %pin:p2_{name}_wfe_rms% rms{r_w} and "
+                f"%pin:p2_{name}_wfe_pv% peak to valley{p_w}, both over the same %pin:p2_{name}_wfe_nrays% rays "
                 "and against the chief ray's path, with only the mean taken out of the rms (the rms is the "
                 "standard deviation with N - 1 in the divisor).")
     out += [num, ""]

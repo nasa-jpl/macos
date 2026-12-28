@@ -1,0 +1,64 @@
+{
+ "section": "10_telescopes",
+ "title": "Wide-field comparison of a two-mirror RC and a three-mirror Korsch TMA",
+ "script": "example_tma_widefield.py",
+ "entry": "python 10_telescopes/tma_widefield/example_tma_widefield.py --out DIR",
+ "knobs": {
+  "file": "example_tma_widefield.py",
+  "from": "^PARAMS = \\{",
+  "to": "^\\}$"
+ },
+ "figure": "tma_widefield_wfe.png",
+ "run": {
+  "from": " Stage 1 -- 2-mirror",
+  "to": "the TMA holds the field\\."
+ },
+ "deck": "tma_widefield.in",
+ "pins": [
+  {
+   "name": "rc0",
+   "pattern": "\\n\\s+0\\.0\\s+(\\S+)\\s+\\S+\\s+\\S+x",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "tma15",
+   "pattern": "\\n\\s+15\\.0\\s+\\S+\\s+(\\S+)\\s+\\S+x",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "tma20",
+   "pattern": "\\n\\s+20\\.0\\s+\\S+\\s+(\\S+)\\s+\\S+x",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "fnum",
+   "pattern": "D=1 m, f/(\\S+)\\n",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "fov",
+   "pattern": "conic optimization \\(0 - (\\S+) arcmin\\)",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "tmadl",
+   "pattern": "TMA <= (\\S+)'\\n",
+   "rule": "printed",
+   "format": "%g"
+  }
+ ],
+ "caption": "Residual RMS wavefront error against field half-angle, on a log scale, for the two-mirror RC (blue circles) and the three-mirror Korsch (orange squares), both optimized over the same field, with the template's 0.1-wave line dashed (`tma_widefield_wfe.png`; the template's own figure).",
+ "number": "Optimized over the same %pin:p2_tma_widefield_fov%' field at f/%pin:p2_tma_widefield_fnum%, the three-mirror design holds %pin:p2_tma_widefield_tma15% waves at 15' (%pin:p2_tma_widefield_tma20% at 20'), while the two-mirror, its two conics spent across the whole field, sits at %pin:p2_tma_widefield_rc0% waves even on axis: the third conic is what buys the field. This RC has no well-corrected field at this aperture and focal ratio (the template's 0.1-wave criterion is missed even on axis, at %pin:p2_tma_widefield_rc0% waves), while the TMA's well-corrected field ends at %pin:p2_tma_widefield_tmadl%'. These are the template's own figures, each the CALIB solve's merit at that field; the map's figures below, which are of the TMA design on axis, use the convention stated with them.",
+ "prompt": "Using the Python template 10_telescopes/tma_widefield, rerun the RC-against-TMA comparison over a 10 arcmin field at f/12 and tell me where each one stops being well corrected.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

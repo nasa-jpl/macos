@@ -45,14 +45,36 @@ ch01_plate_y_ratio	0.99989
 ch01_plate_delta_arcmin	0.1
 ch01_ml_plate_m	71.97 m
 ch01_ml_sys_m	71.98 m
+p2_doublet_sse	-0.04895
+p2_doublet_sstb	0.04993
+p2_doublet_worstcal	0.076
+p2_doublet_worstpar	0.267
+p2_doublet_vefl	250.32
+p2_doublet_vendor	250
+p2_doublet_wfe_rms	0.075916 waves
+p2_doublet_wfe_pv	0.23207 waves
+p2_doublet_wfe_nrays	2912
+p2_doublet_wfe_wvl	587.56 nm
+p2_doublet_wfe_field	0 arcmin
 p2_rc_onaxis_obsc	0.19
 p2_rc_onaxis_dl0	3.3
 p2_rc_onaxis_dl1	4.0
 p2_rc_onaxis_wfe_rms	23.911 nm
 p2_rc_onaxis_wfe_pv	83.122 nm
+p2_rc_onaxis_wfe_rms_waves	0.037775 waves
+p2_rc_onaxis_wfe_pv_waves	0.13131 waves
 p2_rc_onaxis_wfe_nrays	1184
 p2_rc_onaxis_wfe_wvl	633 nm
 p2_rc_onaxis_wfe_field	0 arcmin
+p2_rc_unobscured_dec	0.642
+p2_rc_unobscured_field	0.0062
+p2_rc_unobscured_wfe_rms	3.9219 nm
+p2_rc_unobscured_wfe_pv	13.714 nm
+p2_rc_unobscured_wfe_rms_waves	0.0061957 waves
+p2_rc_unobscured_wfe_pv_waves	0.021665 waves
+p2_rc_unobscured_wfe_nrays	1184
+p2_rc_unobscured_wfe_wvl	633 nm
+p2_rc_unobscured_wfe_field	0.035983 arcmin
 p2_singlet_xtb	0.7397
 p2_singlet_xcal	0.7393
 p2_singlet_rmstb	1.2941
@@ -70,10 +92,114 @@ p2_small_camera_wfe_pv	0.013791 waves
 p2_small_camera_wfe_nrays	688
 p2_small_camera_wfe_wvl	700 nm
 p2_small_camera_wfe_field	0 arcmin
+p2_tma_3plus1_patch	0.0029
+p2_tma_3plus1_patchdia	30
+p2_tma_3plus1_ast	0.076
+p2_tma_3plus1_astbare	1.1
+p2_tma_3plus1_aoi	24.0
+p2_tma_3plus1_aoilim	15
+p2_tma_3plus1_wfe_rms	1.0673 nm
+p2_tma_3plus1_wfe_pv	4.4889 nm
+p2_tma_3plus1_wfe_rms_waves	0.0010673 waves
+p2_tma_3plus1_wfe_pv_waves	0.0044889 waves
+p2_tma_3plus1_wfe_nrays	1184
+p2_tma_3plus1_wfe_wvl	1000 nm
+p2_tma_3plus1_wfe_dirx	0.00000
+p2_tma_3plus1_wfe_diry	0.00000
+p2_tma_3plus1_wfe_dirz	1.00000
+p2_tma_centered_centered	0.0525
+p2_tma_centered_section	0.0418
+p2_tma_centered_axial	0.0041
+p2_tma_centered_dia	5
+p2_tma_centered_astc	0.0002
+p2_tma_centered_asts	0.0054
+p2_tma_centered_wfe_rms	52.071 nm
+p2_tma_centered_wfe_pv	181.43 nm
+p2_tma_centered_wfe_rms_waves	0.052071 waves
+p2_tma_centered_wfe_pv_waves	0.18143 waves
+p2_tma_centered_wfe_nrays	1184
+p2_tma_centered_wfe_wvl	1000 nm
+p2_tma_centered_wfe_field	0.069848 arcmin
+p2_tma_freeform_lim	0.0200
+p2_tma_freeform_ff	0.0087
+p2_tma_freeform_dec	0.89
+p2_tma_freeform_wfe_rms	5.2336 nm
+p2_tma_freeform_wfe_pv	34.957 nm
+p2_tma_freeform_wfe_rms_waves	0.008268 waves
+p2_tma_freeform_wfe_pv_waves	0.055224 waves
+p2_tma_freeform_wfe_nrays	1184
+p2_tma_freeform_wfe_wvl	633 nm
+p2_tma_freeform_wfe_dirx	0.00000
+p2_tma_freeform_wfe_diry	0.00000
+p2_tma_freeform_wfe_dirz	1.00000
+p2_tma_offaxis_ax	0.0018
+p2_tma_offaxis_dec	4.360
+p2_tma_offaxis_area	0.020
+p2_tma_offaxis_fov	2
+p2_tma_offaxis_lam	2.3
+p2_tma_offaxis_wfe_rms	46.346 nm
+p2_tma_offaxis_wfe_pv	171.73 nm
+p2_tma_offaxis_wfe_rms_waves	0.020151 waves
+p2_tma_offaxis_wfe_pv_waves	0.074663 waves
+p2_tma_offaxis_wfe_nrays	1184
+p2_tma_offaxis_wfe_wvl	2300 nm
+p2_tma_offaxis_wfe_field	0.13639 arcmin
 p2_tma_onaxis_wfe	0.0056
 p2_tma_onaxis_bias	1'
 p2_tma_onaxis_wfe_rms	3.5682 nm
 p2_tma_onaxis_wfe_pv	13.06 nm
+p2_tma_onaxis_wfe_rms_waves	0.0056369 waves
+p2_tma_onaxis_wfe_pv_waves	0.020632 waves
 p2_tma_onaxis_wfe_nrays	1184
 p2_tma_onaxis_wfe_wvl	633 nm
 p2_tma_onaxis_wfe_field	1 arcmin
+p2_tma_unobscured_fp_foot	< 0.0001
+p2_tma_unobscured_ffm1	0.003
+p2_tma_unobscured_ring1	0.014
+p2_tma_unobscured_ringfov	1.00
+p2_tma_unobscured_lam	500
+p2_tma_unobscured_defocus	+0.012
+p2_tma_unobscured_wfe_rms	0.8841 nm
+p2_tma_unobscured_wfe_pv	5.78 nm
+p2_tma_unobscured_wfe_rms_waves	0.0017682 waves
+p2_tma_unobscured_wfe_pv_waves	0.01156 waves
+p2_tma_unobscured_wfe_nrays	1184
+p2_tma_unobscured_wfe_wvl	500 nm
+p2_tma_unobscured_wfe_dirx	0.00000
+p2_tma_unobscured_wfe_diry	0.00000
+p2_tma_unobscured_wfe_dirz	1.00000
+p2_tma_widefield_rc0	0.6300
+p2_tma_widefield_tma15	0.0600
+p2_tma_widefield_tma20	0.1200
+p2_tma_widefield_fnum	8
+p2_tma_widefield_fov	20
+p2_tma_widefield_tmadl	15
+p2_tma_widefield_wfe_rms	20.508 nm
+p2_tma_widefield_wfe_pv	69.027 nm
+p2_tma_widefield_wfe_rms_waves	0.032398 waves
+p2_tma_widefield_wfe_pv_waves	0.10905 waves
+p2_tma_widefield_wfe_nrays	1184
+p2_tma_widefield_wfe_wvl	633 nm
+p2_tma_widefield_wfe_field	0 arcmin
+p2_triplet_m0	143.4
+p2_triplet_m1	1.009
+p2_triplet_rmsedge	1.164
+p2_triplet_distedge	-0.41
+p2_triplet_wfe_rms	0.5313 waves
+p2_triplet_wfe_pv	2.0023 waves
+p2_triplet_wfe_nrays	1436
+p2_triplet_wfe_wvl	587.56 nm
+p2_triplet_wfe_field	0 arcmin
+p2_wf2_freeform_one0	0.0823
+p2_wf2_freeform_one1	0.0022
+p2_wf2_freeform_wide	0.155
+p2_wf2_freeform_dl0	5.0
+p2_wf2_freeform_dl1	5.0
+p2_wf2_freeform_gain	38
+p2_wf2_freeform_wfe_rms	69.978 nm
+p2_wf2_freeform_wfe_pv	272.13 nm
+p2_wf2_freeform_wfe_rms_waves	0.11055 waves
+p2_wf2_freeform_wfe_pv_waves	0.4299 waves
+p2_wf2_freeform_wfe_nrays	1184
+p2_wf2_freeform_wfe_wvl	633 nm
+p2_wf2_freeform_wfe_field	0 arcmin

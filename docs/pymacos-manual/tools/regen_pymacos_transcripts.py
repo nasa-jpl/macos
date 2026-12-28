@@ -134,8 +134,9 @@ def p2_problem(name):
     w = sp.get("wfe", {})
     if w.get("kind") == "none" and not (isinstance(w.get("why"), str) and w["why"].strip()):
         return f"tools/part2/specs/{name[3:]}.json: wfe.kind is none but wfe.why is missing or empty"
-    if not (Path(root) / "templates" / sec / name[3:] / f"{name[3:]}.py").is_file():
-        return f"the template {sec}/{name[3:]} is not in <pydesign>"
+    for sc in (sp.get("script", f"{name[3:]}.py"),) + ((sp["pre"]["script"],) if "pre" in sp else ()):
+        if not (Path(root) / "templates" / sec / name[3:] / sc).is_file():
+            return f"the template {sec}/{name[3:]}/{sc} is not in <pydesign>"
     return None
 
 

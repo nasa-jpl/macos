@@ -90,29 +90,30 @@ def _bounded(fn, name, text, pattern, bound, below):
     ms = list(re.finditer(pattern, text))
     if not ms:
         raise ValueError(f"{fn}: {name}: no match for {pattern}")
-    tok = ms[0].group(1)
-    v = float(tok.replace("D", "e").replace("d", "e"))
-    if below and not abs(v) < bound:
-        raise ValueError(f"{fn}: {name}: {tok} is not below the bound {bound:g}")
-    if not below and not v > bound:
-        raise ValueError(f"{fn}: {name}: {tok} is not above the bound {bound:g}")
+    vals = [(float(m.group(1).replace("D", "e").replace("d", "e")), m.group(1)) for m in ms]
+    for v, tok in vals:                          # EVERY match must hold, not only the first
+        if below and not abs(v) < bound:
+            raise ValueError(f"{fn}: {name}: {tok} is not below the bound {bound:g}")
+        if not below and not v > bound:
+            raise ValueError(f"{fn}: {name}: {tok} is not above the bound {bound:g}")
+    worst = max(vals, key=lambda t: abs(t[0])) if below else min(vals, key=lambda t: t[0])
     shown = ("< %g" if below else "> %g") % bound
-    pm_pin(name, v, ("abs:%g" if below else "min:%g") % bound, shown)
+    pm_pin(name, worst[0], ("abs:%g" if below else "min:%g") % bound, shown)
     for m in reversed(ms):                       # last first, so earlier spans stay valid
-        s, e = m.span(1)
-        text = text[:s] + shown + text[e:]
+        s_, e_ = m.span(1)
+        text = text[:s_] + shown + text[e_:]
     return text
 
 
 def pm_zero(name, text, pattern, bound):
     """Port of mm_zero: a numerical zero prints as '< bound' and is pinned by it (rule abs:<bound>).
-    PATTERN has one group, the number; its first match must be below BOUND in magnitude."""
+    PATTERN has one group, the number; EVERY match must be below BOUND in magnitude (the pin is the largest)."""
     return _bounded("pm_zero", name, text, pattern, bound, True)
 
 
 def pm_floor(name, text, pattern, bound):
     """Port of mm_floor: a number a numerical zero sets prints as '> bound' (rule min:<bound>).
-    The first match must exceed BOUND."""
+    EVERY match must exceed BOUND (the pin is the smallest)."""
     return _bounded("pm_floor", name, text, pattern, bound, False)
 
 
@@ -213,31 +214,54 @@ def pm_template_dir(spec, name, root=None):
     if not root:
         raise RuntimeError("PYDESIGN_ROOT is not set: it names the design package that holds the templates")
     d = Path(root) / "templates" / spec["section"] / name
-    if not (d / f"{name}.py").is_file():
-        raise FileNotFoundError(f"the template {spec['section']}/{name}/{name}.py is not in <pydesign>")
+    for sc in (spec.get("script", f"{name}.py"),) + ((spec["pre"]["script"],) if "pre" in spec else ()):
+        if not (d / sc).is_file():
+            raise FileNotFoundError(f"the template {spec['section']}/{name}/{sc} is not in <pydesign>")
     return d
+
+
+def template_script(spec, name, root=None):
+    """The template's main script in the design package: spec `script` (default NAME.py)."""
+    return pm_template_dir(spec, name, root) / spec.get("script", f"{name}.py")
 
 
 def run_template(spec, name, work, root=None):
     """Run the template as a child process, `--out` a new folder in WORK (nothing is written beside the
-    template: its folder is compared before and after).  Returns (out folder, the printed text with the run's
-    folder as `<out>` and the package's root as `<pydesign>`).  A failing run raises, with the tail of what it
-    printed."""
+    template: its folder is compared before and after).  The script is spec `script` (default NAME.py); a spec
+    with `pre` (`script`, `geometry`) runs that script first, in a folder of its own, and passes its geometry file
+    to the main script as `--geometry`.  Returns (the main out folder, the printed text of all the steps in order,
+    the main script's text, the pre script's text ('' without `pre`)), each with every run's folder as `<out>` and the
+    package's root as `<pydesign>`.  A failing run raises, with the tail of what it printed."""
     root = root or os.environ.get("PYDESIGN_ROOT")
     tdir = pm_template_dir(spec, name, root)
-    out = Path(work) / f"tpl_{name}"
     before = _tree(tdir)
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
-    cmd = [sys.executable, "-B", str(tdir / f"{name}.py"), "--out", str(out)]
-    p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True)
-    if p.returncode != 0:
-        tail = "\n".join((p.stdout + p.stderr).splitlines()[-25:])
-        raise RuntimeError(f"{name}: the template failed (rc {p.returncode}); the page is refused:\n"
-                           + pm_scrub(tail, out, root))
+    steps = []
+    if "pre" in spec:
+        pout = Path(work) / f"tpl_{name}_pre"
+        steps.append((spec["pre"]["script"], pout, []))
+    out = Path(work) / f"tpl_{name}"
+    steps.append((spec.get("script", f"{name}.py"), out,
+                  ["--geometry", str(pout / spec["pre"]["geometry"])] if "pre" in spec else []))
+    txt, main_txt, pre_txt = "", "", ""
+    for script, o, extra in steps:
+        cmd = [sys.executable, "-B", str(tdir / script), "--out", str(o)] + extra
+        p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True)
+        if p.returncode != 0:
+            tail = "\n".join((p.stdout + p.stderr).splitlines()[-25:])
+            raise RuntimeError(f"{name}: {script} failed (rc {p.returncode}); the page is refused:\n"
+                               + pm_scrub(pm_scrub(tail, pout if "pre" in spec else None, None), o, root))
+        # the search's folder first: its name begins with the main folder's
+        part = pm_scrub(pm_scrub(p.stdout, pout if "pre" in spec else None, None), o, root)
+        txt += part
+        if o == out:
+            main_txt = part
+        else:
+            pre_txt = part
     if _tree(tdir) != before:
         raise RuntimeError(f"{name}: the run changed the template's folder; the page is refused")
-    return out, pm_scrub(p.stdout, out, root)
+    return out, txt, main_txt, pre_txt
 
 
 def _template_defaults(script, function):
@@ -423,16 +447,16 @@ def engine_figures(spec, name, out_dir, work, root):
         from pydesign.lens import Lens
         from pydesign.system import _load_rx
         data = json.loads((Path(out_dir) / w["json"]).read_text())
-        script = Path(pm_template_dir(spec, name, root)) / f"{name}.py"
-        dflt = _template_defaults(script, w["function"])
-        ns = dict(dflt, nan=_m.nan, inf=_m.inf)
+        dflt = _template_defaults(template_script(spec, name, root), w["function"])
+        ns = dict(dflt, nan=_m.nan, inf=_m.inf, out=data)         # `out`: the template's own saved output
         a = {k: eval(v, {"__builtins__": {}}, ns) for k, v in w["args"].items()}
         again = Path(work) / f"{name}_again.in"
         with session.quiet():
             if w["kind"] == "lens":
                 from pydesign.lens import lens_emit, lens_eval, lens_pupils
                 L = Lens(**data[w["lens"]])
-                P = lens_pupils(L, a["lambda_nm"], stop=a["stop"], epd=a["epd"], object=a["object"])
+                kw = {k: a[k] for k in ("object", "image") if k in a}
+                P = lens_pupils(L, a["lambda_nm"], stop=a["stop"], epd=a["epd"], **kw)
                 E = lens_emit(L, P, str(again), nGridpts=int(a["ngrid"]))
             else:
                 from pydesign.camera import camera_emit
@@ -456,7 +480,9 @@ def engine_figures(spec, name, out_dir, work, root):
     ok = M & np.isfinite(W) & (np.abs(W) < 1e30)
     v, rms, pv = wfe_stats(W, M, base, w["unit"], lam_m)
     conv = 1e9 if w["unit"] == "nm" else 1.0 / lam_m
-    res.update(rms=rms, pv=pv, nrays=int(ok.sum()), wvl_nm=lam_m * 1e9, field_arcmin=ang, dir=dvec)
+    _v, rms_w, pv_w = wfe_stats(W, M, base, "waves", lam_m)
+    res.update(rms=rms, pv=pv, rms_waves=rms_w, pv_waves=pv_w, nrays=int(ok.sum()), wvl_nm=lam_m * 1e9,
+               field_arcmin=ang, dir=dvec)
     # axes: global X and global Y over the pupil radius (the engine's grid is [i, j] = (X, Y); pupil_map puts X on
     # the screen's horizontal axis and Y on the vertical, and the mask's extent gives the radius)
     wxy, ext = pupil_map(W, ok, base * conv)
@@ -488,19 +514,33 @@ def pm_page(name, figures=None):
     check_wfe_spec(spec, f"tools/part2/specs/{name}.json")
     root = os.environ.get("PYDESIGN_ROOT")
     work = pm_work()
-    out, txt = run_template(spec, name, work, root)
+    out, txt, main_txt, pre_txt = run_template(spec, name, work, root)
     print(txt, flush=True)                                    # the whole run, in the log
     tdir = pm_template_dir(spec, name, root)
-    k = spec["knobs"]
-    lines = (tdir / k["file"]).read_text().split("\n")
-    pm_transcript(f"p2_{name}_knobs", "\n".join(s.rstrip() for s in _block(lines, k["from"], k["to"], name)))
+    if "knobs" in spec:
+        k = spec["knobs"]
+        lines = (tdir / k["file"]).read_text().split("\n")
+        pm_transcript(f"p2_{name}_knobs", "\n".join(s.rstrip() for s in _block(lines, k["from"], k["to"], name)))
+    shown = main_txt                                          # the text the page shows (the run's excerpt, below)
     if "run" in spec:
-        pm_transcript(f"p2_{name}_run", _excerpt(txt, spec["run"]["from"], spec["run"]["to"]))
+        ex = _excerpt(txt, spec["run"]["from"], spec["run"]["to"])
+        for z in spec.get("zeros", []):            # a numerical zero prints as its bound and is pinned by it
+            ex = pm_zero(f"p2_{name}_{z['name']}", ex, z["pattern"], z["bound"])
+        pm_transcript(f"p2_{name}_run", ex)
+        shown = ex
     pm_figure(f"p2_{name}_fig", out / spec["figure"])
     for q in spec["pins"]:
-        m = re.search(q["pattern"], txt)
+        # a pin's pattern must match in the text the page SHOWS (the run's excerpt, after the zeros step).  A pin
+        # that says "from": "pre" is searched in the search script's text, and the excerpt must show that line.
+        if q.get("from") == "pre":
+            m = re.search(q["pattern"], pre_txt)
+            if m and m.group(0) not in shown:
+                raise ValueError(f"{name}: pin {q['name']} comes from the pre script's text, which the excerpt does "
+                                 "not show; start the excerpt earlier")
+        else:
+            m = re.search(q["pattern"], shown)
         if not m:
-            raise ValueError(f"{name}: no match for pin {q['name']}")
+            raise ValueError(f"{name}: no match for pin {q['name']} in the text the page shows")
         v = float(m.group(1))
         pm_pin(f"p2_{name}_{q['name']}", v, q["rule"], q["format"] % v)
     r = (figures or engine_figures)(spec, name, out, work, root)
@@ -514,6 +554,9 @@ def pm_page(name, figures=None):
     u = r["unit"]
     pm_pin(f"p2_{name}_wfe_rms", r["rms"], "sig5", f"{r['rms']:.5g} {u}")
     pm_pin(f"p2_{name}_wfe_pv", r["pv"], "sig5", f"{r['pv']:.5g} {u}")
+    if u == "nm":                              # a map in nm also says what it is in waves at the pinned wavelength
+        pm_pin(f"p2_{name}_wfe_rms_waves", r["rms_waves"], "sig5", f"{r['rms_waves']:.5g} waves")
+        pm_pin(f"p2_{name}_wfe_pv_waves", r["pv_waves"], "sig5", f"{r['pv_waves']:.5g} waves")
     pm_pin(f"p2_{name}_wfe_nrays", r["nrays"], "sig5", f"{r['nrays']:d}")
     pm_pin(f"p2_{name}_wfe_wvl", r["wvl_nm"], "sig5", f"{r['wvl_nm']:.5g} nm")
     if r.get("field_arcmin") is not None:

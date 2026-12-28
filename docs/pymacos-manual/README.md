@@ -36,7 +36,7 @@ made (`make transcripts CH=p2_NAME`); a generated page starts with a marker comm
 pages it did not write and no other. The spec keys: `section`, `entry`, `knobs`, `run`, `figure`, `pins`, `caption`,
 `number`, `prompt` (as in the MATLAB manual), `deck` (the template's final design), `wfe` (`kind` telescope, lens,
 camera, or none with a `why`; the model size, the unit, the stop; a deck without an exit pupil fails its page unless
-the kind is none), and the optional `title` (a README with no dash title) and `wfe_note`.
+the kind is none), and the optional `title` (a README with no dash title), `wfe_note`, `intro_drop` (README sentences the transcript contradicts, removed from the opening; one that is not found fails the page), `script` (the main script, default NAME.py), `pre` (a search script run first, its geometry file passed to the main script as `--geometry`; a pin is searched in the main script's text unless it says `"from": "pre"`), and `zeros` (numbers printed as `< bound`, every match tested). `knobs` is optional. A pin's pattern is searched in the text the page shows (the run's excerpt, after `zeros`), and a page whose pin matches nothing there fails. With `intro_drop` the page's introduction is an edited excerpt of the template's README: the opening paragraph with the listed sentences removed, because that run's transcript contradicts them.
 
 The templates are in the design package, which is not in this repository yet: the environment variable
 `PYDESIGN_ROOT` names its folder, and `MACOS_REPO` (set by the regeneration tool to this repository unless given)

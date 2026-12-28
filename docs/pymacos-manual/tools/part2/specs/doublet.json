@@ -1,0 +1,74 @@
+{
+ "section": "35_lenses",
+ "title": "Cemented achromat from its glass pair, and a vendor achromat from the catalog",
+ "intro_drop": [
+  " The stages:"
+ ],
+ "entry": "python 35_lenses/doublet/doublet.py --out DIR",
+ "knobs": {
+  "file": "doublet.py",
+  "from": "^def doublet\\(",
+  "to": "^\\s*# =+$"
+ },
+ "figure": "doublet_focus.png",
+ "run": {
+  "from": "=+\\n Cemented achromat",
+  "to": ""
+ },
+ "deck": "achromat_calib.in",
+ "wfe": {
+  "kind": "lens",
+  "model": 128,
+  "unit": "waves",
+  "json": "doublet.json",
+  "lens": "lens",
+  "function": "doublet",
+  "args": {
+   "lambda_nm": "LAM_NM[1]",
+   "epd": "EFL_MM/FNUM",
+   "stop": "[0, nan]",
+   "ngrid": "NGRID"
+  }
+ },
+ "pins": [
+  {
+   "name": "sse",
+   "pattern": "F/C focus\\): engine (\\S+) mm",
+   "rule": "printed",
+   "format": "%.5f"
+  },
+  {
+   "name": "sstb",
+   "pattern": "textbook -(\\S+) mm \\(thin lens\\)",
+   "rule": "printed",
+   "format": "%.5f"
+  },
+  {
+   "name": "worstcal",
+   "pattern": "worst RMS across the band: CALIB (\\S+),",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "worstpar",
+   "pattern": "paraxial achromat (\\S+) waves",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "vefl",
+   "pattern": "EFL paraxial (\\S+) / engine",
+   "rule": "printed",
+   "format": "%.2f"
+  },
+  {
+   "name": "vendor",
+   "pattern": "vendor (\\S+) mm; BFL",
+   "rule": "printed",
+   "format": "%g"
+  }
+ ],
+ "caption": "Chromatic focal shift of the achromat: the back focal distance minus its value at d, in micrometers, against wavelength, for the paraxial achromat (blue, F and C joined) and the CALIB lens (red), both from the y-nu trace, with the engine's single-wavelength traces marked at F, d and C (`doublet_focus.png`).",
+ "number": "On the paraxial achromat, the d focus minus the common F/C focus is %pin:p2_doublet_sse% mm, measured on three engine traces; the thin-lens secondary spectrum predicts -%pin:p2_doublet_sstb% mm. CALIB at F, d and C holds the worst rms across the band at %pin:p2_doublet_worstcal% waves against %pin:p2_doublet_worstpar% (the template's own figures: each wavelength's rms of the rays about their mean, piston removed, tilt and focus kept, N in the divisor, on the image plane at the paraxial achromat's d focus). The catalog's vendor part traces to an EFL of %pin:p2_doublet_vefl% mm against the vendor's %pin:p2_doublet_vendor%. The map below is of the CALIB lens at the d wavelength; its figures use the convention stated with them.",
+ "prompt": "Using the Python template 35_lenses/doublet, design a cemented N-BK7 / SF2 achromat for f = 200 mm at f/6, tell me its secondary spectrum against the textbook value, then add my vendor part to the lens catalog and put it on a bench with add_optic."
+}

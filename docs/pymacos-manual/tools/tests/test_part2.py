@@ -54,7 +54,8 @@ def figs(spec, name, out, work, root):
         p = os.path.join(work, k + ".png"); f.savefig(p); r[k] = p
     if os.environ.get("STUB_NOMAP"):
         return {"layout": r["layout"], "wfe": None}
-    r.update(rms=float(os.environ.get("STUB_RMS", "1.23456789")), pv=5.5, unit="nm", nrays=77, wvl_nm=633.0,
+    r.update(rms=float(os.environ.get("STUB_RMS", "1.23456789")), pv=5.5, rms_waves=0.00195, pv_waves=0.0087,
+             unit="nm", nrays=77, wvl_nm=633.0,
              field_arcmin=None if os.environ.get("STUB_NOFIELD") else float(os.environ.get("STUB_FIELD", "0")),
              dir=[0.6, 0.0, 0.8])
     return r
@@ -156,7 +157,7 @@ def test_04_template_fails_page_refused(world):
     p = run(world, "p2_stub", STUB_MODE="fail")
     assert p.returncode != 0
     assert not (man / "src").exists() and not (man / "tools" / "pins").exists()
-    assert "the template failed" in (man / "build/logs/p2_stub.log").read_text()
+    assert "stub.py failed (rc 3)" in (man / "build/logs/p2_stub.log").read_text()
 
 
 def test_05_write_beside_template_refused(world):
@@ -576,3 +577,185 @@ def test_37_caption_for_a_deck_whose_axis_is_not_z(tmp_path):
     cos = "(%pin:p2_a_wfe_dirx%, %pin:p2_a_wfe_diry%, %pin:p2_a_wfe_dirz%)"
     assert a.count("direction cosines " + cos) == 2             # in the figure's caption and in the sentence
     assert "on axis" not in a and "p2_a_wfe_field" not in a
+
+
+PRE = '''import argparse, json, os
+from pathlib import Path
+ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); a = ap.parse_args()
+Path(a.out).mkdir(parents=True)
+(Path(a.out) / "geom.json").write_text(json.dumps({"k": 1}))
+print("search done; saved %s" % (Path(a.out) / "geom.json"))
+'''
+MAIN2 = '''import argparse, json, os, sys
+from pathlib import Path
+ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--geometry"); a = ap.parse_args()
+assert json.loads(Path(a.geometry).read_text()) == {"k": 1}
+out = Path(a.out); out.mkdir(parents=True)
+print("[1] main step; geometry file %s" % a.geometry)
+print("clearance foot 3.2e-07 OK")
+print("result Y = 7.5 units")
+(out / "stub_fig.png").write_bytes(Path(os.environ["STUB_PNG"]).read_bytes())
+'''
+
+
+def test_38_two_step_template_zeros_and_no_knobs(world):
+    man, pkg, _ = world
+    d = pkg / "templates" / "10_stubs" / "stub2"
+    d.mkdir(parents=True)
+    (d / "stub2_search.py").write_text(PRE)
+    (d / "stub2.py").write_text(MAIN2)
+    spec = {"section": "10_stubs", "script": "stub2.py", "entry": "x",
+            "pre": {"script": "stub2_search.py", "geometry": "geom.json"},
+            "figure": "stub_fig.png", "run": {"from": r"\[1\]", "to": ""},
+            "zeros": [{"name": "foot", "pattern": r"foot (\S+) OK", "bound": 0.0001}],
+            "pins": [{"name": "y", "pattern": r"Y = (\S+) units", "rule": "printed", "format": "%.2f"}],
+            "deck": "stub.in", "wfe": dict(SPEC["wfe"])}
+    (man / "tools/part2/specs/stub2.json").write_text(json.dumps(spec))
+    (man / "tools/transcripts/p2_stub2.py").write_text(DRIVER.replace('pm_page("stub"', 'pm_page("stub2"'))
+    p = run(world, "p2_stub2")
+    assert p.returncode == 0, p.stdout + p.stderr
+    t = (man / "src/transcripts/p2_stub2_run.md").read_text()
+    assert "[1] main step; geometry file <out>/geom.json" in t           # the search's folder reads <out> too
+    assert "clearance foot < 0.0001 OK" in t and "3.2e-07" not in t
+    assert not (man / "src/transcripts/p2_stub2_knobs.md").exists()
+    pins = (man / "src/transcripts/pins.tsv").read_text()
+    assert "p2_stub2_foot\t< 0.0001" in pins and "p2_stub2_y\t7.50" in pins
+    log = (man / "build/logs/p2_stub2.log").read_text()
+    assert "search done" in log                                           # the whole run is in the log
+    (d / "stub2_search.py").unlink()                                     # a missing script of the template: a clean failure
+    before = files(man)
+    p = run(world, "p2_stub2")
+    assert p.returncode != 0 and "stub2_search.py is not in <pydesign>" in p.stdout and files(man) == before
+
+
+# ------------------------------------------------------------------------------------ second-set review (items 5b, 8-12)
+def _two_step(world, search_text=PRE, main_text=MAIN2, spec_edit=None):
+    man, pkg, _ = world
+    d = pkg / "templates" / "10_stubs" / "stub2"
+    d.mkdir(parents=True)
+    (d / "stub2_search.py").write_text(search_text)
+    (d / "stub2.py").write_text(main_text)
+    spec = {"section": "10_stubs", "script": "stub2.py", "entry": "x",
+            "pre": {"script": "stub2_search.py", "geometry": "geom.json"},
+            "figure": "stub_fig.png", "run": {"from": r"\[1\]", "to": ""},
+            "pins": [{"name": "y", "pattern": r"Y = (\S+) units", "rule": "printed", "format": "%.2f"}],
+            "deck": "stub.in", "wfe": dict(SPEC["wfe"])}
+    if spec_edit:
+        spec_edit(spec)
+    (man / "tools/part2/specs/stub2.json").write_text(json.dumps(spec))
+    (man / "tools/transcripts/p2_stub2.py").write_text(DRIVER.replace('pm_page("stub"', 'pm_page("stub2"'))
+    return man
+
+
+def test_41_pin_matching_only_in_the_pre_output_fails(world):
+    def edit(spec):
+        spec["pins"].append({"name": "s", "pattern": r"search done", "rule": "printed", "format": "%s"})
+    man = _two_step(world, search_text=PRE.replace("search done;", "search done; Z = 4.0 widgets;"), spec_edit=edit)
+    spec = json.loads((man / "tools/part2/specs/stub2.json").read_text())
+    spec["pins"] = [{"name": "z", "pattern": r"Z = (\S+) widgets", "rule": "printed", "format": "%.1f"}]
+    (man / "tools/part2/specs/stub2.json").write_text(json.dumps(spec))
+    before = files(man)
+    p = run(world, "p2_stub2")
+    assert p.returncode != 0 and files(man) == before
+    assert "no match for pin z in the text the page shows" in (man / "build/logs/p2_stub2.log").read_text()
+    spec["pins"][0]["from"] = "pre"                              # said so in the spec: it is searched in the search's text
+    (man / "tools/part2/specs/stub2.json").write_text(json.dumps(spec))
+    p = run(world, "p2_stub2")                                   # ... but the excerpt must then show that line
+    assert p.returncode != 0 and files(man) == before
+    assert "which the excerpt does not show" in (man / "build/logs/p2_stub2.log").read_text()
+    spec["run"]["from"] = "search done"
+    (man / "tools/part2/specs/stub2.json").write_text(json.dumps(spec))
+    p = run(world, "p2_stub2")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "p2_stub2_z\t4.0" in (man / "src/transcripts/pins.tsv").read_text()
+
+
+def test_42_pre_script_exits_nonzero(world):
+    man = _two_step(world, search_text=PRE + "import sys\nsys.exit(5)\n")
+    before = files(man)
+    p = run(world, "p2_stub2")
+    assert p.returncode != 0 and files(man) == before
+    assert "stub2_search.py failed (rc 5)" in (man / "build/logs/p2_stub2.log").read_text()
+
+
+def test_43_gen_spec_without_knobs(tmp_path):
+    man, pkg = gen_world(tmp_path)
+    s = json.loads((man / "tools/part2/specs/a.json").read_text())
+    del s["knobs"]
+    (man / "tools/part2/specs/a.json").write_text(json.dumps(s))
+    (man / "src/transcripts/p2_a_knobs.md").unlink()
+    assert gen(man, pkg).returncode == 0
+    a = (man / "src/201_a.md").read_text()
+    assert "**The knobs**" not in a and "p2_a_knobs" not in a and "**Run it.**" in a
+
+
+def test_44_stale_knobs_transcript_is_removed(world):
+    man, _, _ = world
+    assert run(world, "p2_stub").returncode == 0
+    assert (man / "src/transcripts/p2_stub_knobs.md").is_file()
+    s = json.loads((man / "tools/part2/specs/stub.json").read_text())
+    del s["knobs"]
+    (man / "tools/part2/specs/stub.json").write_text(json.dumps(s))
+    assert run(world, "p2_stub").returncode == 0
+    assert not (man / "src/transcripts/p2_stub_knobs.md").exists()
+
+
+def test_45_zeros_test_every_match():
+    t = pmlib._bounded("pm_zero", "n", "x 1e-9 x 2e-9", r"x (\S+)", 1e-6, True)
+    assert t == "x < 1e-06 x < 1e-06"                           # every match is replaced
+    with pytest.raises(ValueError, match="0.5 is not below the bound"):
+        pmlib._bounded("pm_zero", "n", "x 1e-9 x 0.5", r"x (\S+)", 1e-6, True)     # the second is large
+    with pytest.raises(ValueError, match="0.5 is not below the bound"):
+        pmlib._bounded("pm_zero", "n", "x 0.5 x 1e-9", r"x (\S+)", 1e-6, True)
+    with pytest.raises(ValueError, match="is not above the bound"):
+        pmlib._bounded("pm_floor", "n", "y 9 y 0.1", r"y (\S+)", 1.0, False)
+
+
+def test_46_template_script_uses_the_spec_key(tmp_path):
+    d = tmp_path / "templates" / "sec" / "nm"
+    d.mkdir(parents=True)
+    (d / "other.py").write_text("")
+    spec = {"section": "sec", "script": "other.py"}
+    assert pmlib.template_script(spec, "nm", tmp_path) == d / "other.py"
+    with pytest.raises(FileNotFoundError):
+        pmlib.template_script({"section": "sec"}, "nm", tmp_path)             # no nm.py: the default name is not used
+
+
+def test_47_intro_drop(tmp_path):
+    man, pkg = gen_world(tmp_path)
+    (pkg / "templates/10_stubs/a/README.md").write_text("# a (Python) -- T\n\nKeep this. Drop that. And this.\n")
+    s = json.loads((man / "tools/part2/specs/a.json").read_text())
+    s["intro_drop"] = [" Drop that."]
+    (man / "tools/part2/specs/a.json").write_text(json.dumps(s))
+    assert gen(man, pkg).returncode == 0
+    assert "Keep this. And this." in (man / "src/201_a.md").read_text()
+    s["intro_drop"] = [" Not there."]
+    (man / "tools/part2/specs/a.json").write_text(json.dumps(s))
+    before = files(man)
+    p = gen(man, pkg)
+    assert p.returncode == 1 and "intro_drop text not found" in p.stdout and files(man) == before
+
+
+def test_48_waves_pins_and_sentence(world, tmp_path):
+    man, _, _ = world
+    assert run(world, "p2_stub").returncode == 0
+    pins = (man / "src/transcripts/pins.tsv").read_text()
+    assert "p2_stub_wfe_rms_waves\t0.00195 waves" in pins and "p2_stub_wfe_pv_waves\t0.0087 waves" in pins
+    gman, pkg = gen_world(tmp_path)
+    with open(gman / "src/transcripts/pins.tsv", "a") as f:
+        f.write("p2_a_wfe_rms_waves\t0.001 waves\n")
+    assert gen(gman, pkg).returncode == 0
+    a = (gman / "src/201_a.md").read_text()
+    assert a.count("%pin:p2_a_wfe_rms_waves%") == 2 and a.count("%pin:p2_a_wfe_pv_waves%") == 2     # caption, sentence
+
+
+def test_49_pin_must_match_in_the_excerpt_not_only_in_the_whole_output(world):
+    man = _two_step(world)
+    spec = json.loads((man / "tools/part2/specs/stub2.json").read_text())
+    spec["run"]["from"] = r"result Y"                           # the excerpt starts after "[1] main step ..."
+    spec["pins"] = [{"name": "g", "pattern": r"geometry file (\S+)", "rule": "printed", "format": "%s"}]
+    (man / "tools/part2/specs/stub2.json").write_text(json.dumps(spec))
+    before = files(man)
+    p = run(world, "p2_stub2")
+    assert p.returncode != 0 and files(man) == before
+    assert "no match for pin g in the text the page shows" in (man / "build/logs/p2_stub2.log").read_text()
