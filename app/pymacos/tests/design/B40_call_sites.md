@@ -1,5 +1,7 @@
 # B40: the platform arithmetic calls of oi/*.py, strict.py, lm.py, drawframe.py (working file; the lead decides if it is kept)
 
+The measurement of the other machine's numbers is now `PYDESIGN_MEASURE=file.csv` with `measure_spread.py`.
+
 Line numbers are those of the files BEFORE the change (copies in the builder's scratch folder). "ML" = the MATLAB line the
 call ports. `math.sqrt` of a scalar and `np.sqrt` are correctly rounded on every machine: every `np.sqrt` and `math.sqrt`
 is LEFT ALONE (strict.py:28, 30, score.py:79 and 98 keep `np.sqrt`; `mlab.mstd` and the new `math.sqrt(mmean(..))` use `math.sqrt`).

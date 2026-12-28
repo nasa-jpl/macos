@@ -5,9 +5,8 @@ import copy
 import numpy as np
 import pytest
 
-from design_checks import compare_decks
 from pymacos.design.oi.deck import deck_text, fill
-from test_d2a_common import RUNS, STAGES, deck_in, stored
+from test_d2a_common import RUNS, STAGES, deck_diffs, deck_in, stored
 
 def nonfinite_numbers(txt):
     """The tokens of a deck text that read as a number and are not finite (design_checks.compare_decks cannot see a NaN:
@@ -35,7 +34,7 @@ EXCEPT_KEYS = ()
 def test_deck_matches_stored_in(run, stage):
     S = stored(run, stage)
     ref = open(deck_in(run, stage)).read()
-    diffs = compare_decks(deck_text(fill(S.X, S.P)), ref, except_keys=EXCEPT_KEYS)
+    diffs = deck_diffs(deck_text(fill(S.X, S.P)), ref, "deck.%s_%s" % (run, stage), except_keys=EXCEPT_KEYS)
     assert diffs == [], diffs[:5]
     assert nonfinite_numbers(deck_text(fill(S.X, S.P))) == []
 
@@ -70,5 +69,5 @@ def test_deliberate_conic_break_is_reported(run, stage):
     X = copy.deepcopy(S.X)
     X["K"] = np.array(X["K"], float)
     X["K"][1] += 1e-6
-    diffs = compare_decks(deck_text(fill(X, S.P)), ref, except_keys=EXCEPT_KEYS)
+    diffs = deck_diffs(deck_text(fill(X, S.P)), ref, except_keys=EXCEPT_KEYS, record=False)
     assert diffs and any("KcElt" in d for d in diffs), diffs

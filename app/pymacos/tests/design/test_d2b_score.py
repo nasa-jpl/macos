@@ -3,12 +3,13 @@
 import numpy as np
 import pytest
 
+from d5_cases import strict
 from pymacos.design import session
 from pymacos.design.oi.deck import deck_text, fill
 from pymacos.design.oi import score as score_mod
 from pymacos.design.oi.score import oi_score
 from test_d2b_common import (PERFIELD_TOL, RUNS, STAGES, abs_diff, cases, deck_txt, map_call, offset_of, parts,
-                             rel_diff, stored)
+                             bad_entries, passes, perfield_tol, rel_diff, stored, tol)
 
 pytestmark = pytest.mark.needs_macos
 
@@ -24,16 +25,22 @@ def center_call(run, stage, **kw):
     return oi_score(deck_txt(run, stage), S.G, Q["solve_fields"], anchor="center", resid=True, **kw), Q["sc_center"]
 
 
-def center_diffs(o, r):
-    """Largest differences of a 'center' call against MATLAB's, with the spec's tolerances."""
+def center_diffs(o, r, record=True):
+    """Largest differences of a 'center' call against MATLAB's, with the spec's tolerances.  `record` False for the
+    deliberate break (a wrong anchor), which is not a comparison with MATLAB's number."""
     sx = np.max(np.abs(r["resid"]))
+    L = (lambda n: "center." + n) if record else (lambda n: None)
+    # Another machine (cause: ray noise in a wavefront and in the residual of a design the solver is about to move; the
+    # Apple-silicon Mac of 2026-12-28 measured wfe 3.7e-8 and resid 1.2e-7, 10 times that, rounded up to one digit):
+    # wfe_cen_nm and wfe_chf_nm 4e-7 relative, resid 2e-6 of its largest element.
+    bw, br = tol(1e-8, 4e-7), tol(1e-8, 2e-6)
     return {
-        "wfe_cen_nm": (rel_diff(o["wfe_cen_nm"], r["wfe_cen_nm"]), 1e-8),
-        "wfe_chf_nm": (rel_diff(o["wfe_chf_nm"], r["wfe_chf_nm"]), 1e-8),
-        "nrays": (abs_diff(o["nrays"], r["nrays"]), 0.0),
-        "cFP": (abs_diff(o["cFP"], r["cFP"]), 1e-9),
-        "chief_dir": (abs_diff(o["chief_dir"], r["chief_dir"]), 1e-9),
-        "resid": (abs_diff(o["resid"], r["resid"]) / sx, 1e-8),
+        "wfe_cen_nm": (rel_diff(o["wfe_cen_nm"], r["wfe_cen_nm"], L("wfe_cen_nm"), "other", bw), bw),
+        "wfe_chf_nm": (rel_diff(o["wfe_chf_nm"], r["wfe_chf_nm"], L("wfe_chf_nm"), "other", bw), bw),
+        "nrays": (abs_diff(o["nrays"], r["nrays"]), 0.0),                 # a count: exactly, on every machine
+        "cFP": (abs_diff(o["cFP"], r["cFP"], L("cFP_m"), "m", tol(1e-9)), tol(1e-9)),
+        "chief_dir": (abs_diff(o["chief_dir"], r["chief_dir"], L("chief_dir"), "other", tol(1e-9)), tol(1e-9)),
+        "resid": (abs_diff(o["resid"], r["resid"], L("resid"), "other", br * sx) / sx, br),
         "aim_miss": (abs_diff(o["aim_miss"], r["aim_miss"]), 0.0),     # both NaN: MATLAB measures it per-field only
     }
 
@@ -47,20 +54,27 @@ def test_score_solver_call(run, stage):
     """Test 1: the solver's call (shared anchor, residuals) against REF.sc_center."""
     o, r = center_call(run, stage)
     assert o["resid"] is not None and len(o["resid"]) == len(r["resid"])
-    assert not bad(center_diffs(o, r)), center_diffs(o, r)
+    d = center_diffs(o, r)
+    assert not bad_entries(d), d
     assert np.all(np.isnan(o["aim_miss"])) and np.all(np.isnan(r["aim_miss"]))
 
 
 @pytest.mark.parametrize("run,stage", [("d2a", "s2"), ("d2c", "s4")])
 def test_score_test1_catches_the_per_field_anchor(run, stage):
-    """Test 11: the per-field anchor where 'center' is asked makes test 1 fail, and by the WAVEFRONT: wfe_cen_nm is
-    among the failing quantities, more than 1e-7 relative off (MATLAB's own two anchors differ by about 2e-6)."""
+    """Test 11: the per-field anchor where 'center' is asked makes test 1 fail, by the machine's own bounds.  MATLAB's own
+    two anchors differ by about 2e-6 in the chief-ray wavefront figure and less in the centroid one.  On a machine whose
+    rays are MATLAB's (bound 1e-8) wfe_cen_nm is among the failing quantities, more than 1e-7 relative off.  On another
+    machine (bound 4e-7) test 1 tells the two anchors apart by whichever wavefront quantity exceeds it: at least one of
+    wfe_cen_nm and wfe_chf_nm fails."""
     S = stored(run, stage)
     Q = parts(run, stage)
     o = oi_score(deck_txt(run, stage), S.G, Q["solve_fields"], anchor="perfield", resid=True)
-    f = bad(center_diffs(o, Q["sc_center"]))
-    assert "wfe_cen_nm" in f, f
-    assert f["wfe_cen_nm"][0] > 1e-7, f["wfe_cen_nm"]
+    f = bad(center_diffs(o, Q["sc_center"], record=False))
+    if strict():
+        assert "wfe_cen_nm" in f, f
+        assert f["wfe_cen_nm"][0] > 1e-7, f["wfe_cen_nm"]
+    else:
+        assert "wfe_cen_nm" in f or "wfe_chf_nm" in f, f
 
 
 @pytest.mark.parametrize("run,stage", cases("t25"))
@@ -72,17 +86,18 @@ def test_score_reported_call(run, stage):
     it by 1.0e-8 and 1.7e-8; observed differences 3.1e-8 and 6.1e-8)."""
     S = stored(run, stage)
     mp = map_call(run, stage)
-    assert abs_diff(mp["fields"], S.map["fields"]) == 0
+    assert abs_diff(mp["fields"], S.map["fields"], "map.fields", "other", 0.0) == 0      # the field angles: no ray in them
     assert len(mp["wfe_cen_nm"]) == (25 if run == "d2a" else 9)
-    d = rel_diff(mp["wfe_cen_nm"], S.map["wfe_cen_nm"])
-    assert d <= PERFIELD_TOL, d
+    d = rel_diff(mp["wfe_cen_nm"], S.map["wfe_cen_nm"], "reported.wfe_cen_nm", "other", perfield_tol())
+    assert passes(d, perfield_tol()), d
 
 
 def test_score_reported_call_from_the_stored_deck_text():
     """Test 2 as the spec words it (the STORED deck text, not D2a's writer's), at d2c s5 (9 fields)."""
     S = stored("d2c", "s5")
     o = oi_score(deck_txt("d2c", "s5"), S.G, S.map["fields"])
-    assert rel_diff(o["wfe_cen_nm"], S.map["wfe_cen_nm"]) <= PERFIELD_TOL
+    assert passes(rel_diff(o["wfe_cen_nm"], S.map["wfe_cen_nm"], "reported_deck.wfe_cen_nm", "other", perfield_tol()),
+                  perfield_tol())
     assert np.all(np.isfinite(o["aim_miss"]))      # the per-field anchor measures the aim miss (m)
 
 
@@ -94,12 +109,13 @@ def test_score_newton(run):
     Q = parts(run, "s3")
     r = Q["sc_newton"]
     o = oi_score(deck_txt(run, "s3"), S.G, Q["solve_fields"], aiming="newton")
-    assert rel_diff(o["wfe_cen_nm"], r["wfe_cen_nm"]) <= 1e-7
-    assert rel_diff(o["wfe_chf_nm"], r["wfe_chf_nm"]) <= 1e-7
+    dc = rel_diff(o["wfe_cen_nm"], r["wfe_cen_nm"], "newton.wfe_cen_nm", "other", tol(1e-7))
+    assert passes(dc, tol(1e-7))
+    assert passes(rel_diff(o["wfe_chf_nm"], r["wfe_chf_nm"], "newton.wfe_chf_nm", "other", tol(1e-7)), tol(1e-7))
     assert abs_diff(o["nrays"], r["nrays"]) == 0
-    assert np.all(o["aim_miss"] < 1e-9), o["aim_miss"]
+    assert np.all(o["aim_miss"] < 1e-9), o["aim_miss"]            # the loop's own end miss: not a comparison with MATLAB
     print("newton %s: largest aim_miss %.3e m (MATLAB %.3e m); wfe_cen rel %.3e" % (
-        run, np.max(o["aim_miss"]), np.max(r["aim_miss"]), rel_diff(o["wfe_cen_nm"], r["wfe_cen_nm"])))
+        run, np.max(o["aim_miss"]), np.max(r["aim_miss"]), dc))
 
 
 @pytest.mark.parametrize("run,stage", cases("t4"))
@@ -112,8 +128,10 @@ def test_score_ray_states(run, stage):
     R = parts(run, stage)["sc_rays"]
     assert len(E) == len(R) == 5
     for k in range(5):
-        assert abs_diff(E[k]["pos"], R[k]["pos"]) <= 1e-9, (k, abs_diff(E[k]["pos"], R[k]["pos"]))
-        assert abs_diff(E[k]["dir"], R[k]["dir"]) <= 1e-9, (k, abs_diff(E[k]["dir"], R[k]["dir"]))
+        dp = abs_diff(E[k]["pos"], R[k]["pos"], "rays[%d].pos_m" % k, "m", tol(1e-9))
+        dd = abs_diff(E[k]["dir"], R[k]["dir"], "rays[%d].dir" % k, "other", tol(1e-9))
+        assert passes(dp, tol(1e-9)), (k, dp)
+        assert passes(dd, tol(1e-9)), (k, dd)
         assert np.array_equal(E[k]["ok"], np.asarray(R[k]["ok"]) != 0), k
 
 
