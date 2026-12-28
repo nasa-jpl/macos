@@ -31,6 +31,9 @@ import numpy as np
 
 from .. import session
 from ..lm import Ev, LMOptions, lm_solve, qmean
+from .. import mlmath as _mm
+from ..mlab import mmean
+from ..telescope.mlinalg import dot3, norm3, normv
 from ..mlmath import power as _pw   # MATLAB's x^n: the correctly rounded whole power
 from .clear import oi_clear
 from .deck import deck_text
@@ -194,7 +197,7 @@ def footprints_(X, P, offset):
     Xc, _, _ = oi_close(X, P, offset_deg=offset)
     txt = deck_text(fill_(Xc, P))
     cdir = np.array([tand(0), tand(offset), 1.0])
-    cdir = cdir / np.linalg.norm(cdir)
+    cdir = cdir / norm3(cdir)
     z_stop = Xc["z_m1"] + Xc["spacings"][0]
     cdR = np.array([cdir[0], cdir[1], -cdir[2]])
     tq = (Xc["z_m1"] - z_stop) / cdir[2]
@@ -219,7 +222,7 @@ def footprints_(X, P, offset):
             Q = np.asarray(pos, float)[:, ok]
             # radial extent about the VERTEX AXIS, not the footprint centre (oi_solve.m lines 349 to 354)
             if Q.shape[1] > 0:
-                h[k] = float(np.max(np.hypot(Q[0, :] - 0, Q[1, :] - yde[k])))
+                h[k] = float(np.max(_mm.hypot(Q[0, :] - 0, Q[1, :] - yde[k])))
     return h
 
 
@@ -227,7 +230,7 @@ def _qmean_finite(w):
     """sqrt(mean(w(isfinite(w)).^2)); NaN when nothing is finite (MATLAB's mean of an empty vector)."""
     w = np.asarray(w, float).ravel()
     w = w[np.isfinite(w)]
-    return float(np.sqrt(np.mean(w * w))) if w.size else float("nan")
+    return math.sqrt(mmean(w * w)) if w.size else float("nan")
 
 
 def residual_(u, V, X, P, offset, F, walls, len0, useclear=False):
@@ -273,14 +276,14 @@ def residual_(u, V, X, P, offset, F, walls, len0, useclear=False):
         r = np.concatenate([r, 2e5 * np.fmax(0.0, dreq - np.asarray(dc, float))])   # MATLAB max(0, NaN) = 0
     # exit-direction EQUALITY constraint as a weighted residual row (offset stages only)
     if nexit > 0:
-        ic = int(np.argmin(np.linalg.norm(F - np.array([0.0, offset]), axis=1)))
+        ic = int(np.argmin([normv(row) for row in (F - np.array([0.0, offset]))]))
         ed = np.asarray(P["exit_dir"], float).ravel()
-        ed = ed / np.linalg.norm(ed)
+        ed = ed / norm3(ed)
         dcv = np.asarray(sc["chief_dir"], float)[:, ic]
         if np.any(~np.isfinite(dcv)):
             err_deg = 1e3
         else:
-            err_deg = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(ed, dcv))))))
+            err_deg = _mm.acosd(max(-1.0, min(1.0, dot3(ed, dcv))))
         r = np.concatenate([r, [P["exit_wt"] * err_deg]])
     rq = _qmean_finite(sc["wfe_cen_nm"])
     if not np.isfinite(rq):

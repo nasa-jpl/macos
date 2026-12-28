@@ -15,12 +15,15 @@ Local functions of the MATLAB file with their names: close_refit_, start_qmean_,
 stage_out_, hdr_, stage_banner_, fill_ (is `deck.fill`), exit_txt_, warn_txt_, pf_, base_."""
 import copy
 import datetime
+import math
 import os
 
 import numpy as np
 
 from .. import session
 from ..errors import DesignError
+from ..mlab import mmean
+from ..telescope.mlinalg import norm3
 from .deck import deck_text
 from .deck import fill as fill_
 from .deck import write
@@ -242,7 +245,7 @@ def start_qmean_(X, P):
         sc = oi_score(deck_text(D), G, oi_fieldset(P, P["offset_deg"], P["nsolve"]), anchor="center")
         w = np.asarray(sc["wfe_cen_nm"], float)
         w = w[np.isfinite(w)]
-        q = float(np.sqrt(np.mean(w * w))) if w.size else float("nan")
+        q = math.sqrt(mmean(w * w)) if w.size else float("nan")
         return q if np.isfinite(q) else 1e9
     except Exception:
         return 1e9
@@ -263,9 +266,9 @@ def pose_stop_once_(X, P, say=print):
     X["stop_fixed"] = True
     sp = _vec(X["spacings"])
     span = max(1e-3, abs(sp[0]) + abs(sp[2]))
-    if old is not None and np.linalg.norm(np.asarray(X["stopC"], float).ravel() - old) > 2 * span:
+    if old is not None and norm3(np.asarray(X["stopC"], float).ravel() - old) > 2 * span:
         say("  pose_stop_once_: constructed stop pose %.3g m from the carried one (span %.3g m) -- degenerate EP "
-            "construction, keeping the carried pose" % (np.linalg.norm(np.asarray(X["stopC"], float).ravel() - old),
+            "construction, keeping the carried pose" % (norm3(np.asarray(X["stopC"], float).ravel() - old),
                                                         span))
         X["stopC"] = old
     return X

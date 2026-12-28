@@ -8,7 +8,9 @@ import math
 import numpy as np
 
 from ..errors import DesignError
+from .. import mlmath as _mm
 from ..mlab import linspace
+from ..telescope.mlinalg import mtimes3, norm3
 
 
 def sind(x):
@@ -20,7 +22,7 @@ def sind(x):
         return 1.0
     if r == 270.0:
         return -1.0
-    return math.sin(math.radians(x))
+    return _mm.sind(x)
 
 
 def cosd(x):
@@ -32,7 +34,7 @@ def cosd(x):
         return 1.0
     if r == 180.0:
         return -1.0
-    return math.cos(math.radians(x))
+    return _mm.cosd(x)
 
 
 def tand(x):
@@ -42,12 +44,12 @@ def tand(x):
         return 0.0
     if x % 180.0 == 90.0:
         return math.copysign(math.inf, sind(x))
-    return math.tan(math.radians(x))
+    return _mm.tand(x)
 
 
 def atan2d(y, x):
     """MATLAB atan2d: four-quadrant arc tangent in degrees (result in deg, -180 to 180)."""
-    return math.degrees(math.atan2(y, x))
+    return _mm.atan2d(y, x)
 
 
 def nonempty(v):
@@ -94,11 +96,11 @@ def oi_apply_fpa(X):
     dz = float(X["fpa_refit"][0])
     th = float(X["fpa_refit"][1])
     psi = np.asarray(fpa["psi"], float).ravel()
-    n = psi / np.linalg.norm(psi)
+    n = psi / norm3(psi)
     out = dict(fpa)
     out["Vpt"] = np.asarray(fpa["Vpt"], float).ravel() + dz * n
     Rx = np.array([[1.0, 0.0, 0.0], [0.0, cosd(th), -sind(th)], [0.0, sind(th), cosd(th)]])
-    out["psi"] = Rx @ n
+    out["psi"] = mtimes3(Rx, n)
     return out
 
 

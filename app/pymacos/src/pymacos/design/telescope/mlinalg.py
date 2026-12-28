@@ -27,6 +27,17 @@ def norm3(v):
     return math.hypot(float(v[0]), float(v[1]), float(v[2]))
 
 
+def normv(v):
+    """MATLAB `norm(v)` and `vecnorm` of a real vector of 2 to 276 numbers: `math.hypot(*v)` (record `Nrm`, 192 of
+    192; see `norm3`).  NOT known to be MATLAB's last bit: a longer vector, and a vector holding a NaN or an Inf
+    (`math.hypot(inf, nan)` is Inf); for those numpy's norm is returned, the value this package gave before the
+    function existed."""
+    v = as_real(v, "normv").reshape(-1)
+    if 2 <= v.size <= 276 and np.all(np.isfinite(v)):
+        return math.hypot(*[float(t) for t in v])
+    return float(np.linalg.norm(v))
+
+
 def dot3(a, b):
     """MATLAB's scalar product of two 3-vectors: `a.'*b`, `a*b.'` of a row and a column, `dot(a, b)`.  Measured
     (ref/mlab/mlab_small.mat, 3000 of 3000 cases): the second and third products are added first, then the first,

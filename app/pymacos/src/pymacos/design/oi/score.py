@@ -24,13 +24,18 @@ Engine calls, MATLAB to pymacos (the direction of a ray read from the engine is 
   macos.get_ray_info(n)     -> macos.getRayInfo(n)  returns (pos 3xN m, dir 3xN, opl [1xN] m cumulative,
                                ok_trace, ok_pass); MATLAB's opl is N x 1, here raveled to (N,).  Paired here (D2a
                                read pos and dir only): the MATLAB's `r.opl = opl(:)`, ok_trace and ok_pass as logical."""
+import math
 import os
 import tempfile
 
 import numpy as np
 
 from .. import session
+from .. import mlmath as _mm
+from ..mlab import mmean
+from ..mlsolve import solve as _mlsolve
 from ..strict import strict_refs, strict_rungs
+from ..telescope.mlinalg import dot3, norm3, normv
 from .firstorder import emit_src_, standoff_, tancomp_
 
 
@@ -60,7 +65,7 @@ def oi_score(txt0, G, fields_deg, aiming="native", anchor="perfield", rays=False
 def _oi_score_body(txt0, tmp, G, fields_deg, aiming, anchor, rays, resid):
     """The body of oi_score.m after the temporary file is named (lines 59 to 140); tmp is a path in a folder that
     the caller removes (MATLAB's onCleanup(delete_if_))."""
-    Nd = np.asarray(G["fpa"]["psi"], float).ravel() / np.linalg.norm(np.asarray(G["fpa"]["psi"], float).ravel())
+    Nd = np.asarray(G["fpa"]["psi"], float).ravel() / norm3(np.asarray(G["fpa"]["psi"], float).ravel())
     Vd = np.asarray(G["fpa"]["Vpt"], float).ravel()
     K = fields_deg.shape[0]
     out = dict(wfe_cen_nm=np.full(K, np.nan), wfe_chf_nm=np.full(K, np.nan), nrays=np.zeros(K),
@@ -74,9 +79,9 @@ def _oi_score_body(txt0, tmp, G, fields_deg, aiming, anchor, rays, resid):
         fc = np.mean(np.array([np.min(fields_deg, axis=0), np.max(fields_deg, axis=0)]), axis=0)
         dc = tancomp_(fc[0], fc[1])
         sc, _ = aimed_trace_(txt0, tmp, G, dc, aiming)
-        bx = np.arcsin(dc[0])
-        by = np.arcsin(dc[1])
-        dp = np.array([np.sin(bx + 1e-5), np.sin(by), np.sqrt(1 - (np.sin(bx + 1e-5) * np.sin(bx + 1e-5)) - (np.sin(by) * np.sin(by)))])
+        bx = _mm.asin(dc[0])
+        by = _mm.asin(dc[1])
+        dp = np.array([_mm.sin(bx + 1e-5), _mm.sin(by), np.sqrt(1 - (_mm.sin(bx + 1e-5) * _mm.sin(bx + 1e-5)) - (_mm.sin(by) * _mm.sin(by)))])
         sp, _ = aimed_trace_(txt0, tmp, G, dp, aiming)
         if sc is not None and sp is not None:
             Xshared = fex_cross_(sc["pos"][:, 0], sc["dir"][:, 0], sp["pos"][:, 0], sp["dir"][:, 0])
@@ -93,9 +98,9 @@ def _oi_score_body(txt0, tmp, G, fields_deg, aiming, anchor, rays, resid):
 
         if Xshared is None:
             # probe chief (x-angle offset) for the exit-pupil anchor
-            bx = np.arcsin(dq[0])
-            by = np.arcsin(dq[1])
-            dp = np.array([np.sin(bx + 1e-5), np.sin(by), np.sqrt(1 - (np.sin(bx + 1e-5) * np.sin(bx + 1e-5)) - (np.sin(by) * np.sin(by)))])
+            bx = _mm.asin(dq[0])
+            by = _mm.asin(dq[1])
+            dp = np.array([_mm.sin(bx + 1e-5), _mm.sin(by), np.sqrt(1 - (_mm.sin(bx + 1e-5) * _mm.sin(bx + 1e-5)) - (_mm.sin(by) * _mm.sin(by)))])
             sp, _ = aimed_trace_(txt0, tmp, G, dp, aiming)
             if sp is None:
                 continue
@@ -114,7 +119,7 @@ def _oi_score_body(txt0, tmp, G, fields_deg, aiming, anchor, rays, resid):
                 warn_complex_(q + 1)
                 continue
             W = np.real(W)
-            w2 = W[:, 1] - np.mean(W[:, 1])                       # piston out, metres
+            w2 = W[:, 1] - mmean(W[:, 1])                       # piston out, metres
             rfull = np.zeros(len(ok) - 1)
             rfull[ok[1:]] = w2 * 1e9                              # nm, by ray id
             rcell[q] = rfull
@@ -127,7 +132,7 @@ def _oi_score_body(txt0, tmp, G, fields_deg, aiming, anchor, rays, resid):
         out["aim_miss"][q] = missq
         p1 = sq["pos"][:, 0]
         d1 = sq["dir"][:, 0]
-        out["cFP"][:, q] = p1 + d1 * (np.dot(Nd, Vd - p1) / np.dot(Nd, d1))
+        out["cFP"][:, q] = p1 + d1 * (dot3(Nd, Vd - p1) / dot3(Nd, d1))
         out["chief_dir"][:, q] = d1                               # post-M3 chief (exit) direction
 
         if rays:
@@ -172,7 +177,7 @@ def aimed_trace_(txt0, tmp, G, cdir, aiming, want_miss=False):
                 _rms, nrays2, _npts = m.trace_rays(2)
                 pos2, _d2, _o2, _k2, _p2 = m.getRayInfo(int(nrays2))
             pos2 = np.array(pos2, float)
-            miss = float(np.linalg.norm(pos2[0:2, 0] - np.asarray(G["stopC"], float).ravel()[0:2]))
+            miss = normv(pos2[0:2, 0] - np.asarray(G["stopC"], float).ravel()[0:2])
     elif aiming == "newton":
         p0, aim = aim_newton_(txt0, tmp, G, cdir, seed)
         emit_src_(txt0, tmp, p0, cdir)
@@ -230,27 +235,24 @@ def aim_newton_(txt0, tmp, G, cdir, seed):
     """aim_newton_ (oi_score.m lines 211 to 228): two-variable Newton aiming of the launch point (x, y; m) so that
     the chief crosses the stop plane at the stop centre: finite-difference Jacobian (h = 1e-4 m), tolerance 1e-9 m,
     at most 8 steps.  Returns (p0 (3, m), aim dict with niter and miss (m)).  A singular J: MATLAB's backslash
-    warns and goes on with Inf or NaN; here the step is NaN (as D2a's newton_), no error (no stored answer)."""
+    warns and goes on with Inf or NaN; here the step is Inf/NaN too (mlsolve; as D2a's newton_), no error (no stored answer)."""
     p0 = np.array(seed, float)
     h = 1e-4
     tol = 1e-9
     aim = dict(niter=0, miss=np.inf)
     r0 = stop_miss_(txt0, tmp, G, p0, cdir)
-    if np.linalg.norm(r0) >= tol:
+    if normv(r0) >= tol:
         rx = stop_miss_(txt0, tmp, G, p0 + np.array([h, 0.0, 0.0]), cdir)
         ry = stop_miss_(txt0, tmp, G, p0 + np.array([0.0, h, 0.0]), cdir)
         J = np.column_stack([(rx - r0) / h, (ry - r0) / h])
         for it in range(1, 9):
-            try:
-                dp = -np.linalg.solve(J, r0)                  # MATLAB: -J\r0 (square: LU)
-            except np.linalg.LinAlgError:                     # MATLAB warns (singular) and goes on with Inf/NaN
-                dp = np.array([np.nan, np.nan])
+            dp = _mlsolve(-J, r0)                             # MATLAB: -J\r0 is (-J)\r0 (square: LU); a singular J warns and gives Inf/NaN as MATLAB (no LinAlgError can come)
             p0 = p0 + np.array([dp[0], dp[1], 0.0])
             r0 = stop_miss_(txt0, tmp, G, p0, cdir)
             aim["niter"] = it
-            if np.linalg.norm(r0) < tol:
+            if normv(r0) < tol:
                 break
-    aim["miss"] = float(np.linalg.norm(r0))
+    aim["miss"] = normv(r0)
     return p0, aim
 
 
@@ -277,15 +279,15 @@ def fex_cross_(p1, d1, p2, d2):
     """fex_cross_ (oi_score.m lines 255 to 271): the exit-pupil anchor (3, m): the midpoint of the closest points of
     the two chief lines (position p, direction d).  PARALLEL chiefs (a telecentric exit beam, exit pupil at
     infinity): the anchor goes 1e3 m up the chief (NOT oi_close's: that returns p1)."""
-    d1 = d1 / np.linalg.norm(d1)
-    d2 = d2 / np.linalg.norm(d2)
+    d1 = d1 / norm3(d1)
+    d2 = d2 / norm3(d2)
     w0 = p1 - p2
-    b = np.dot(d1, d2)
+    b = dot3(d1, d2)
     den = 1 - (b * b)
     if abs(den) < 1e-14:
         return p1 - 1e3 * d1
-    s1 = (b * np.dot(d2, w0) - np.dot(d1, w0)) / den
-    s2 = (np.dot(d2, w0) - b * np.dot(d1, w0)) / den
+    s1 = (b * dot3(d2, w0) - dot3(d1, w0)) / den
+    s2 = (dot3(d2, w0) - b * dot3(d1, w0)) / den
     return 0.5 * ((p1 + d1 * s1) + (p2 + d2 * s2))
 
 

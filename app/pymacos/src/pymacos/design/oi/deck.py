@@ -9,6 +9,7 @@ a file (no MATLAB counterpart)."""
 import numpy as np
 
 from ..errors import DesignError
+from ..telescope.mlinalg import norm3
 from .geometry import cosd, nonempty, sind
 
 
@@ -80,7 +81,7 @@ def deck_text(X):
 
     s += elt_mirror_(3, "M2", X, M[1], abs(z_m3 - z_m2), 2)
     fv = np.asarray(X["fpa"]["Vpt"], float).ravel()
-    s += elt_mirror_(4, "M3", X, M[2], float(np.linalg.norm(fv - M[2]["Vpt"])), 3)
+    s += elt_mirror_(4, "M3", X, M[2], norm3(fv - M[2]["Vpt"]), 3)
 
     s += "             iElt=  5\n"
     s += "          EltName=  FP\n"

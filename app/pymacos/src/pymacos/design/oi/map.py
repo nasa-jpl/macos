@@ -9,6 +9,7 @@ Local functions of the MATLAB file: fill_ is `deck.fill` (D2a: the same text), i
 import numpy as np
 
 from ..errors import DesignError
+from ..mlab import mmean, mstd
 from .deck import deck_text
 from .deck import fill as fill_
 from .geometry import oi_fieldset
@@ -49,8 +50,8 @@ def oi_map(X, G, P, offset_deg, deck_txt=None):
     im = int(np.nanargmax(v))                         # MATLAB max ignores NaN and takes the first maximum
     mx = float(v[im])
     wfin = Wf[finf]                                   # W(fin) in MATLAB's column order
-    mp = dict(W=W, XG=XG, YG=YG, max_nm=mx, avg_nm=float(np.mean(wfin)),
-              std_nm=float(np.std(wfin, ddof=1)) if wfin.size > 1 else 0.0, min_nm=float(np.min(wfin)),
+    mp = dict(W=W, XG=XG, YG=YG, max_nm=mx, avg_nm=mmean(wfin),
+              std_nm=mstd(wfin) if wfin.size > 1 else 0.0, min_nm=float(np.min(wfin)),
               max_at=np.array([XG.flatten(order="F")[im], YG.flatten(order="F")[im]]),
               wfe_cen_nm=sc["wfe_cen_nm"], fields=F, n_fields=nfld, n_failed=nbad, valid=nbad == 0)
     # numeric self-check: the stats must describe W (oi_map_fig.m lines 76 to 77)

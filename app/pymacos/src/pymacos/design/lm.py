@@ -26,8 +26,13 @@ Units: whatever the caller's: u is dimensionless; rq and the residuals carry the
 from collections import namedtuple
 from dataclasses import dataclass
 
+import math
+
 import numpy as np
 import scipy.linalg
+
+from .mlab import mmean
+from .telescope.mlinalg import normv
 
 Ev = namedtuple("Ev", "r rq aux")
 
@@ -59,7 +64,7 @@ def qmean(r):
     r = np.asarray(r, float)
     if r.size == 0:
         return float("nan")
-    return float(np.sqrt(np.mean(r * r)))
+    return math.sqrt(mmean(r * r))
 
 
 def _step(JTJ, dJ, JTr, lam, solver="solve"):
@@ -131,7 +136,7 @@ def lm_solve(rfun, nvar, iters, opts=None, *, trust="clip", target=None, merit_s
                 if ok:
                     break
                 continue
-            nd = float(np.linalg.norm(du))
+            nd = normv(du)
             if k == 1:
                 nd_gn = nd
             if nd > o.radius and trust == "fit":
@@ -140,7 +145,7 @@ def lm_solve(rfun, nvar, iters, opts=None, *, trust="clip", target=None, merit_s
                     du = _step(JTJ, dJ, JTr, lam, o.solver)
                     if du is None:
                         du = np.full(int(nvar), np.inf)
-                    nd = float(np.linalg.norm(du))
+                    nd = normv(du)
                     if nd <= o.radius:
                         break
             lam_used = lam
@@ -148,7 +153,7 @@ def lm_solve(rfun, nvar, iters, opts=None, *, trust="clip", target=None, merit_s
                 du = du * (o.radius / nd)
             evn = rfun(u + du)
             acc = qmean(evn.r) < qmean(r)
-            hist["tries"].append(dict(it=it, k=k, lam_in=lam_in, lam_used=lam_used, step=float(np.linalg.norm(du)),
+            hist["tries"].append(dict(it=it, k=k, lam_in=lam_in, lam_used=lam_used, step=normv(du),
                                       accepted=bool(acc), lam_out=None))
             if acc:
                 u = u + du

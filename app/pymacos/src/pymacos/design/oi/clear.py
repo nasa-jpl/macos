@@ -37,7 +37,8 @@ except ImportError:                                 # older scipy
     from scipy.spatial.qhull import QhullError
 
 from .. import session
-from ..mlab import linspace
+from ..mlab import linspace, msum, msum_dim
+from ..telescope.mlinalg import cross3, dot3, norm3, rowtimes3
 from .deck import deck_text
 from .deck import fill as fill_
 from .geometry import nonempty
@@ -113,27 +114,27 @@ def oi_clear(X, G, P, offset_deg):
             mdl = P["clear_footprint"]
         psi = np.asarray(G["fpa"]["psi"], float).ravel()
         nrm = [np.array([0.0, 0.0, 1.0]), np.array([0.0, 0.0, 1.0]), np.array([0.0, 0.0, 1.0]),
-               psi / np.linalg.norm(psi)]
+               psi / norm3(psi)]
         pat = [None] * 4
         for k in range(4):
             pk = []
             for q in range(3):
-                C = np.mean(S[q][k], axis=1)
-                r = 1.15 * mmax(np.linalg.norm(S[q][k] - C.reshape(3, 1), axis=0))
+                C = msum_dim(S[q][k], 2) / S[q][k].shape[1]
+                r = 1.15 * mmax([norm3(c) for c in (S[q][k] - C.reshape(3, 1)).T])
                 n = nrm[k]
                 i0 = int(np.argmin(np.abs(n)))
                 xa = np.zeros(3)
                 xa[i0] = 1.0
-                xa = xa - np.dot(n, xa) * n
-                xa = xa / np.linalg.norm(xa)
-                ya = np.cross(n, xa)
+                xa = xa - dot3(n, xa) * n
+                xa = xa / norm3(xa)
+                ya = cross3(n, xa)
                 V2 = None
                 if mdl == "hull":
                     U2 = np.vstack([xa, ya]) @ (S[q][k] - C.reshape(3, 1))
                     try:
                         kk = convhull_(U2[0, :], U2[1, :])
                         H2 = U2[:, kk]
-                        c2 = np.mean(H2, axis=1, keepdims=True)
+                        c2 = (msum_dim(H2, 2) / H2.shape[1]).reshape(-1, 1)
                         V2 = 1.15 * (H2 - c2) + c2          # same margin as the disk
                     except QhullError:                      # degenerate footprint (MATLAB: convhull errors) -> disk
                         V2 = None
@@ -207,8 +208,8 @@ def seg_patch_min_(A, B, dk, ds):
     n = dk["n"]
 
     # ---- (1) exact piercing test at the plane crossings
-    hA = n @ (A - C)
-    hB = n @ (B - C)
+    hA = rowtimes3(n, A - C)
+    hB = rowtimes3(n, B - C)
     cx = np.nonzero(hA * hB < 0)[0]
     if cx.size:
         sstar = hA[cx] / (hA[cx] - hB[cx])
@@ -219,7 +220,7 @@ def seg_patch_min_(A, B, dk, ds):
             sd = db.copy()
             sd[ins] = -db[ins]
         else:
-            sd = np.linalg.norm(v - n.reshape(3, 1) * (n @ v), axis=0) - dk["r"]
+            sd = np.array([norm3(c) for c in (v - n.reshape(3, 1) * rowtimes3(n, v)).T]) - dk["r"]
         dm = mmin(sd)
         if dm < 0:
             return dm                                      # pierced: deepest penetration, signed
@@ -227,7 +228,7 @@ def seg_patch_min_(A, B, dk, ds):
         dm = np.inf
 
     # ---- (2) length-scaled proximity sampling
-    ns = int(np.fmin(4001, np.fmax(51, np.ceil(mmax(np.linalg.norm(B - A, axis=0)) / ds))))   # NaN-ignoring
+    ns = int(np.fmin(4001, np.fmax(51, np.ceil(mmax([norm3(c) for c in (B - A).T]) / ds))))   # NaN-ignoring
     ss = linspace(0.0, 1.0, ns)
     step = 128
     for i0 in range(0, ns, step):
@@ -258,7 +259,7 @@ def poly_bdist_(U2, V2):
     db = np.full(N, np.inf)
     inside = np.ones(N, bool)
     Vn = V2[:, list(range(1, M)) + [0]]
-    sgn = np.sign(np.sum(V2[0, :] * Vn[1, :] - Vn[0, :] * V2[1, :]))     # winding
+    sgn = np.sign(msum(V2[0, :] * Vn[1, :] - Vn[0, :] * V2[1, :]))     # winding
     if sgn == 0:
         sgn = 1.0
     eps = np.finfo(float).eps

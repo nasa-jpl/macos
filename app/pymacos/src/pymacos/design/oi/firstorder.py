@@ -15,6 +15,7 @@ Engine calls, MATLAB to pymacos (the direction of a ray read from the engine is 
   macos.get_ray_info(nRays)   -> macos.getRayInfo(nRays)     returns (pos 3xN m, dir 3xN, opl, ok_trace, ok_pass)
                                  (MATLAB's .pos(:,1) = pos[:, 0]; ray 1 is the chief ray)"""
 import copy
+import math
 import os
 import re
 import tempfile
@@ -23,6 +24,9 @@ import numpy as np
 
 from .. import session
 from ..errors import DesignError
+from ..mlab import msum, msum_dim
+from ..mlsolve import solve as _mlsolve
+from ..telescope.mlinalg import dot3, norm3, normv
 from .deck import deck_text, write
 from .geometry import atan2d, mround, oi_standoff, tand
 from .geometry import nonempty as _nonempty
@@ -105,33 +109,31 @@ def trace_(c, t):
 def newton_(f, x0):
     """newton_ (oi_paraxial.m lines 90 to 114): damped Newton with a forward-difference Jacobian (step 1e-9),
     at most 60 iterations, halving the step until the residual shrinks (at most 20 halvings).  A singular Jacobian
-    (numpy raises LinAlgError; MATLAB's backslash warns and returns Inf or NaN) gives a NaN step here and the loop
-    goes on, as MATLAB's does: the iterate becomes non-finite, every residual norm is NaN, no comparison with it is
-    true, the 60 iterations run out and the final check (NaN > 1e-9 is false) raises nothing: x is returned non-finite."""
+    (MATLAB's backslash warns and returns Inf or NaN; so does `mlsolve.solve`) gives a non-finite step and the loop
+    goes on, as MATLAB's does: the iterate becomes non-finite, `normv` of a vector with a NaN is NaN (as numpy's norm), no
+    comparison with it is true, the 60 iterations run out and the final check (NaN > 1e-9 is false) raises nothing: x is
+    returned non-finite."""
     x = np.array(x0, float)
     h = 1e-9
     for _it in range(60):
         r = f(x)
-        if np.linalg.norm(r) < 1e-14:
+        if normv(r) < 1e-14:
             return x
         J = np.zeros((len(r), len(x)))
         for j in range(len(x)):
             xp = x.copy()
             xp[j] = xp[j] + h
             J[:, j] = (f(xp) - r) / h
-        try:
-            dx = -np.linalg.solve(J, r)
-        except np.linalg.LinAlgError:
-            dx = np.full(len(x), np.nan)
+        dx = _mlsolve(-J, r)                          # MATLAB: -J\r is (-J)\r; a singular J warns and gives Inf or NaN (no LinAlgError can come)
         s = 1.0
         for _k in range(20):
-            if np.linalg.norm(f(x + s * dx)) < np.linalg.norm(r):
+            if normv(f(x + s * dx)) < normv(r):
                 break
             s = s / 2
         x = x + s * dx
-    if np.linalg.norm(f(x)) > 1e-9:
+    if normv(f(x)) > 1e-9:
         raise DesignError("oi_paraxial:seed", "first-order seed did not converge (residual %g)"
-                          % np.linalg.norm(f(x)))
+                          % normv(f(x)))
     return x
 
 
@@ -278,7 +280,7 @@ def secant_(f, c0):
 
 def far_fpa_(X, fo):
     """far_fpa_ (oi_close.m lines 146 to 150): a crude axial FP (m), only used while measuring chiefs."""
-    z_m3 = X["z_m1"] + float(np.sum(X["spacings"]))
+    z_m3 = X["z_m1"] + msum(np.asarray(X["spacings"], float))
     return dict(Vpt=np.array([0.0, 0.0, z_m3 - abs(fo["BFD_m"])]), psi=np.array([0.0, 0.0, 1.0]))
 
 
@@ -337,7 +339,7 @@ def stop_for_exit_(X, P, cdir, fo, z_stop):
     the aimed box-centre chief must exit along P['exit_dir'].  Signed error = Y-Z exit angle minus the pin's (deg);
     secant from the EP-construction seed X['stopC'][1] (step -0.02 m), at most 12 iterations, stop when the error is
     below 1e-5 deg.  If the final error exceeds 1e-2 deg, or is NaN, the function returns the seed (NON-FATAL, as MATLAB)."""
-    ed = np.asarray(P["exit_dir"], float).ravel() / np.linalg.norm(P["exit_dir"])
+    ed = np.asarray(P["exit_dir"], float).ravel() / norm3(P["exit_dir"])
     tgt = atan2d(ed[1], ed[2])
     f = lambda yy: exit_ang_(X, P, cdir, fo, yy, z_stop) - tgt
     y0 = X["stopC"][1]
@@ -369,7 +371,7 @@ def exit_ang_(X, P, cdir, fo, yy, z_stop):
     Xt["stopC"] = np.array([0.0, yy, z_stop])
     _pc, dc = exit_chief_(Xt, P, cdir, fo)
     a = atan2d(dc[1], dc[2])
-    ed = np.asarray(P["exit_dir"], float).ravel() / np.linalg.norm(P["exit_dir"])
+    ed = np.asarray(P["exit_dir"], float).ravel() / norm3(P["exit_dir"])
     tgt = atan2d(ed[1], ed[2])
     a = a - 360 * mround((a - tgt) / 360)
     return a
@@ -420,7 +422,8 @@ def stop_semi_(X, P):
     Q = np.asarray(pos, float)[0:2, ok]
     if Q.shape[1] == 0:                # MATLAB: max of an empty vecnorm is [] and the closure goes on
         return None
-    return float(np.max(np.linalg.norm(Q - np.mean(Q, axis=1, keepdims=True), axis=0)))
+    Qc = Q - (msum_dim(Q, 2) / Q.shape[1]).reshape(-1, 1)         # Q - mean(Q, 2)
+    return float(np.max([normv(c) for c in Qc.T]))      # max(vecnorm(., 2, 1)), 2-vectors
 
 
 def delete_(p):
@@ -486,19 +489,19 @@ def tancomp_(xan_deg, yan_deg):
     """tancomp_ (oi_close.m lines 300 to 303): unit direction (3,) of the field angles (deg): [tand(x), tand(y), 1]
     normalized."""
     d = np.array([tand(xan_deg), tand(yan_deg), 1.0])
-    return d / np.linalg.norm(d)
+    return d / norm3(d)
 
 
 def fex_cross_(p1, d1, p2, d2):
     """fex_cross_ (oi_close.m lines 305 to 312): the point (3, m) midway between the closest points of two lines
     (position p, direction d); p1 when the lines are parallel to 1e-14."""
-    d1 = d1 / np.linalg.norm(d1)
-    d2 = d2 / np.linalg.norm(d2)
+    d1 = d1 / norm3(d1)
+    d2 = d2 / norm3(d2)
     w0 = p1 - p2
-    b = np.dot(d1, d2)
+    b = dot3(d1, d2)
     den = 1 - (b * b)
     if abs(den) < 1e-14:
         return p1
-    s1 = (b * np.dot(d2, w0) - np.dot(d1, w0)) / den
-    s2 = (np.dot(d2, w0) - b * np.dot(d1, w0)) / den
+    s1 = (b * dot3(d2, w0) - dot3(d1, w0)) / den
+    s2 = (dot3(d2, w0) - b * dot3(d1, w0)) / den
     return 0.5 * ((p1 + d1 * s1) + (p2 + d2 * s2))

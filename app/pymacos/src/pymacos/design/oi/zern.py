@@ -16,7 +16,8 @@ import copy
 
 import numpy as np
 
-from ..mlab import linspace
+from .. import mlmath as _mm
+from ..mlab import linspace, lsq
 from ..mlmath import power as _pw   # MATLAB's x^n: the correctly rounded whole power
 from .deck import deck_text
 from .deck import fill as fill_
@@ -53,7 +54,7 @@ def oi_zern_seed(X, P, modes=None):
             r = rho * lMon
             sag = A[0] * _pw(r, 4) + A[1] * _pw(r, 6) + A[2] * _pw(r, 8)
             B = np.column_stack([np.ones_like(rho), rho * rho] + [Rsym[k] for k in ksym])
-            c = np.linalg.lstsq(B, sag, rcond=None)[0]
+            c = lsq(B, sag)
             # SIGN: engine aspheres sag along +psi (AsphCoef = -ASP, the Stage-0 convention) while Zernike sag
             # rides +zMon = -psi, so reproducing the asphere requires NEGATED coefficients.
             for i in range(len(ksym)):
@@ -84,5 +85,5 @@ def footprints_(X, P):
         # vertex-radial extent (the Zernike rho is about pMon = the vertex): the unit disk must COVER the offset
         # footprint or the peak-normalized modes extrapolate wildly outside rho = 1.
         yde = np.asarray(Xc["yde"], float).ravel()
-        h[m] = float(np.max(np.hypot(Q[0, :] - 0, Q[1, :] - yde[m])))
+        h[m] = float(np.max(_mm.hypot(Q[0, :] - 0, Q[1, :] - yde[m])))
     return h

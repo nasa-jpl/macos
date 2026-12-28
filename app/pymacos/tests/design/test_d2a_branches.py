@@ -78,8 +78,9 @@ def test_paraxial_with_requested_bfd():
 
 
 def test_newton_singular_matrix_goes_on_with_nan():
-    """A singular Jacobian (the residual's slope is 0, and it is NaN once x is): numpy raises LinAlgError where MATLAB's backslash
-    warns; the loop goes on and returns non-finite x without an error (NaN > 1e-9 is false)."""
+    """A singular Jacobian (the residual's slope is 0, and it is non-finite once x is): MATLAB's backslash warns and gives Inf or
+    NaN, and so does `mlsolve.solve` (a DesignWarning, no exception); the loop goes on and returns non-finite x without an error
+    (the norm of a vector holding a NaN is NaN, and NaN > 1e-9 is false)."""
     x = fo_mod.newton_(lambda c: np.array([1.0, 1.0]) + 0.0 * c[0], np.array([1.0, 1.0]))
     assert not np.all(np.isfinite(x))
 

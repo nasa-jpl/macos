@@ -10,6 +10,8 @@ import math
 
 import numpy as np
 
+from .. import mlmath as _mm
+from ..telescope.mlinalg import dot3, norm3
 from .clear import oi_clear
 from .deck import deck_text
 from .deck import fill as fill_
@@ -55,8 +57,8 @@ def oi_gates(X, G, P, offset_deg):
         gt["exit_ang_deg"] = atan2d(ex_d[1], ex_d[2])
         if nonempty(P.get("exit_dir")):
             ed = np.asarray(P["exit_dir"], float).ravel()
-            ed = ed / np.linalg.norm(ed)
-            gt["exit_err_deg"] = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(ed, ex_d))))))
+            ed = ed / norm3(ed)
+            gt["exit_err_deg"] = _mm.acosd(max(-1.0, min(1.0, dot3(ed, ex_d))))
             gt["exit_pass"] = bool(gt["exit_err_deg"] <= P["exit_tol_deg"])
         else:
             gt["exit_err_deg"] = np.nan
