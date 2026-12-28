@@ -33,7 +33,7 @@ run(fullfile(pwd,'freeform_unobscured.m'));
 
 ![](media/p2_freeform_unobscured_fig.png)
 
-**FIGURE 33** RMS wavefront error over the ±1′ field after the field polish (`freeform_unobscured_wfe.png`), waves at 500 nm.
+**FIGURE 37** RMS wavefront error over the ±1′ field after the field polish (`freeform_unobscured_wfe.png`), waves at 500 nm.
 
 **The number it reproduces.** Figuring each mirror alone leaves %pin:p2_freeform_unobscured_start% waves at the field center; the one polish over the field then takes the worst point from %pin:p2_freeform_unobscured_worst0% to %pin:p2_freeform_unobscured_worst% waves, %pin:p2_freeform_unobscured_area% area-weighted over ±1′: diffraction limited at 500 nm over the design field. The README has the wavefront by field ring with peak-to-valley, and the folds measured for the packaging trade.
 

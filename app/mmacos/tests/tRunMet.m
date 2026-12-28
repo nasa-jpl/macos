@@ -49,6 +49,7 @@ classdef tRunMet < matlab.unittest.TestCase
             % one 20x20 field, column-major pixel order == row order
             ox.per_field_dwdx = {ox.dwdxall};
             ox.per_field_w_nom_2d = {zeros(20, 20)};
+            ox.per_field_mask_2d = {true(20, 20)};   % every pixel carries a ray
             tc.jac = ox;
         end
     end
@@ -367,6 +368,67 @@ classdef tRunMet < matlab.unittest.TestCase
             tc.verifyEqual(un.wave_unit, 'mm');
         end
 
+        function test_tilt_split_on_a_pupil_inside_its_canvas(tc)
+            % The real case: the pupil is a disk inside the map's canvas and
+            % the map reads 0 outside it, so the rows' pixels come from the
+            % valid-ray mask.  Columns that are pure tilt over that disk must
+            % land in the tilt part, and columns with no piston or tilt in the
+            % non-tilt part.  (Counting the map's finite pixels gave the whole
+            % canvas, the split fell back to piston-only, and the tilt columns
+            % were counted as non-tilt.)
+            wd = tempname; mkdir(wd);
+            cwd = onCleanup(@() rmdir(wd, 's'));
+            res_root = repo_root_();   % the repository root
+            copyfile(tc.seg.in, fullfile(wd, 'pie.in'));
+            copyfile(tc.seg.hx, fullfile(wd, 'pieHx.m'));
+            copyfile(fullfile(res_root, 'tools', 'segmirmaker', 'test_in', ...
+                'flat.txt'), fullfile(wd, 'flat.txt'));
+            % the pupil: an ellipse off the canvas centre, so a wrong pixel
+            % order (row-major, or the transposed map's) spans other columns
+            [I, J] = ndgrid(1:24, 1:24);
+            M = ((I - 10.5) / 8).^2 + ((J - 14.5) / 5).^2 <= 1;
+            tc.assertFalse(isequal(M, M.'), 'the mask must not be symmetric');
+            ri = I(M);  ci = J(M);  nr = nnz(M);       % column-major, as the rows
+            T = [ones(nr, 1), ri - mean(ri), ci - mean(ci)];
+            nc = size(tc.jac.dwdxall, 2);
+            rng(5);
+            Bt = T(:, 2:3) * randn(2, nc);             % pure tilt
+            Bn = randn(nr, nc);  Bn = Bn - T * (T \ Bn); % no piston, no tilt
+            % cases 3 and 4: the same harvest delivered with orient 'xy' (the
+            % maps transposed, the rows still in the raw order)
+            names = {'tilt', 'nontilt', 'tilt_xy', 'nontilt_xy'};
+            B = {Bt, Bn, Bt, Bn};
+            ws = warning('error', 'run_met:detiltFallback');
+            restore = onCleanup(@() warning(ws));
+            for kk = 1:4
+                k = 2 - mod(kk, 2);                    % 1 tilt, 2 non-tilt
+                jb = tc.jac;
+                jb.dwdxall = B{kk};
+                jb.per_field_dwdx = {B{kk}};
+                jb.per_field_w_nom_2d = {zeros(24, 24)};
+                jb.per_field_mask_2d = {M};
+                if kk > 2
+                    jb.opd_orient = 'xy';
+                    jb.per_field_mask_2d = {M.'};
+                end
+                run_met(fullfile(wd, 'pie.in'), ...
+                    'hx', fullfile(wd, 'pieHx.m'), 'jac', jb, ...
+                    'hub', 8, 'aft', 11, 'r_extra', 100, 'min_sep', 30, ...
+                    'optimize', false, 'mc', 0, 'verbose', false, 'name', names{kk});
+                S = load(fullfile(wd, [names{kk} '_met.mat']), 'merits');
+                mt = S.merits;
+                tc.verifyEqual(mt.tilt_split, 'pupil', names{kk});
+                tc.verifyGreaterThan(mt.prior, 0, names{kk});
+                if k == 1
+                    tc.verifyEqual(mt.prior_tilt, mt.prior, 'RelTol', 1e-9);
+                    tc.verifyLessThan(mt.prior_dt, 1e-9 * mt.prior);
+                else
+                    tc.verifyEqual(mt.prior_dt, mt.prior, 'RelTol', 1e-9);
+                    tc.verifyLessThan(mt.prior_tilt, 1e-9 * mt.prior);
+                end
+            end
+        end
+
         function test_tilt_split_fallback_is_reported(tc)
             % A harvest whose pupil map cannot give one coordinate per
             % Jacobian row (100 pixels for 400 rows) leaves only the piston-only removal: run_met says so
@@ -380,6 +442,7 @@ classdef tRunMet < matlab.unittest.TestCase
                 'flat.txt'), fullfile(wd, 'flat.txt'));
             jb = tc.jac;
             jb.per_field_w_nom_2d = {zeros(10, 10)};
+            jb.per_field_mask_2d = {true(10, 10)};
             tc.verifyWarning(@() run_met(fullfile(wd, 'pie.in'), ...
                 'hx', fullfile(wd, 'pieHx.m'), 'jac', jb, ...
                 'hub', 8, 'aft', 11, 'r_extra', 100, 'min_sep', 30, ...

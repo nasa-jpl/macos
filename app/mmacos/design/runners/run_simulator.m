@@ -217,8 +217,14 @@ function art = run_simulator(seg_in, opts)
 %     'verbose'     (default true)
 %
 %   art: .table (per-frame metrics), .t, .rms_wfe_unc, .rms_wfe_corr,
-%        .strehl_unc, .strehl_corr, .strehl_bb, .u, .u_bodies,
-%        .m_hist, .frames_dir, .gif, .report, .mat.
+%        .pv_wfe_unc, .pv_wfe_corr, .strehl_unc, .strehl_corr,
+%        .strehl_bb, .u, .u_bodies, .m_hist, .frames_dir, .gif, .report,
+%        .mat.
+%   Each rms is that of ONE map, the wavefront's change from the baseline
+%   at the center field over the rays both traces pass (nm; the mean
+%   removed under 'piston','remove'), and has its peak to valley beside
+%   it, over the same rays: the table's pv_* columns, .pv_wfe_*, the
+%   frames' labels.
 %   The report has a UNITS block and the artifact carries `units`.
 %
 %   See also: run_compare, run_met, run_sensitivities,
@@ -426,6 +432,7 @@ end
 
 %% -- [2] simulation baseline ------------------------------------------
 chx = {};  chz = {};  chg = {};              % filled by load_sim_rx_
+xp_how = 'file';                             % and the exit pupil's verdict
 Wb = [];  maskb = [];
 load_sim_rx_();
 n_elt = m.num_elt();
@@ -460,6 +467,22 @@ say(['[1] baseline on %s: %d rays in pupil; psf @ elt %d, peak %.3g;\n' ...
     strtrim(sprintf('%g ', wband)), opts.npix, pix_dx*1e6, ...
     iif_(engine_l, '', ' (grid Rx: no metrology)'), ...
     iif_(engine_l, 'cross-checked (corrected leg)', 'model-only'));
+W0j = ox.per_field_w_nom_2d{icf};
+base_vs_harvest = [NaN NaN];
+if isequal(size(W0j), size(Wb))
+    % the engine's baseline against the map the harvest recorded for the
+    % center field: the two agree when both are read on the same sphere
+    hmask = W0j ~= 0;
+    if isfield(ox, 'per_field_mask_2d') && ~isempty(ox.per_field_mask_2d)
+        hmask = logical(ox.per_field_mask_2d{icf});
+    end
+    bcm = maskb & hmask;
+    dB = (Wb(bcm) - W0j(bcm)) * cbm;  dB = dB - mean(dB);
+    base_vs_harvest = [rms_(dB), pv_(dB)] * 1e9;                  % nm
+end
+say(['    exit pupil: %s; engine baseline less the harvest''s nominal map:\n' ...
+     '    %.3g nm rms, %.3g nm PV (mean removed)\n'], ...
+    xp_txt_(xp_how), base_vs_harvest(1), base_vs_harvest(2));
 say('[2] channels in motion: %d rigid, %d zernike, %d grid\n', ...
     numel(chx), numel(chz), numel(chg));
 
@@ -470,7 +493,7 @@ say('[2] channels in motion: %d rigid, %d zernike, %d grid\n', ...
 % perfect" -- the first frames stand uninitialized before control turns
 % on), so Uh = 0 for t < wof and the corrected leg == uncorrected there.
 tv = (0:T) * dt;
-rms_unc = zeros(1, T+1);
+rms_unc = zeros(1, T+1);  pv_unc = zeros(1, T+1);
 st_unc = ones(1, T+1);
 dWu_hist = cell(1, T);
 U = zeros(6*nb, 1);
@@ -481,6 +504,7 @@ if opts.wfc
     for t = 1:T
         dWu_hist{t} = engine_delta_(t, zeros(6*nb, 1));
         rms_unc(t+1) = rms_(dWu_hist{t}(isfinite(dWu_hist{t}))) * 1e9;
+        pv_unc(t+1) = pv_(dWu_hist{t}(isfinite(dWu_hist{t}))) * 1e9;
         st_unc(t+1) = strehl_opd_(dWu_hist{t}, wvl0_m);
         if t == 1                              % as-deployed display frame
             Pdep = macos.intensity(psf_elt);
@@ -509,9 +533,11 @@ if opts.wfc
     u = ridge_(w1);
     U(ucols) = u;
     say(['    initial wavefront control @ frame %d (t=%g s): uncorrected w ' ...
-         'rms %.4g um -> predicted residual %.4g nm\n    (u on %d bodies, ' ...
+         'rms %.4g um (PV %.4g) -> predicted residual %.4g nm (PV %.4g)\n' ...
+         '    (u on %d bodies, ' ...
          'ridge %.1g, %d/%d directions with sv > lam, |u| max %.4g)\n'], ...
-        wof, wof*dt, rms_(w1)*1e6, rms_(w1 + Bu*u)*1e9, numel(control), ...
+        wof, wof*dt, rms_(w1)*1e6, pv_(w1)*1e6, rms_(w1 + Bu*u)*1e9, ...
+        pv_(w1 + Bu*u)*1e9, numel(control), ...
         opts.wfc_tol, nnz(sv > lam), numel(sv), max(abs(u)));
     % clean engine state for pass 2: the +-u toggle must never happen
     % (see the two-pass note in the header)
@@ -530,8 +556,9 @@ if opts.wfc
         wk = wvec_(engine_delta_(wof, U));
         du = ridge_(wk);
         U(ucols) = U(ucols) + du;
-        say('    wfc iteration %d: engine residual %.4g nm -> update |du| max %.4g\n', ...
-            it, rms_(wk)*1e9, max(abs(du)));
+        say(['    wfc iteration %d: engine residual %.4g nm rms (PV %.4g) ' ...
+             '-> update |du| max %.4g\n'], ...
+            it, rms_(wk)*1e9, pv_(wk)*1e9, max(abs(du)));
     end
 else
     say('[3] wfc off: open-loop only (single pass, legs identical)\n');
@@ -661,17 +688,20 @@ vis = 'off';  if opts.visible, vis = 'on'; end
 fg = figure('Visible', vis, 'Position', [40 60 1500 880], 'Color', 'w');
 fig_closer = onCleanup(@() close(fg));
 
-rms_cor = zeros(1, T+1);
+rms_cor = zeros(1, T+1);  pv_cor = zeros(1, T+1);
 st_cor = ones(1, T+1);  st_bb = ones(1, T+1);
 dWc1 = [];                              % corrected frame-1 increment ref
-Tab = struct('t', {}, 'rms_unc_nm', {}, 'rms_corr_nm', {}, 'w_rel', {}, ...
+Tab = struct('t', {}, 'rms_unc_nm', {}, 'pv_unc_nm', {}, ...
+    'rms_corr_nm', {}, 'pv_corr_nm', {}, 'w_rel', {}, ...
     'strehl_unc', {}, 'strehl_corr', {}, 'strehl_bb', {}, ...
     'l_max_nm', {}, 'e_max_nm', {}, 'l_rel', {});
 % the t=0 (as-deployed) point on both curves is the frame-1 uncorrected
 % state -- no system starts perfect (Dave 2026-07-20)
-if opts.wfc, rms_unc(1) = rms_unc(2);  st_unc(1) = st_unc(2); end
-say(['\n[4]   t(s)  rms_unc(nm) rms_corr(nm)   w_rel   S_unc  S_corr  ' ...
-     'S_bb   |l|max(nm) |e|max(nm)  l_rel\n']);
+if opts.wfc
+    rms_unc(1) = rms_unc(2);  pv_unc(1) = pv_unc(2);  st_unc(1) = st_unc(2);
+end
+say(['\n[4]   t(s)  rms_unc(nm)  pv_unc(nm) rms_corr(nm) pv_corr(nm)   ' ...
+     'w_rel   S_unc  S_corr  S_bb   |l|max(nm) |e|max(nm)  l_rel\n']);
 for t = 0:T
     if t > 0
         dWc = engine_delta_(t, Uh(:, t));
@@ -720,16 +750,22 @@ for t = 0:T
     end
     k = t + 1;
     rms_cor(k) = rms_(dWc(isfinite(dWc))) * 1e9;
+    pv_cor(k) = pv_(dWc(isfinite(dWc))) * 1e9;
     st_cor(k) = strehl_opd_(dWc, wvl0_m);        % exact aperture Strehl
     st_bb(k) = max(C(:)) / c0max;                   % psf-peak (COMPOSE panel only)
-    if ~opts.wfc, rms_unc(k) = rms_cor(k);  st_unc(k) = st_cor(k); end
+    if ~opts.wfc
+        rms_unc(k) = rms_cor(k);  pv_unc(k) = pv_cor(k);  st_unc(k) = st_cor(k);
+    end
     Tab(k) = struct('t', tv(k), 'rms_unc_nm', rms_unc(k), ...
-        'rms_corr_nm', rms_cor(k), 'w_rel', w_rel, ...
+        'pv_unc_nm', pv_unc(k), ...
+        'rms_corr_nm', rms_cor(k), 'pv_corr_nm', pv_cor(k), 'w_rel', w_rel, ...
         'strehl_unc', st_unc(k), 'strehl_corr', st_cor(k), ...
         'strehl_bb', st_bb(k), 'l_max_nm', max([abs(lm); 0])*1e9, ...
         'e_max_nm', max([abs(em); 0])*1e9, 'l_rel', l_rel);
-    say('    %6.0f  %11.4g  %11.4g  %7s  %6.3f  %6.3f  %6.3f  %10.3g %10.3g  %s\n', ...
-        tv(k), rms_unc(k), rms_cor(k), rel_txt_(w_rel), st_unc(k), ...
+    say(['    %6.0f  %11.4g %11.4g  %11.4g %11.4g  %7s  %6.3f  %6.3f  ' ...
+         '%6.3f  %10.3g %10.3g  %s\n'], ...
+        tv(k), rms_unc(k), pv_unc(k), rms_cor(k), pv_cor(k), ...
+        rel_txt_(w_rel), st_unc(k), ...
         st_cor(k), st_bb(k), Tab(k).l_max_nm, Tab(k).e_max_nm, rel_txt_(l_rel));
 
     ttl_tag = '';
@@ -741,7 +777,8 @@ for t = 0:T
     end
     draw_frame_(fg, sprintf('%s | t = %.0f s%s', name, tv(k), ttl_tag), ...
         dWu, dWc, P(ci, cj)/p0max, C/c0max, lm, em, ie_p, ie_g, ie_s, ...
-        tv(1:k), rms_unc(1:k), rms_cor(1:k), st_unc(1:k), st_cor(1:k), ...
+        tv(1:k), rms_unc(1:k), rms_cor(1:k), pv_unc(k), pv_cor(k), ...
+        st_unc(1:k), st_cor(1:k), ...
         st_bb(1:k), cmax_u*1e9, cmax_c*1e9, tv(end), opts.psf_floor, ...
         opts.wfc, yl_l, yl_e, mlbl, opts.wfc_reset_times);
     drawnow;
@@ -762,8 +799,9 @@ end
 for c = [chx, chz, chg], c{1}.ch.restore(); end
 
 %% -- [5] summary + artifacts ------------------------------------------
-say('\n[5] final: rms WFE %.4g nm uncorrected vs %.4g nm corrected;\n', ...
-    rms_unc(end), rms_cor(end));
+say(['\n[5] final: rms WFE %.4g nm (PV %.4g) uncorrected vs %.4g nm ' ...
+     '(PV %.4g) corrected;\n'], ...
+    rms_unc(end), pv_unc(end), rms_cor(end), pv_cor(end));
 say('    Strehl %.4f uncorrected vs %.4f corrected (%.4f broadband); worst w_rel %s\n', ...
     st_unc(end), st_cor(end), st_bb(end), rel_txt_(max([Tab.w_rel])));
 if engine_l
@@ -774,7 +812,8 @@ else
     say('    the engine METcalc/Hx hold met/sensor points rigid for figure states)\n');
 end
 art = struct('table', Tab, 't', tv, 'rms_wfe_unc', rms_unc, ...
-    'rms_wfe_corr', rms_cor, 'strehl_unc', st_unc, 'strehl_corr', st_cor, ...
+    'rms_wfe_corr', rms_cor, 'pv_wfe_unc', pv_unc, 'pv_wfe_corr', pv_cor, ...
+    'strehl_unc', st_unc, 'strehl_corr', st_cor, ...
     'strehl_bb', st_bb, 'u', U(ucols), 'u_bodies', bodies(control), ...
     'u_full', U, 'u_hist', Uh(ucols, :), 'met_loop', ...
     (opts.wfc && opts.met_loop), 'frames_dir', fdir, 'gif', gif_file, ...
@@ -784,6 +823,8 @@ art = struct('table', Tab, 't', tv, 'rms_wfe_unc', rms_unc, ...
     'psf_elt', psf_elt, 'dt', dt, 'engine_l', engine_l);
 art.m_hist = Mh;  art.ts = ts;
 art.units = units_;
+art.exit_pupil = xp_how;                      % 'finder' | 'file' | 'file (...)'
+art.baseline_vs_harvest_nm = base_vs_harvest; % [rms PV], mean removed
 if use_z, art.dmdz = dmz; end
 if use_g, art.dmdgrid = dmg; end
 save(art.mat, '-struct', 'art', '-v7.3');
@@ -795,6 +836,7 @@ say('\nartifacts: %s_sim.mat, frames in %s_sim_frames/%s, this report\n', ...
         m.load_rx(char(sim_rx));
         set_opd_ref_(m, opd_ref);
         if ~isempty(opts.ngridpts), m.set_src_sampling(opts.ngridpts); end
+        xp_how = harvest_exit_pupil(m, ox, 'run_simulator', sim_rx);   % the harvest's sphere
         chx = {};  chz = {};  chg = {};
         xrows = find(any(X ~= 0, 2)).';
         if opts.wfc, xrows = unique([xrows, ucols]); end
@@ -886,6 +928,20 @@ function v = rms_(x)
 if isempty(x), v = 0; else, v = sqrt(mean(x(:).^2)); end
 end
 
+function s = xp_txt_(how)
+% the report's words for harvest_exit_pupil's verdict
+if strcmp(how, 'finder')
+    s = 'placed by the finder, as in the harvest';
+else
+    s = ['the prescription''s own' how(5:end)];
+end
+end
+
+function v = pv_(x)
+% peak to valley of the same values an rms_ is taken over
+if isempty(x), v = 0; else, v = max(x(:)) - min(x(:)); end
+end
+
 function s = strehl_opd_(dW, wvl_m)
 %STREHL_OPD_  Exact aperture Strehl from the OPD deviation (<= 1 always).
 %   S = |<exp(i 2pi W/lambda)>|^2 over the valid pupil pixels, W the
@@ -941,7 +997,7 @@ yl = [-v, v];
 end
 
 function draw_frame_(fg, ttl, dWu, dWc, Pn, Cn, l, e, ie_p, ie_g, ie_s, ...
-    tv, ru, rc, su, sc, sb, cmax_u, cmax_c, t_end, floorv, wfc, ...
+    tv, ru, rc, pu, pc, su, sc, sb, cmax_u, cmax_c, t_end, floorv, wfc, ...
     yl_l, yl_e, mlbl, reset_times)
 %DRAW_FRAME_  One movie frame: OPD unc | OPD corr | PIX | COMPOSE over
 %   m bars over the accumulating rms-WFE / Strehl curves.
@@ -951,10 +1007,10 @@ title(tl, ttl, 'Interpreter', 'none', 'FontWeight', 'bold');
 
 opd_panel_(nexttile(tl, 1, [1 2]), dWu, cmax_u, ...
     iif_(wfc, 'OPD uncorrected', 'OPD (open loop)'), ...
-    sprintf('rms WFE %.4g nm', ru(end)));
+    sprintf('rms WFE %.4g nm, PV %.4g', ru(end), pu));
 opd_panel_(nexttile(tl, 3, [1 2]), dWc, cmax_c, ...
     iif_(wfc, 'OPD corrected', 'OPD (open loop)'), ...
-    sprintf('rms WFE %.4g nm', rc(end)));
+    sprintf('rms WFE %.4g nm, PV %.4g', rc(end), pc));
 
 ax = nexttile(tl, 5, [1 2]);
 imagesc(ax, log10(max(Pn, floorv)));

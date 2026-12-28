@@ -163,6 +163,48 @@ The report on Dave's return gathers this list (BRIEF_to_mmacos_manual.md, Report
   `tg_psi_dm` / `tg_psi_dm_v2`'s registration gates (intensity zero after load_rx with POLARIZATION in
   force, (ooo)) pass since the engine fix macos c6c83d55 (CCL, 2026-10-24); their pages print the runs.
 
+- **Ch. 5: the tilt columns read zero because the runner's tilt split fell back.**  **RESOLVED 2026-12-25.**
+  `run_met` took each field's pixel coordinates from the nominal map's finite pixels, which are the whole
+  canvas (the map reads 0, not NaN, where no ray lands), so the count never matched the Jacobian's rows and
+  every real harvest fell back to piston only: the tilt columns read zero and the non-tilt columns, the
+  layout optimizer's merit among them, included the tilt.  The split now takes its pixels from the harvest's
+  valid-ray mask (`per_field_indx`).  Chapters 4 to 7 were rerun on that runner.  Chapter 5: the prior splits
+  0.1077 nm tilt / 0.1887 nm non-tilt (it read < 1e-12 / 0.2173); as-built MET-only WEM 15.321 = 7.755 tilt
+  and 13.214 non-tilt; the non-tilt floor with edge sensors and truss 0.0926 -> 0.0001 of the prior; the
+  search, now on a merit without tilt, lands on the same launcher angles, and its engine check reads
+  0.003433 nm (it read 0.0204 with the tilt in).  Chapters 4, 6 and 7: no pinned number moved with this
+  repair.  Before
+  2026-12-24 the chapter's text said the focal plane tracked the image, which holds for the detector's own
+  motions only.
+- **Ch. 6: the comparison's two sides read two reference spheres.**  **RESOLVED 2026-12-25.**  `run_compare`
+  and `run_simulator` read the engine's wavefront on the element before the focal plane as the file holds
+  it; the model's columns were taken on the sphere the finder (FEX) places for the center field.  Both
+  runners now re-issue the stop and call the finder after each load, as the harvest did
+  (`design/runners/harvest_exit_pupil.m`), and print the check.  On the thread, the engine's baseline map
+  less the harvest's nominal map read 40.93 nm rms, 159.6 nm peak to valley on the file's sphere (mean
+  removed, 11950 rays, both prescriptions) and reads 0 on the finder's.  The comparison is of changes, so
+  the chapter's figures moved little: worst figure-mode w 6.12e-04 -> 6.24e-04, scenario A at 400 s
+  0.8971 -> 0.8973 nm, the image's peak 5.82e+03 -> 5.73e+03, and the broadband Strehl ratio 1.0145 ->
+  0.9800 (A) and 0.9852 -> 0.9743 (B); it no longer reads above 1.
+- **Ch. 6 and 7: no peak to valley beside the single-map rms values.**  **RESOLVED 2026-12-25.**  The
+  simulator prints a peak to valley beside each rms of a wavefront map (its table, its control lines, its
+  final line and its frames), and the OPD-reference listing prints one for each map.  Chapter 7's numbers
+  are statistical rms values and take none.
+- **The stored metrology reports of two other examples predate the tilt-split repair.**
+  **HALF RESOLVED 2026-12-25.**  `templates/20_segmentation/zemax_cassegrain`: both reports
+  (`zc_hex1_met_report.txt`, `..._optimize.txt`) are regenerated on the repaired runner.  Every
+  full-wavefront number reproduced, the search landed on the same launcher angles, and the tilt columns
+  now carry tilt (as-built, per unit gauge noise: 1.025 tilt and 1.642 other for MET only).
+  **Open:** `templates/80_end_to_end/e2e6m_r2/r3_met_report.txt`.  It cannot be regenerated alone: its
+  sensitivities harvest is not stored (269 MB), and a harvest made today on the current library is not the
+  stored one of 2026-08-26 (170235 rows against 170286; the grid channel's largest singular value
+  1.424e+03 against 1.148e+03).  On today's harvest the metrology stage's full-wavefront numbers move in
+  the fourth digit (edge + MET 0.864 -> 0.863) and its launcher angles stay; but the example's later
+  stages, its records and its deck were made from the August harvest, so a new R3 report alone would
+  disagree with them.  Decided 2026-12-25: the reports stay, and the example's README says they were made
+  from the August harvest.  Open, as a change of its own: rerun the whole of round 2 on the current
+  library.
+
 ## Questions
 - Authorship / acknowledgment block in the front matter: copied from the MACOS manual as a placeholder.
 - **The thread's error budget (ch. 7):** e2e has no budget stage, and its group table (an allowed sigma per

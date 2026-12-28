@@ -33,6 +33,7 @@ ch01_lost_elt	1
 ch01_obs_type	1
 ch01_hole_r_m	0.232 m
 ch01_agree_rel	< 1e-09
+ch01_wave_ml_unit_nm	0.001 nm
 ch01_ml_ring_n	8
 ch01_ml_inner_n	2
 ch01_ml_inner_frac	0.5

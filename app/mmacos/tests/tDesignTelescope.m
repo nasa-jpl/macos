@@ -1373,6 +1373,8 @@ classdef tDesignTelescope < matlab.unittest.TestCase
             tc.verifyGreaterThan(rep.fno_fp, rep.fno_m1, ...
                 'system f/# must be slower than the primary');
             tc.verifyEqual(numel(rep.wfe_raw), 2);   % center + 1 ring
+            tc.verifyEqual(numel(rep.wfe_pv_raw), 2);   % a peak to valley beside each rms
+            tc.verifyTrue(all(rep.wfe_pv_raw > rep.wfe_raw) && all(rep.wfe_pv_tilt > rep.wfe_tilt));
             tc.verifyGreaterThan(rep.strehl(1), 0);
             tc.verifyLessThanOrEqual(rep.strehl(1), 1 + 1e-6, ...
                 'Strehl is a peak ratio against the unaberrated aperture');

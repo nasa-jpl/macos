@@ -577,6 +577,8 @@ out = apply_opd_convention(out, opts.orient, opts.sign);
 out.reset_xp             = reset_xp_stamp;   % true | false | 'no-effect'
 out.reset_xp_method      = opts.reset_xp_method;
 out.fex_axis             = opts.fex_axis;
+out.stop_elt             = opts.stop_elt;    % the explicit stop the harvest set;
+out.stop_obj_pos         = stop_obj_pos;     % both [] = the deck's own ApStop=
 out.opd_ref              = opd_ref_used;     % 'chief' | 'mean': the reference in force for the harvest
 out = macos.piston(out, getf_(opts, 'piston', 'keep'));   % stamps out.opd_piston (1.2 (www))
 if use_pf, out.pf_scope = opts.pf_scope; end

@@ -1,11 +1,18 @@
 function M = ctb_fold_measure(R, opts)
-%CTB_FOLD_MEASURE  What a CTB-behind-telescope train does: rays, wavefront, walk, AOI, packaging.
+%CTB_FOLD_MEASURE  What a CTB-behind-telescope train does: rays, path difference at the detector, walk, AOI, packaging.
 %   M = CTB_FOLD_MEASURE(R) measures the spliced train R.full_in that
 %   CTB_FOLD_BUILD wrote:
 %     .rays       rays reaching OAP1, DM1, DM2, the Lyot marker and the FPA
 %                 (of .nrays), on the deck's own field
 %     .beam_r     the beam radius (m) at those stations
-%     .wfe_waves  FPA rms OPD over the valid pupil, in waves
+%     .wfe_waves  the rms optical path difference at the FPA, about the
+%                 mean of the rays that arrive, in waves; .pv_waves its
+%                 peak to valley over the same rays.  This is a trace to
+%                 the detector: at a focal plane the path differences are
+%                 not the wavefront (W - rho dW/drho for a wavefront W over
+%                 pupil radius rho), and the train has no exit-pupil element
+%                 to read the wavefront on.  It is kept as the check that a
+%                 fold changes nothing (the same number folded and unfolded).
 %     .aoi        per CTB element: name, chief-ray AOI (deg) from the
 %                 chief's directions in and out (AOI = 90 - acos(din.dout)/2)
 %     .walk       the footprint-centroid walk on DM1 and DM2 for an 8-point
@@ -58,6 +65,7 @@ function M = ctb_fold_measure(R, opts)
     end
     macos.trace(nF);  W = macos.opd();  Mk = macos.opd_mask();
     wfe = std(W(Mk)) / (R.P.WAVLEN*mm);
+    pvw = (max(W(Mk)) - min(W(Mk))) / (R.P.WAVLEN*mm);
 
     % ---- AOI per CTB element from the chief ray's history ----------------
     macos.ray_hist('on');  macos.trace(nF);  h = macos.ray_hist(nR);  macos.ray_hist('off');
@@ -123,13 +131,13 @@ function M = ctb_fold_measure(R, opts)
     shroud = struct('D', sh.D, 'len', sh.len, 'ctb_max_r', max(ext_ctb), 'ctb_D', 2*max(ext_ctb), ...
                     'gate_D_m', opts.shroud_D_m);
 
-    M = struct('stations', {st}, 'rays', rays, 'nrays', nR, 'beam_r', beam_r, 'wfe_waves', wfe, 'clear_as', opts.clear_as, ...
+    M = struct('stations', {st}, 'rays', rays, 'nrays', nR, 'beam_r', beam_r, 'wfe_waves', wfe, 'pv_waves', pvw, 'clear_as', opts.clear_as, ...
                'aoi', aoi, 'walk', walk, 'clear', C, 'shroud', shroud, 'zmin_ctb', min(z_ctb), ...
                'full_in', R.full_in);
     if ~opts.quiet
         fprintf('ctb_fold_measure: %s\n', R.full_in);
         for j = 1:numel(st), fprintf('   %-5s %4d of %4d rays, beam radius %6.2f mm\n', st{j}, rays(j), nR, beam_r(j)*1e3); end
-        fprintf('   FPA rms wavefront %.4f waves\n', wfe);
+        fprintf('   FPA rms path difference %.4f waves, peak to valley %.4f (a trace to the detector: not the wavefront at a pupil)\n', wfe, pvw);
         fprintf('   AOI (deg):');  for k = 1:numel(aoi), fprintf(' %s %.2f', aoi(k).name, aoi(k).aoi_deg); end;  fprintf('\n');
         fprintf('   walk at %g": DM1 %.3f mm (%.3f r_pup), DM2 %.3f mm (%.3f r_pup); rays DM2 %d..%d, FPA %d..%d\n', ...
                 opts.ring_as, walk.dm1_m*1e3, walk.dm1_rpup, walk.dm2_m*1e3, walk.dm2_rpup, walk.rays_dm2, walk.rays_fpa);

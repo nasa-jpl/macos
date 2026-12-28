@@ -53,9 +53,17 @@ is committed so the MATLAB runner needs no Python.
   rows.  dldx engine-FD vs analytic 1.3e-6 max relative.  Post-control
   wavefront residual as a fraction of the prior (1 µrad / 1 µm deploy, 1 nm
   sensors): edge sensors only 0.176, MET only 0.154, edge + MET 0.0306;
-  Monte-Carlo 200 draws within 0.9 % of the analytic trace.
+  Monte-Carlo 200 draws within 0.9 % of the analytic trace.  Split by tilt
+  (reports regenerated 2026-12-25, after `run_met`'s tilt split was repaired;
+  the numbers above did not move): the prior is 1023 nm tilt and 1543 nm other.
+  Per unit gauge noise the as-built WEM is 1.936 full = 1.025 tilt and 1.642
+  other for MET only, and 1.089 = 0.700 and 0.834 for edge + MET.  The non-tilt
+  floor is 0.1284 of the prior for MET only and 0.0002 for edge + MET: what
+  the two sensors together leave is almost all tilt.
 - **Layout search** (`OPTIMIZE = true`): 4 sweeps × 68880 layouts, about 850 s
-  per sweep, and no gain over the as-built truss (edge + MET 0.0306 either way),
+  per sweep, and no gain over the as-built truss (edge + MET 0.0306 either way;
+  on the non-tilt part, MET only 2.254 against the as-built 1.642, and edge +
+  MET 0.835 against 0.834),
   so the knob defaults to off and the committed report is the as-built run.
   `zc_hex1_met_report_optimize.txt` is the search's report.
 

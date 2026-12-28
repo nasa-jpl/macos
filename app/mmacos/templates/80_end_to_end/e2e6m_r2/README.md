@@ -12,6 +12,10 @@ From this directory, after `run('<path-to>/macos/app/mmacos/mmacos_setup.m')`:
 
 Round 2 hangs the coronagraph testbed's topology (8 OAPs, two DMs) at observatory scale off round 1's segmented telescope: the spliced train is 37 elements, all of the telescope's 983 passing rays reach the science focus, and the whole train fits a 7.451 m union inside the 8.0 m shroud. It reads round 1's committed telescope, the f/25.39 design, not a live rerun of round 1, which today departs from it.
 
+## Age of the stored outputs
+
+The stored reports, records and deck of round 2 were made from the sensitivities harvest of 2026-08-26, not on the current library: a sensitivities harvest made on 2026-12-25 differs from the stored one (170235 rows against 170286), and `r3_met_report.txt` predates the repair of `run_met`'s tilt split, so its tilt and non-tilt columns are not to be used (its full-wavefront columns stand).
+
 ## Source
 
 Generated 2026-10-26 from the header of `r1_backend.m` and the mmacos manual's run of this template (Part II, macos 1b2ff44e); this README is the template's own now -- edit it with the code.

@@ -343,6 +343,27 @@ rows.append(f"largest relative difference, six rows: {np.max(rels):.3e}")
 # the bound is 1e-9; pm_zero raises, and the driver writes nothing, if a row exceeds it
 pm_transcript("ch01_matlab", pm_zero("ch01_agree_rel", "\n".join(rows), r"six rows: (\S+)", 1e-9))
 
+# 1a. the MATLAB manual's wavefront at the exit pupil (its Section 1 pins, printed to 0.001 nm)
+mm_shown = {}
+for line in (pm_repo() / "docs/mmacos-manual/tools/pins/ch01_telescope.tsv").read_text().splitlines():
+    if line and not line.startswith("#"):
+        f = line.split("\t")
+        mm_shown[f[0]] = f[3]
+rows = [f"{'wavefront at the exit pupil':30s} {'MATLAB manual':>14s} {'pymacos':>10s} {'difference':>11s}"]
+for label, key, mine in (("rms (nm)", "ch01_wavefront_rms_nm", float(w_nm.std(ddof=1))),
+                         ("peak to valley (nm)", "ch01_wavefront_pv_nm", float(np.ptp(w_nm)))):
+    printed = mm_shown[key]
+    unit_nm = 10.0 ** -len(printed.split(".")[1])
+    d = mine - float(printed)
+    rows.append(f"{label:30s} {printed:>14s} {mine:10.4f} {d:11.4f}")
+    # within one unit of the MATLAB manual's last printed digit
+    assert abs(d) <= unit_nm * (1 + 1e-9), (label, printed, mine)
+n_mm = int(mm_shown["ch01_wavefront_nrays"])
+rows.append(f"{'rays in the mask':30s} {n_mm:14d} {int(w_nm.size):10d} {int(w_nm.size) - n_mm:11d}")
+assert int(w_nm.size) == n_mm, (w_nm.size, n_mm)
+pm_transcript("ch01_wave_ml", "\n".join(rows))
+pm_pin("ch01_wave_ml_unit_nm", unit_nm, "sig5", f"{unit_nm:g} nm")
+
 # 1b. the MATLAB design report's field rings (raw column, waves) against this run's map
 ring_src = (pm_repo() / "app/mmacos/src/+macos/+design/field_ring.m").read_text()
 
@@ -361,22 +382,30 @@ pm_pin("ch01_ml_inner_frac", ml_inner, "sig5", f"{ml_inner:g}")
 fxx, fyy = np.meshgrid(grid, grid)
 radius = np.hypot(fxx, fyy)
 w_nm_ = wvl * 1e9
-rows = [f"{'field radius (arcmin)':>22s} {'points here':>12s} {'MATLAB raw (waves)':>20s} "
-        f"{'pymacos (waves)':>16s} {'difference (waves)':>19s}"]
+# the report's field table: a row's first two numbers are the columns headed 'raw' and 'PV'
+assert re.search(r"\|\s+field\s+raw\s+PV\s", report), "the MATLAB report's field table no longer begins: raw, PV"
+rows = [f"{'field radius':>12s} {'points':>7s} {'MATLAB raw':>11s} {'pymacos':>9s} {'difference':>11s} "
+        f"{'MATLAB PV':>10s} {'pymacos':>9s} {'difference':>11s}",
+        f"{'(arcmin)':>12s} {'here':>7s} {'(waves)':>11s} {'':>9s} {'':>11s} {'(waves)':>10s}"]
 unit = None
 npts_ring = []
 for label, r in (("center", 0.0), ("0.50' ring", 0.5), ("1.00' ring", 1.0)):
-    m = re.search(rf"^\s*{re.escape(label)}\s+(\d+\.(\d+))\s+\S+\s+\S+\s*$", report, re.M)
+    # raw rms, then its peak to valley at the same point; further columns follow (-tilt, PV, Strehl)
+    m = re.search(rf"^\s*{re.escape(label)}\s+(\d+\.(\d+))\s+(\d+\.\d+)(?:\s+\S+)+\s*$", report, re.M)
     assert m, label
-    printed, dec = float(m.group(1)), len(m.group(2))
+    printed, dec, printed_pv = float(m.group(1)), len(m.group(2)), float(m.group(3))
     unit = 10.0 ** -dec
     sel = np.isclose(radius, r, atol=1e-9)
-    mine = float(rms_map[sel].max()) / w_nm_
+    worst = np.argmax(np.where(sel, rms_map, -np.inf))           # this run's worst point on the ring, by rms
+    mine = float(rms_map.flat[worst]) / w_nm_
+    mine_pv = float(pv_map.flat[worst]) / w_nm_                  # the peak to valley at that same point
     npts_ring.append(int(sel.sum()))
-    d = mine - printed
-    rows.append(f"{r:22.2f} {int(sel.sum()):12d} {printed:20.3f} {mine:16.4f} {d:19.4f}")
-    # within one unit of the report's last printed digit
+    d, d_pv = mine - printed, mine_pv - printed_pv
+    rows.append(f"{r:12.2f} {int(sel.sum()):7d} {printed:11.3f} {mine:9.4f} {d:11.4f} "
+                f"{printed_pv:10.3f} {mine_pv:9.4f} {d_pv:11.4f}")
+    # each within one unit of the report's last printed digit
     assert abs(d) <= unit * (1 + 1e-9), (label, printed, mine)
+    assert abs(d_pv) <= unit * (1 + 1e-9), (label, printed_pv, mine_pv)
 pm_transcript("ch01_rings", "\n".join(rows))
 pm_pin("ch01_ml_unit_waves", unit, "sig5", f"{unit:g} waves")
 pm_pin("ch01_ring_pts", npts_ring[1], "sig5", f"{npts_ring[1]:d}")
