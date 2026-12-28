@@ -87,6 +87,15 @@ C***********************************************************************
 !     iOpdRefSrc says who chose it, for the line every OPD run prints:
 !     0 default, 1 Rx keyword, 2 OPDREF command, 3 opd_ref_set.
 	Logical :: LOpdRefChief = .TRUE.
+!-->  2026-12-28: RayPosHist with LRayOKHist (376 MB at model size 256)
+!     and gradIndRayPath (109 MB) were set to zero at every load, about
+!     0.1 s a load, though a trace writes them only when it saves the
+!     ray history (SaveRayPosHist_Flg or SaveVis3d_dat_Flg) or draws a
+!     gradient-index ray path.  Each flag says its arrays may hold
+!     something other than their initial values; ray_mod_init_vars sets
+!     the arrays only then.  A writer of these arrays sets the flag.
+	Logical :: RayHistDirty = .TRUE., GradIndPathDirty = .TRUE.
+!<--
 	Integer :: iOpdRefSrc = 0, iOpdRefSesSrc = 0
 !<--
         Type(LensletStr), dimension(:,:), allocatable :: LensletStrArray
@@ -151,6 +160,9 @@ C***********************************************************************
           integer, intent(in) :: max_elt,max_ray
 
           integer :: i
+!-->      2026-12-28: keep the arrays across a load (see below)
+          logical :: keepArr
+!<--
           ! ----------------------------------------- IndRefGridArr
           ! de-allocate allocations inside type definition
           if (allocated(IndRefGridArr)) then
@@ -170,6 +182,29 @@ C***********************************************************************
 
           ! -----------------------------------------
 
+!-->      2026-12-28: keep the arrays across a load.  A load reaches
+!         this routine through reinitialise_variables, and it freed and
+!         allocated every array below again.  The largest, RayPosHist,
+!         is 320 MB at model size 256; where the run-time hands such a
+!         block back to the system (ifx on Linux) each load then cost
+!         81,000 page faults and 0.3 to 0.5 s.  ray_mod_init_vars,
+!         called at the end, sets every one of these arrays, so when
+!         they are already allocated with the sizes asked for there is
+!         nothing to free or allocate.  A new model size (macos_init_all)
+!         changes max_ray, mpts or mDrawRay and takes the old path.
+          keepArr = .FALSE.
+          if (allocated(taperFactor)) then
+            keepArr = size(taperFactor).eq.max_ray
+     &        .and. ubound(RayPosHist,2).eq.max_ray
+     &        .and. ubound(RayPosHist,3).eq.max_elt
+     &        .and. ubound(CRIncidDir,2).eq.max_elt
+     &        .and. size(opdValid,1).eq.mpts
+     &        .and. size(LensletStrArray,1).eq.mLensLet
+     &        .and. size(PolyVtx3DSav,2).eq.mPolySide
+     &        .and. size(gradInd_kmax,1).eq.mDrawRay
+          end if
+          if (.not.keepArr) then
+!<--
 	  if (allocated(taperFactor)) then
             deallocate(taperFactor,CRIncidDir,CRIncidPosNom,CRIncidPos,
      &            CROutgoDir,CRIncidSurfN,CRXLoc,CRYLoc,CRNhat,
@@ -205,6 +240,11 @@ C***********************************************************************
 	  if (m_err_ray /= 0)
      &        call macos_memory_failure
      &                   ('ray_mod_init: deallocate failed!')
+!-->      2026-12-28: end of the block skipped when the arrays are kept
+            RayHistDirty = .TRUE.        ! new arrays: not yet set
+            GradIndPathDirty = .TRUE.
+          end if
+!<--
 
           ! ----------------------------------------- ChfRayHist
           if (allocated(ChfRayHist%SrfId)) then
@@ -330,15 +370,21 @@ C***********************************************************************
         GratingMaterial(:)      = 0
 
         PolyVtx3DSav(:,:,:)     = 0d0
-        RayPosHist(:,:,:)       = 0d0
-        gradIndRayPath(:,:,:,:) = 0d0
+!-->    2026-12-28: only when a trace wrote them (see RayHistDirty)
+        if (RayHistDirty) RayPosHist(:,:,:) = 0d0
+        if (GradIndPathDirty) gradIndRayPath(:,:,:,:) = 0d0
+        GradIndPathDirty = .FALSE.
+!<--
 
         TotalLensletsArray(:)   = 0
         HexLensletIdx(:)        = 0
         RecLensletIdx(:)        = 0
         iElt2iGradInd(:)        = 0
 
-        LRayOKHist(:,:)         = .FALSE.
+!-->    2026-12-28: with RayPosHist, only when a trace wrote them
+        if (RayHistDirty) LRayOKHist(:,:) = .FALSE.
+        RayHistDirty = .FALSE.
+!<--
         Poly3DApVecL(:)         = .FALSE.
 
         IsVarIndRefElt(:)       = .FALSE.

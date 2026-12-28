@@ -106,6 +106,30 @@ def test_ray_hist_matches_the_per_element_trace(cass):
         m.ray_hist('off')
 
 
+def test_a_load_clears_the_ray_history_a_trace_wrote(cass):
+    """A load keeps the engine's ray arrays (it used to free and allocate them again) and sets
+    the ray history back to its initial state only when a trace has written it (engine,
+    2026-12-28).  After history on and a trace, a load and a trace with the history OFF must
+    leave nothing of the old history: no ray marked at any element or at the source plane,
+    every stored position 0.  (The history can be read only after a trace, and a trace with
+    the history off writes none of it.)  Done twice, so that the second load finds the
+    history already clean and both paths of the reset are run."""
+    m.ray_hist('on')
+    try:
+        _, n, _ = m.trace_rays(6)
+        h = m.ray_pos_hist(n)
+        assert h['ok'][:, 0].all() and h['ok'][:, 1:].any() and np.abs(h['P']).max() > 0
+    finally:
+        m.ray_hist('off')
+    for _ in range(2):
+        m.load(rx('Rx_Cass_FarField.in'))
+        _, n2, _ = m.trace_rays(6)
+        assert n2 == n
+        h = m.ray_pos_hist(n)
+        assert not h['ok'].any()
+        assert np.abs(h['P']).max() == 0
+
+
 # ---- draw_rays / draw_rays3d (mmacos tDrawFrameGuard) ----------------------------------
 def test_draw_rays_vertices_sit_on_the_deck_surfaces(cass):
     m.trace_rays(6)

@@ -36,7 +36,7 @@ C***********************************************************************
      &        LShowDTime,nValidRays,OPDRefRayLen_FLG,
      &        OPDRefRayLen,ifCtraceCalled,LRayOKHist,
      &        RayPosHist,SaveRayPosHist_Flg,SaveVis3d_dat_Flg,
-     &        iOpdRefSrc,opdValid
+     &        iOpdRefSrc,opdValid,RayHistDirty
 #ifdef CMACOS
         use macos_vars_mod, only : DAvgCumL
 #else
@@ -94,6 +94,7 @@ C***********************************************************************
 	  iEndRay=nRay
 
           If (SaveRayPosHist_Flg .OR. SaveVis3d_dat_Flg) Then
+            RayHistDirty = .TRUE.   ! 2026-12-28: see traceutil_mod
             ! save ray positions at source, all source rays are assumed valid.
             Do i=1,nRay
               LRayOKHist(i,0) = .true.
@@ -4634,6 +4635,7 @@ C	Here when element number is determined...
                 ! Adding saving RayPosHist(1:3,jRay,iElt) for nonseq elt? -jzlou
                 ! **************************************************************
                 If (SaveRayPosHist_Flg .OR. SaveVis3d_dat_Flg) Then
+                  RayHistDirty = .TRUE.   ! 2026-12-28
                   LRayOKHist(iRay,iElt) = .false.
                   If (LRayOK(iRay) .and. ifRayElt(iElt)) Then
                     LRayOKHist(iRay,iElt) = .true.
@@ -4878,6 +4880,7 @@ C  End of element section
             ! Adding saving RayPosHist(1:3,jRay,iElt) here? -jzlou
             ! ******************************
             If (SaveRayPosHist_Flg .OR. SaveVis3d_dat_Flg) Then
+              RayHistDirty = .TRUE.   ! 2026-12-28
               LRayOKHist(crnt_traced_ray,iElt) = .false.
               If (LRayOK(iRay) .and. ifRayElt(iElt)) Then
                 LRayOKHist(crnt_traced_ray,iElt) = .true.
