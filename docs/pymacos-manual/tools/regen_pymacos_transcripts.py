@@ -30,6 +30,21 @@ Removed from what is printed (and only this), the resolved form of a path and th
 `<macos>` (so a repository under the home directory prints so), the home directory as `~`.  The same is done
 to the `shown` text of a pin.
 
+The design package (the Part 2 example pages): the environment variable PYDESIGN_ROOT names the folder that holds
+the design templates.  It is passed through to the drivers and prints as `<pydesign>` wherever it would appear (in
+a listing, in a pin's text, in the tool's own output; the resolved form first, then the one as given).  A driver
+named p2_NAME is a Part 2 page: with PYDESIGN_ROOT not set, or not a folder, or without the template that
+tools/part2/specs/NAME.json names, it FAILS before it runs and writes nothing.  MACOS_REPO, which the design
+package reads to find the engine, is set to this repository unless the caller gave one.
+
+A run with no driver names skips the p2_ drivers when PYDESIGN_ROOT is not set (one notice line says how many
+and why) and returns success if the others pass.  A p2_ driver that passes its gates removes the earlier
+outputs it does not produce this time (src/transcripts/p2_NAME_{knobs,run,fig,layout,wfe,wfe_none,refusal}.md and
+the PNGs of that list), so a stale file cannot stand in for one the run no longer makes; the outputs it does produce
+are written only when they differ (a figure by its bytes, a listing by the rule above), so a second run touches
+nothing; a pin the run no longer makes is a failure
+(pinned but not produced), as for every driver, unless --repin.
+
 Which engine ran: the tool prints, and writes at the head of build/logs/<name>.log, the PYMACOS_SRC it gave
 the driver (the caller's value, else this repository's app/pymacos/src) and the MACOS_HOME.  MACOS_HOME for
 the driver is set to this repository's `data` folder when that folder holds macos_param.txt (the caller's
@@ -87,13 +102,41 @@ def write_pins(path, pins):
     path.write_text("\n".join(rows) + "\n")
 
 
+def pyd_forms():
+    """The design package's root, as given and resolved (empty when PYDESIGN_ROOT is not set)."""
+    raw = os.environ.get("PYDESIGN_ROOT", "")
+    return [os.path.realpath(raw), raw] if raw else []
+
+
 def clean(line, works):
-    """Scratch directory, repository root, home directory, in this order; resolved form first, then raw."""
-    for old, new in [(w, "<work>") for w in works] + [(str(REPO), "<macos>"), (str(REPO_RAW), "<macos>"),
-                                                      (HOME, "~"), (HOME_RAW, "~")]:
+    """Scratch directory, design package, repository root, home directory, in this order; resolved form first,
+    then raw."""
+    for old, new in ([(w, "<work>") for w in works] + [(f, "<pydesign>") for f in pyd_forms()]
+                     + [(str(REPO), "<macos>"), (str(REPO_RAW), "<macos>"), (HOME, "~"), (HOME_RAW, "~")]):
         if old and old != "/":
             line = line.replace(old, new)
     return line
+
+
+def p2_problem(name):
+    """Why a Part 2 driver (p2_NAME) cannot run, or None: the variable, the spec, the template."""
+    root = os.environ.get("PYDESIGN_ROOT")
+    if not root:
+        return "PYDESIGN_ROOT is not set (it names the design package that holds the templates)"
+    if not Path(root).is_dir():
+        return "PYDESIGN_ROOT is not a folder"
+    spec = MAN / "tools" / "part2" / "specs" / f"{name[3:]}.json"
+    if not spec.is_file():
+        return f"no spec tools/part2/specs/{name[3:]}.json"
+    import json
+    sp = json.loads(spec.read_text())
+    sec = sp["section"]
+    w = sp.get("wfe", {})
+    if w.get("kind") == "none" and not (isinstance(w.get("why"), str) and w["why"].strip()):
+        return f"tools/part2/specs/{name[3:]}.json: wfe.kind is none but wfe.why is missing or empty"
+    if not (Path(root) / "templates" / sec / name[3:] / f"{name[3:]}.py").is_file():
+        return f"the template {sec}/{name[3:]} is not in <pydesign>"
+    return None
 
 
 def run_driver(name, repin):
@@ -101,12 +144,18 @@ def run_driver(name, repin):
     if not drv.is_file():
         print(f"== {name}: FAILED: no driver {drv.name} in tools/transcripts; nothing written", flush=True)
         return False
+    if name.startswith("p2_"):
+        why = p2_problem(name)
+        if why:
+            print(f"== {name}: FAILED: {why}; nothing written", flush=True)
+            return False
     raw = tempfile.mkdtemp(prefix=f"pmman_{name}_")
     # the RESOLVED path goes to the driver, so a listing reads <work> on every machine
     work = os.path.realpath(raw)
     works = [work] + ([raw] if raw != work else [])
     env = dict(os.environ)
     env.setdefault("PYMACOS_SRC", str(REPO / "app" / "pymacos" / "src"))
+    env.setdefault("MACOS_REPO", str(REPO))        # the design package finds the engine here: the driver's own
     if env.get("PMMAN_MACOS_HOME"):
         env["MACOS_HOME"] = env["PMMAN_MACOS_HOME"]
     elif (DATA / "macos_param.txt").is_file():
@@ -117,11 +166,16 @@ def run_driver(name, repin):
     env["PYTHONPATH"] = os.pathsep.join(paths)
     cmd = [env.get("PMMAN_PY") or sys.executable, "-B", str(drv)]
     engine = f"PYMACOS_SRC={env['PYMACOS_SRC']}\nMACOS_HOME={env.get('MACOS_HOME', '(not set)')}\n"
+    if env.get("PYDESIGN_ROOT"):
+        engine += "PYDESIGN_ROOT=<pydesign>\n"
     print(f"== {name}: running in {work}", flush=True)
     print("   " + engine.strip().replace("\n", "\n   "), flush=True)
     p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True)
     LOGS.mkdir(parents=True, exist_ok=True)
-    (LOGS / f"{name}.log").write_text(engine + p.stdout + "\n--- stderr ---\n" + p.stderr)
+    log = engine + p.stdout + "\n--- stderr ---\n" + p.stderr
+    for f in pyd_forms():                            # the log too reads <pydesign>
+        log = log.replace(f, "<pydesign>")
+    (LOGS / f"{name}.log").write_text(log)
     if p.returncode != 0:
         print(f"   FAILED (rc {p.returncode}); nothing written; build/logs/{name}.log", flush=True)
         return False
@@ -188,6 +242,11 @@ def run_driver(name, repin):
                   + "\n     ".join(drift[:40]), flush=True)
             return False
     # every gate has passed: from here on files are written
+    if name.startswith("p2_"):
+        for k in ("knobs", "run", "fig", "layout", "wfe", "wfe_none", "refusal"):
+            for ext, folder, made in (("md", OUT, bodies), ("png", MEDIA, figs)):
+                if f"{name}_{k}" not in made:
+                    (folder / f"{name}_{k}.{ext}").unlink(missing_ok=True)
     if not pinned or repin:
         PINS.mkdir(parents=True, exist_ok=True)
         write_pins(pinfile, got)
@@ -200,7 +259,9 @@ def run_driver(name, repin):
         if repin or not f.is_file() or transcript_drift(f.read_text(), body):
             f.write_text(body)
     for k, src in figs.items():
-        shutil.copyfile(src, MEDIA / f"{k}.png")
+        dst = MEDIA / f"{k}.png"
+        if not dst.is_file() or dst.read_bytes() != Path(src).read_bytes():
+            shutil.copyfile(src, dst)
     print(f"   wrote {len(texts)} transcripts, {len(figs)} figures, {len(got)} pins", flush=True)
     keep = os.environ.get("PMMAN_KEEP")       # keep the scratch run for a products audit
     if keep:
@@ -232,6 +293,12 @@ def main(argv):
     names = [a for a in argv if not a.startswith("--")]
     if not names:
         names = sorted(p.stem for p in DRIVERS.glob("*.py") if p.stem != "pmlib" and not p.stem.startswith("_"))
+        p2 = [n for n in names if n.startswith("p2_")]
+        if p2 and not os.environ.get("PYDESIGN_ROOT"):
+            names = [n for n in names if n not in p2]
+            print(f"skipped {len(p2)} example page driver(s) (p2_*): PYDESIGN_ROOT is not set", flush=True)
+            if not names:
+                return 0
     if not names:
         print(f"FAILED: no driver found in {DRIVERS.relative_to(MAN)}", flush=True)
         return 1

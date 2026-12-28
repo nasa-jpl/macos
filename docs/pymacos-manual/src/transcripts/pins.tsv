@@ -45,3 +45,35 @@ ch01_plate_y_ratio	0.99989
 ch01_plate_delta_arcmin	0.1
 ch01_ml_plate_m	71.97 m
 ch01_ml_sys_m	71.98 m
+p2_rc_onaxis_obsc	0.19
+p2_rc_onaxis_dl0	3.3
+p2_rc_onaxis_dl1	4.0
+p2_rc_onaxis_wfe_rms	23.911 nm
+p2_rc_onaxis_wfe_pv	83.122 nm
+p2_rc_onaxis_wfe_nrays	1184
+p2_rc_onaxis_wfe_wvl	633 nm
+p2_rc_onaxis_wfe_field	0 arcmin
+p2_singlet_xtb	0.7397
+p2_singlet_xcal	0.7393
+p2_singlet_rmstb	1.2941
+p2_singlet_rmscp	1.4006
+p2_singlet_wfe_rms	0.32679 waves
+p2_singlet_wfe_pv	1.1295 waves
+p2_singlet_wfe_nrays	2912
+p2_singlet_wfe_wvl	587.56 nm
+p2_singlet_wfe_field	0 arcmin
+p2_small_camera_rms700	0.0295
+p2_small_camera_merit	0.0447
+p2_small_camera_q700	0.538
+p2_small_camera_wfe_rms	0.0040002 waves
+p2_small_camera_wfe_pv	0.013791 waves
+p2_small_camera_wfe_nrays	688
+p2_small_camera_wfe_wvl	700 nm
+p2_small_camera_wfe_field	0 arcmin
+p2_tma_onaxis_wfe	0.0056
+p2_tma_onaxis_bias	1'
+p2_tma_onaxis_wfe_rms	3.5682 nm
+p2_tma_onaxis_wfe_pv	13.06 nm
+p2_tma_onaxis_wfe_nrays	1184
+p2_tma_onaxis_wfe_wvl	633 nm
+p2_tma_onaxis_wfe_field	1 arcmin
