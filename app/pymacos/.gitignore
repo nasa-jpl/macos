@@ -33,6 +33,8 @@ __pycache__/
 *.mat
 # ... except the layout viewers' reference scenes, which tests/test_view.py reads
 !tests/view_ref/*.mat
+# ... and the stored MATLAB records the design tests compare with
+!tests/design/ref/**/*.mat
 
 # Distribution / packaging
 .Python
