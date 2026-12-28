@@ -8,7 +8,8 @@ every pin held.  The tags:
   @@PM|F|NAME|path         figure NAME is the PNG at path   @@PM|P|NAME|value|rule|shown   a pinned number
 
 pm_page(name) is the helper of the Part 2 example pages (the port of mm_page.m): it runs one design template
-of the design package (the environment variable PYDESIGN_ROOT) in a child process and emits the page's material.
+of this repository (app/pymacos/templates; the environment variable PYDESIGN_ROOT names another copy) in a child
+process and emits the page's material.
 """
 import ast
 import contextlib
@@ -40,6 +41,23 @@ def pm_work():
 def pm_repo():
     """The repository root, from this file's place (docs/pymacos-manual/tools/transcripts/)."""
     return Path(__file__).resolve().parents[4]
+
+
+def pm_design_root():
+    """The folder that holds `templates/`: the environment variable PYDESIGN_ROOT when it is set (a run against another
+    copy), else this repository's `app/pymacos`."""
+    return os.environ.get("PYDESIGN_ROOT") or str(pm_repo() / "app" / "pymacos")
+
+
+def pm_root_word(root=None):
+    """How a printout names the design root: its path from the repository root (`app/pymacos`) when it lies in this
+    repository, else `<pydesign>` (another copy, named by PYDESIGN_ROOT); never a machine path."""
+    root = root or pm_design_root()
+    try:
+        rel = Path(os.path.realpath(str(root))).relative_to(os.path.realpath(str(pm_repo())))
+    except ValueError:
+        return "<pydesign>"
+    return rel.as_posix() if str(rel) != "." else "."
 
 
 def pm_transcript(name, text):
@@ -166,8 +184,9 @@ def _man_root():
 
 def pm_scrub(text, out=None, root=None):
     """What a page may print of where a run was: the run's folder OUT reads `<out>`, the design package's root
-    ROOT reads `<pydesign>` (the resolved form and the form as given, each)."""
-    for path, word in ((out, "<out>"), (root, "<pydesign>")):
+    ROOT reads as pm_root_word gives (`app/pymacos` in this repository; the resolved form and the form as given,
+    each)."""
+    for path, word in ((out, "<out>"), (root, pm_root_word(root) if root else "")):
         if not path:
             continue
         for form in sorted({str(path), os.path.realpath(str(path))}, key=len, reverse=True):
@@ -208,15 +227,13 @@ def _tree(folder):
 
 
 def pm_template_dir(spec, name, root=None):
-    """The template's folder in the design package; a failure (not a trace) when the variable is not set or the
-    template is not there."""
-    root = root or os.environ.get("PYDESIGN_ROOT")
-    if not root:
-        raise RuntimeError("PYDESIGN_ROOT is not set: it names the design package that holds the templates")
+    """The template's folder (this repository's app/pymacos/templates, or under PYDESIGN_ROOT); a failure (not a
+    trace) when the template is not there."""
+    root = root or pm_design_root()
     d = Path(root) / "templates" / spec["section"] / name
     for sc in (spec.get("script", f"{name}.py"),) + ((spec["pre"]["script"],) if "pre" in spec else ()):
         if not (d / sc).is_file():
-            raise FileNotFoundError(f"the template {spec['section']}/{name}/{sc} is not in <pydesign>")
+            raise FileNotFoundError(f"the template {spec['section']}/{name}/{sc} is not in {pm_root_word(root)}")
     return d
 
 
@@ -231,12 +248,14 @@ def run_template(spec, name, work, root=None):
     with `pre` (`script`, `geometry`) runs that script first, in a folder of its own, and passes its geometry file
     to the main script as `--geometry`.  Returns (the main out folder, the printed text of all the steps in order,
     the main script's text, the pre script's text ('' without `pre`)), each with every run's folder as `<out>` and the
-    package's root as `<pydesign>`.  A failing run raises, with the tail of what it printed."""
-    root = root or os.environ.get("PYDESIGN_ROOT")
+    package's root as its path in the repository (`app/pymacos`).  A failing run raises, with the tail of what it
+    printed."""
+    root = root or pm_design_root()
     tdir = pm_template_dir(spec, name, root)
     before = _tree(tdir)
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONUNBUFFERED"] = "1"            # a run stopped by timeout_s still leaves what it printed
     steps = []
     if "pre" in spec:
         pout = Path(work) / f"tpl_{name}_pre"
@@ -247,7 +266,14 @@ def run_template(spec, name, work, root=None):
     txt, main_txt, pre_txt = "", "", ""
     for script, o, extra in steps:
         cmd = [sys.executable, "-B", str(tdir / script), "--out", str(o)] + extra
-        p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True)
+        try:                                   # spec `timeout_s` (default: none) bounds each script of the run
+            p = subprocess.run(cmd, cwd=work, env=env, capture_output=True, text=True, timeout=spec.get("timeout_s"))
+        except subprocess.TimeoutExpired as e:
+            got = [x if isinstance(x, str) else x.decode(errors="replace") for x in (e.stdout, e.stderr) if x]
+            tail = "\n".join("\n".join(got).splitlines()[-25:])
+            raise RuntimeError(f"{name}: {script} did not finish in {spec.get('timeout_s')} s; the page is refused. "
+                               "The last lines it printed:\n"
+                               + pm_scrub(pm_scrub(tail, pout if "pre" in spec else None, None), o, root))
         if p.returncode != 0:
             tail = "\n".join((p.stdout + p.stderr).splitlines()[-25:])
             raise RuntimeError(f"{name}: {script} failed (rc {p.returncode}); the page is refused:\n"
@@ -405,12 +431,11 @@ def engine_figures(spec, name, out_dir, work, root):
     if not deck.is_file():
         raise FileNotFoundError(f"the template wrote no deck {spec['deck']}")
     text = strip_comments(deck.read_text())
-    sys.path.insert(0, str(root))
-    from pydesign import paths, session
-    src = os.environ.get("PYMACOS_SRC")
-    if src and os.path.realpath(paths.pymacos_src()) != os.path.realpath(src):
-        raise RuntimeError("the design package and the driver would use two engines (MACOS_REPO and PYMACOS_SRC "
-                           "name different checkouts)")
+    # the package is the binding's own (pymacos.design): PYMACOS_SRC chooses the binding (another build is allowed),
+    # else this repository's; PYDESIGN_ROOT moves only the templates and MACOS_REPO only the data files' folder
+    src = os.environ.get("PYMACOS_SRC") or str(pm_repo() / "app" / "pymacos" / "src")
+    sys.path.insert(0, src)
+    from pymacos.design import session
     m = session.macos(int(w["model"]))
     # --- the layout
     with session.quiet():
@@ -444,8 +469,8 @@ def engine_figures(spec, name, out_dir, work, root):
             check_chief(m.getRayInfo, m.ray_status, n_rays, name)
     else:                                                  # a lens or a camera: the package's own evaluation
         import math as _m
-        from pydesign.lens import Lens
-        from pydesign.system import _load_rx
+        from pymacos.design.lens import Lens
+        from pymacos.design.system import _load_rx
         data = json.loads((Path(out_dir) / w["json"]).read_text())
         dflt = _template_defaults(template_script(spec, name, root), w["function"])
         ns = dict(dflt, nan=_m.nan, inf=_m.inf, out=data)         # `out`: the template's own saved output
@@ -453,14 +478,14 @@ def engine_figures(spec, name, out_dir, work, root):
         again = Path(work) / f"{name}_again.in"
         with session.quiet():
             if w["kind"] == "lens":
-                from pydesign.lens import lens_emit, lens_eval, lens_pupils
+                from pymacos.design.lens import lens_emit, lens_eval, lens_pupils
                 L = Lens(**data[w["lens"]])
                 kw = {k: a[k] for k in ("object", "image") if k in a}
                 P = lens_pupils(L, a["lambda_nm"], stop=a["stop"], epd=a["epd"], **kw)
                 E = lens_emit(L, P, str(again), nGridpts=int(a["ngrid"]))
             else:
-                from pydesign.camera import camera_emit
-                from pydesign.lens import lens_eval
+                from pymacos.design.camera import camera_emit
+                from pymacos.design.lens import lens_eval
                 C = data[w["camera"]]
                 C["relay"] = [[Lens(**lens), z] for lens, z in C["relay"]]
                 E = camera_emit(C, str(again), nGridpts=int(a["ngrid"]))
@@ -512,7 +537,7 @@ def pm_page(name, figures=None):
     scratch folder, package root that returns the same dict): a test needs no engine."""
     spec = json.loads((_man_root() / "tools" / "part2" / "specs" / f"{name}.json").read_text())
     check_wfe_spec(spec, f"tools/part2/specs/{name}.json")
-    root = os.environ.get("PYDESIGN_ROOT")
+    root = pm_design_root()
     work = pm_work()
     out, txt, main_txt, pre_txt = run_template(spec, name, work, root)
     print(txt, flush=True)                                    # the whole run, in the log

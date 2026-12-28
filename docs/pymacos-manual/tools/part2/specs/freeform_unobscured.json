@@ -1,0 +1,51 @@
+{
+ "section": "10_telescopes",
+ "entry": "python 10_telescopes/freeform_unobscured/freeform_unobscured.py --out DIR",
+ "timeout_s": 3600,
+ "knobs": {
+  "file": "freeform_unobscured.py",
+  "from": "^# =+  KNOBS",
+  "to": "^# =+$"
+ },
+ "figure": "freeform_unobscured_wfe.png",
+ "run": {
+  "from": "\\n\\[1\\]",
+  "to": "\\n\\[7\\] design report:"
+ },
+ "deck": "freeform_unobscured.in",
+ "pins": [
+  {
+   "name": "start",
+   "pattern": "confocal start: (\\S+) waves on axis",
+   "rule": "printed",
+   "format": "%.5f"
+  },
+  {
+   "name": "worst0",
+   "pattern": "\\+-1': worst (\\S+) -> ",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "worst",
+   "pattern": "\\+-1': worst \\S+ -> (\\S+),",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "area",
+   "pattern": "area-wtd (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  }
+ ],
+ "caption": "RMS wavefront error over the \u00b11\u2032 field after the field polish, a filled contour map against the two field angles in arcmin (`freeform_unobscured_wfe.png`; the template's own figure): the rms with only the piston removed (`wfe_field_diag`'s `rms_raw`), in waves at 500 nm. The title's \"metric\" tag is the plotting routine's default label, not a statement about this data.",
+ "number": "Figuring each mirror alone leaves %pin:p2_freeform_unobscured_start% waves at the field center (the template's own wavefront reading on the exit pupil's reference sphere, piston and tilt removed, N - 1 in the divisor); the one polish over the field then takes the worst field from %pin:p2_freeform_unobscured_worst0% to %pin:p2_freeform_unobscured_worst% waves (the largest over the fields of the CALIB solve's per-field merit, before and after the polish), %pin:p2_freeform_unobscured_area% area-weighted over \u00b11\u2032 (the rms of those per-field merits, weighted 1 for the center and for fields on the fold plane and 2 for fields off it, as the template's `Wt` does): diffraction limited at 500 nm over the design field. The map's figures below use the convention stated with them.",
+ "prompt": "Using the Python template 10_telescopes/freeform_unobscured, rerun the design for a 6 m aperture at 600 nm over a \u00b10.5\u2032 field, and tell me the fold found for M2 and the worst and area-weighted residual after the field polish.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

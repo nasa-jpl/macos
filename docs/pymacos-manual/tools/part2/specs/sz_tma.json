@@ -1,0 +1,57 @@
+{
+ "section": "10_telescopes",
+ "entry": "python 10_telescopes/sz_tma/sz_tma.py --out DIR",
+ "timeout_s": 3600,
+ "knobs": {
+  "file": "sz_tma.py",
+  "from": "^# =+  KNOBS",
+  "to": "^# =+$"
+ },
+ "figure": "sz_tma_wfe.png",
+ "run": {
+  "from": "\\n\\[1\\]",
+  "to": "\\n\\[10\\] design report:"
+ },
+ "deck": "sz_tma.in",
+ "pins": [
+  {
+   "name": "start",
+   "pattern": "confocal start: (\\S+) waves on axis",
+   "rule": "printed",
+   "format": "%.5f"
+  },
+  {
+   "name": "worst0",
+   "pattern": "\\+-2': worst (\\S+) -> ",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "worst",
+   "pattern": "\\+-2': worst \\S+ -> (\\S+),",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "area",
+   "pattern": "area-wtd (\\S+) waves",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "edgepv",
+   "pattern": "\\(\\+2\\.00, \\+0\\.00\\)\\s+\\S+\\s+(\\S+)",
+   "rule": "printed",
+   "format": "%.3f"
+  }
+ ],
+ "caption": "RMS wavefront error over the \u00b12\u2032 field after the field polish, a filled contour map against the two field angles in arcmin (`sz_tma_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed), in waves at 1 \u00b5m.",
+ "number": "Figuring each mirror alone leaves %pin:p2_sz_tma_start% waves at the field center (the template's own wavefront reading on the exit pupil's reference sphere, piston and tilt removed, N - 1 in the divisor); the one polish over the field then takes the worst field from %pin:p2_sz_tma_worst0% to %pin:p2_sz_tma_worst% waves (the largest over the fields of the CALIB solve's per-field merit, before and after the polish), %pin:p2_sz_tma_area% area-weighted over \u00b12\u2032 (the rms of those per-field merits, weighted 1 for the center and for fields on the fold plane and 2 for fields off it, as the template's `Wt` does): diffraction limited at 1 \u00b5m over the design field. The wavefront at the single field point (+2.00, +0.00) arcmin, which step [5] of the printout reads with piston and tilt fitted out, is %pin:p2_sz_tma_edgepv% waves peak to valley. The map's figures below use the convention stated with them.",
+ "prompt": "Using the Python template 10_telescopes/sz_tma, rerun the design with M3's radius at 4.5 m, and tell me the worst and area-weighted residual over the \u00b12\u2032 field and the envelope from the design report.",
+ "wfe": {
+  "kind": "telescope",
+  "model": 256,
+  "unit": "nm",
+  "stop": "apstop"
+ }
+}

@@ -3,11 +3,10 @@
 
 Unobscured off-axis Ritchey-Chretien: an eccentric section of an on-axis RC parent, refigured and field-balanced to diffraction-limited, checked for clearance.
 
-**Run it.**
+**Run it.** From the repository root:
 
 ```
-cd <pydesign>/templates
-python 10_telescopes/rc_unobscured/rc_unobscured.py --out DIR
+python app/pymacos/templates/10_telescopes/rc_unobscured/rc_unobscured.py --out DIR
 ```
 
 **The knobs** (`rc_unobscured.py`):
@@ -20,15 +19,15 @@ python 10_telescopes/rc_unobscured/rc_unobscured.py --out DIR
 
 ![](media/p2_rc_unobscured_fig.png)
 
-**FIGURE 11** RMS wavefront error over the field of the delivered unobscured section, a filled contour map against the two field angles (`rc_unobscured_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed).
+**FIGURE 14** RMS wavefront error over the field of the delivered unobscured section, a filled contour map against the two field angles (`rc_unobscured_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed).
 
 ![](media/p2_rc_unobscured_layout.png)
 
-**FIGURE 12** The final design (`rc_unobscured.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 15** The final design (`rc_unobscured.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_rc_unobscured_wfe.png)
 
-**FIGURE 13** The wavefront of the final design at its exit pupil, at the field the deck holds, %pin:p2_rc_unobscured_wfe_field% off axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_rc_unobscured_wfe_wvl%; its rms and peak to valley are %pin:p2_rc_unobscured_wfe_rms_waves% and %pin:p2_rc_unobscured_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
+**FIGURE 16** The wavefront of the final design at its exit pupil, at the field the deck holds, %pin:p2_rc_unobscured_wfe_field% off axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_rc_unobscured_wfe_wvl%; its rms and peak to valley are %pin:p2_rc_unobscured_wfe_rms_waves% and %pin:p2_rc_unobscured_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
 
 **The number it reproduces.** With the knobs' primary f-number and system f-number the eccentric pupil clears the secondary's shadow at a decenter of %pin:p2_rc_unobscured_dec% m, and after the axial refigure and the field optimization the worst field over the design half-field is %pin:p2_rc_unobscured_field% waves, diffraction-limited, with all three optics clear (the largest over the fields of the CALIB solve's per-field merit; the map's figures below use the convention stated with them). The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, at the field the deck holds, %pin:p2_rc_unobscured_wfe_field% off axis, is %pin:p2_rc_unobscured_wfe_rms% rms (%pin:p2_rc_unobscured_wfe_rms_waves%) and %pin:p2_rc_unobscured_wfe_pv% peak to valley (%pin:p2_rc_unobscured_wfe_pv_waves%), both over the same %pin:p2_rc_unobscured_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 

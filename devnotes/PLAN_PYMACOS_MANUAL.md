@@ -107,9 +107,9 @@ Dave, 2026-12-27, when the port had reached the benches: "Go ahead with D9, then
 
 The design layer now exists in Python outside this repository (the telescope class and its helpers, `System`
 and the sensitivities, lenses and cameras, the bench class and the interferometer builders, twenty-three
-templates), and so does the analysis chain (the runners of Sections 3 to 7). It moves into `app/pymacos` on a
-new branch when it has caught up with mmacos; until then a chapter's driver finds it through the variable
-`PYDESIGN_ROOT`, and nothing in a page names where it is.
+templates), and so does the analysis chain (the runners of Sections 3 to 7). **Since 2026-12-28 the design layer is in this repository** (`app/pymacos/src/pymacos/design/`, the templates in
+`app/pymacos/templates/`), on the branch that gathers the open work; the example pages run those templates, and the
+variable `PYDESIGN_ROOT` is only an override for the templates folder. The analysis chain follows in a second step.
 
 | Piece | What it needs | State |
 |---|---|---|

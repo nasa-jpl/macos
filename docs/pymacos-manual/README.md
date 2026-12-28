@@ -38,11 +38,20 @@ pages it did not write and no other. The spec keys: `section`, `entry`, `knobs`,
 camera, or none with a `why`; the model size, the unit, the stop; a deck without an exit pupil fails its page unless
 the kind is none), and the optional `title` (a README with no dash title), `wfe_note`, `intro_drop` (README sentences the transcript contradicts, removed from the opening; one that is not found fails the page), `script` (the main script, default NAME.py), `pre` (a search script run first, its geometry file passed to the main script as `--geometry`; a pin is searched in the main script's text unless it says `"from": "pre"`), and `zeros` (numbers printed as `< bound`, every match tested). `knobs` is optional. A pin's pattern is searched in the text the page shows (the run's excerpt, after `zeros`), and a page whose pin matches nothing there fails. With `intro_drop` the page's introduction is an edited excerpt of the template's README: the opening paragraph with the listed sentences removed, because that run's transcript contradicts them.
 
-The templates are in the design package, which is not in this repository yet: the environment variable
-`PYDESIGN_ROOT` names its folder, and `MACOS_REPO` (set by the regeneration tool to this repository unless given)
-names the engine the package uses. A template runs in a child process with its output in the scratch directory;
-paths print as `<out>` and `<pydesign>`. `make transcripts` with no `CH` skips the example pages, with one notice
-line, when `PYDESIGN_ROOT` is not set; `make transcripts CH=p2_NAME` without it fails and writes nothing.
+The templates are in this repository (`app/pymacos/templates`, run by `python app/pymacos/templates/SECTION/NAME/NAME.py
+--out DIR` from the repository root) and the package they use is `pymacos.design` (`app/pymacos/src/pymacos/design`);
+the tools find them from their own place, so `make transcripts` includes the example pages by default.
+The optional environment variable `PYDESIGN_ROOT` (a relative path is made absolute when the tool starts) moves only the
+templates folder: the package is always the binding's own `pymacos.design`, from `PYMACOS_SRC` when that names another
+build (the run's header says which source folder was used, as a path from the repository root or `<another build>`).
+`MACOS_REPO` (set by the regeneration tool to this repository unless given) names where the package reads
+its data files. A template runs in a child process with its output in the scratch directory; paths print as `<out>` and
+`app/pymacos` (`<pydesign>` for a root outside the repository). The example pages are skipped, with one notice line,
+only when the templates folder is missing; `make transcripts CH=p2_NAME` then fails and writes nothing.
+A default `make transcripts` runs all sixteen example pages, which takes about an hour on a quiet machine, most of it
+pages 201 and 205; `make transcripts CH=p2_NAME` runs one.
+The optional spec key `timeout_s` bounds each script of a template's run in seconds (default: no bound; `sz_tma` and
+`freeform_unobscured` carry 3600).
 Each page's map is read at the final deck's exit pupil with the engine's chief-ray reference, and the page fails
 if the binding's `ray_status` says the chief ray of that trace was lost. The leak guard in `tools/tests/test_part2.py`
 reads the environment variable `PMMAN_BANNED`, a regular expression of extra words to refuse in the generated files;

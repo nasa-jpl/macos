@@ -1903,7 +1903,10 @@ Args:
        where -1 (== # of Elements) is the last surface, i.e., Img. Srf.
 
 Raises:
-    Exception: MACOS Triggered error
+    Exception: MACOS Triggered error.  'srf' may not be a Segment, NSRefractor
+        or NSReflector element: the engine does not evaluate at one.  For the
+        crossings of every element, of any type: ray_hist('on'), a trace to
+        a later element, then ray_pos_hist(n_rays).
 
 Returns:
     np.ndarray[float]:

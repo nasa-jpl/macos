@@ -3,11 +3,10 @@
 
 j18mono-geometry f/20 convex-secondary three-mirror anastigmat: conic-optimized on-axis, then taken off-axis as an eccentric-pupil section and re-balanced over a 2-D field.
 
-**Run it.**
+**Run it.** From the repository root:
 
 ```
-cd <pydesign>/templates
-python 10_telescopes/tma_offaxis/tma_offaxis.py --out DIR
+python app/pymacos/templates/10_telescopes/tma_offaxis/tma_offaxis.py --out DIR
 ```
 
 **The knobs** (`tma_offaxis.py`):
@@ -20,15 +19,15 @@ python 10_telescopes/tma_offaxis/tma_offaxis.py --out DIR
 
 ![](media/p2_tma_offaxis_fig.png)
 
-**FIGURE 23** RMS wavefront error over the field of the delivered off-axis design, a filled contour map against the two field angles (`tma_offaxis_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed).
+**FIGURE 29** RMS wavefront error over the field of the delivered off-axis design, a filled contour map against the two field angles (`tma_offaxis_wfe.png`; the template's own figure, the metric 'global': piston and tilt removed).
 
 ![](media/p2_tma_offaxis_layout.png)
 
-**FIGURE 24** The final design (`tma_offaxis.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 30** The final design (`tma_offaxis.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_tma_offaxis_wfe.png)
 
-**FIGURE 25** The wavefront of the final design at its exit pupil, at the field the deck holds, %pin:p2_tma_offaxis_wfe_field% off axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_tma_offaxis_wfe_wvl%; its rms and peak to valley are %pin:p2_tma_offaxis_wfe_rms_waves% and %pin:p2_tma_offaxis_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
+**FIGURE 31** The wavefront of the final design at its exit pupil, at the field the deck holds, %pin:p2_tma_offaxis_wfe_field% off axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_tma_offaxis_wfe_wvl%; its rms and peak to valley are %pin:p2_tma_offaxis_wfe_rms_waves% and %pin:p2_tma_offaxis_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
 
 **The number it reproduces.** The convex-secondary seed conic-optimizes on axis to %pin:p2_tma_offaxis_ax% waves (the template's own wavefront reading, piston and tilt removed, N - 1 in the divisor); taken off axis by %pin:p2_tma_offaxis_dec% m and re-balanced over a 3 x 3 grid on the +-%pin:p2_tma_offaxis_fov%' field, its worst field is %pin:p2_tma_offaxis_area% waves at %pin:p2_tma_offaxis_lam% um, which the run prints as diffraction-limited (the largest over the fields of the CALIB solve's per-field merit). The map's figures below use the convention stated with them. The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, at the field the deck holds, %pin:p2_tma_offaxis_wfe_field% off axis, is %pin:p2_tma_offaxis_wfe_rms% rms (%pin:p2_tma_offaxis_wfe_rms_waves%) and %pin:p2_tma_offaxis_wfe_pv% peak to valley (%pin:p2_tma_offaxis_wfe_pv_waves%), both over the same %pin:p2_tma_offaxis_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 

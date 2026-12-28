@@ -1,6 +1,7 @@
 """Tests of tools/gen_part2.py, pm_page (tools/transcripts/pmlib.py) and the regenerator's handling of a Part 2
-driver (no engine, no pandoc): a stub design package with a stub template, a stub manual root, and the two engine
-figures stubbed out through pm_page's `figures` parameter."""
+driver (no engine, no pandoc): a stub design package with a stub template (an override through PYDESIGN_ROOT: with
+no variable the tools use this repository's app/pymacos), a stub manual root, and the two engine figures stubbed out
+through pm_page's `figures` parameter."""
 import json
 import os
 import re
@@ -33,6 +34,15 @@ print(" Stub design | A=%.2f" % PARAMS["A"])
 print("=" * 20)
 print("saved: %s" % (out / "stub.in"))
 print("root: %s" % Path(__file__).resolve().parent)
+if mode == "sleep":
+    print("stub step one", flush=True)
+    print("stub last line before the hang", flush=True)
+    import time
+    time.sleep(60)
+if mode == "paths":
+    print("home: %s" % os.path.expanduser("~"))
+    print("cwd: %s" % os.getcwd())
+    print("file: %s" % Path(__file__).resolve())
 print("result X = %s units" % os.environ.get("STUB_X", "2.5000"))
 (out / "stub_fig.png").write_bytes(Path(os.environ["STUB_PNG"]).read_bytes())
 if mode == "fail":
@@ -132,14 +142,44 @@ def test_01_page_material(world):
     assert "p2_stub_wfe_field\t0 arcmin" in pins
     log = (man / "build/logs/p2_stub.log").read_text()
     assert str(pkg) not in log and "PYDESIGN_ROOT=<pydesign>" in log
+    assert log.startswith("PYMACOS_SRC=<another build>\n")      # the binding's source is outside this repository
 
 
-def test_02_no_variable_writes_nothing(world):
+def test_02_no_variable_uses_the_tree(world, monkeypatch):
+    """With no variable the root is this repository's app/pymacos: the stub template is not there, so the page is
+    refused, before anything runs, naming the in-tree folder and no machine path."""
+    monkeypatch.delenv("PYDESIGN_ROOT", raising=False)
     man, _, _ = world
     before = files(man)
     p = run(world, "p2_stub", pyd=False)
-    assert p.returncode != 0 and "PYDESIGN_ROOT is not set" in p.stdout
+    assert p.returncode != 0 and "the template 10_stubs/stub/stub.py is not in app/pymacos" in p.stdout
+    assert "PYDESIGN_ROOT" not in p.stdout and "/ho" + "me/" not in p.stdout
     assert files(man) == before
+    assert (TOOLS.parents[2] / "app" / "pymacos" / "templates").is_dir()
+    assert pmlib.pm_design_root() == str(TOOLS.parents[2] / "app" / "pymacos")
+    assert pmlib.pm_root_word(TOOLS.parents[2] / "app" / "pymacos") == "app/pymacos"
+
+
+def test_02b_no_variable_scrubs_the_tree_root_to_a_relative_path(monkeypatch):
+    """The in-tree root reads app/pymacos wherever it is printed (not <pydesign>, not a machine path)."""
+    monkeypatch.delenv("PYDESIGN_ROOT", raising=False)
+    root = pmlib.pm_design_root()
+    assert pmlib.pm_scrub(f"x {root}/templates/10_telescopes/rc_onaxis y", None, root) == \
+        "x app/pymacos/templates/10_telescopes/rc_onaxis y"
+
+
+def test_02c_no_machine_path_reaches_a_transcript(world):
+    """A template that prints its own place, the home folder and its working folder: none of it reaches the
+    transcript, the pins or the pin file as a machine path."""
+    man, pkg, _ = world
+    p = run(world, "p2_stub", STUB_MODE="paths")
+    assert p.returncode == 0, p.stdout + p.stderr
+    txt = (man / "src/transcripts/p2_stub_run.md").read_text()
+    assert "home: ~" in txt and "cwd: <work>" in txt and "file: <pydesign>/templates/10_stubs/stub/stub.py" in txt
+    home = os.path.expanduser("~")
+    for f in (txt, (man / "src/transcripts/pins.tsv").read_text()):
+        assert str(pkg) not in f and os.path.realpath(str(pkg)) not in f
+        assert home not in f and "/ho" + "me/" not in f and "/Us" + "ers/" not in f
 
 
 def test_03_missing_template_writes_nothing(world):
@@ -158,6 +198,19 @@ def test_04_template_fails_page_refused(world):
     assert p.returncode != 0
     assert not (man / "src").exists() and not (man / "tools" / "pins").exists()
     assert "stub.py failed (rc 3)" in (man / "build/logs/p2_stub.log").read_text()
+
+
+def test_04b_timeout_refuses_and_shows_the_last_lines(world):
+    man, pkg, _ = world
+    sp = json.loads((man / "tools/part2/specs/stub.json").read_text())
+    sp["timeout_s"] = 1
+    (man / "tools/part2/specs/stub.json").write_text(json.dumps(sp))
+    p = run(world, "p2_stub", STUB_MODE="sleep")
+    assert p.returncode != 0
+    assert not (man / "src").exists() and not (man / "tools" / "pins").exists()
+    log = (man / "build/logs/p2_stub.log").read_text()
+    assert "did not finish in 1 s; the page is refused" in log
+    assert "stub last line before the hang" in log and str(pkg) not in log
 
 
 def test_05_write_beside_template_refused(world):
@@ -243,8 +296,9 @@ def test_10_gen_order_numbers_figures_blocks(tmp_path):
     assert "at the field the deck holds, %pin:p2_c_wfe_field% off axis" in c
     assert "Second of a" not in a
     for blk in ("**Run it.**", "<!-- transcript: p2_a_knobs -->", "<!-- transcript: p2_a_run -->",
-                "**The number it reproduces.**", "**Adapt it.**", "python 10_stubs/stub/stub.py --out DIR"):
+                "**The number it reproduces.**", "**Adapt it.**", "python app/pymacos/templates/10_stubs/stub/stub.py --out DIR"):
         assert blk in a
+    assert "cd <pydesign>" not in a and "<pydesign>" not in (src / "200_part2.md").read_text()
     # the last figure before the part is 3: this part numbers 4, 5, 6 then 7, 8, 9, in page order
     assert [l.split("**")[1] for l in a.splitlines() if l.startswith("**FIGURE")] == ["FIGURE 4", "FIGURE 5", "FIGURE 6"]
     assert [l.split("**")[1] for l in c.splitlines() if l.startswith("**FIGURE")] == ["FIGURE 7", "FIGURE 8", "FIGURE 9"]
@@ -332,8 +386,12 @@ def test_16_gen_readme_path_fails_and_title_key(tmp_path):
 def test_13_gen_refuses_cleanly(tmp_path):
     man, pkg = gen_world(tmp_path)
     before = files(man)
-    p = gen(man, None)
-    assert p.returncode == 1 and "PYDESIGN_ROOT" in p.stdout and files(man) == before
+    p = gen(man, None)                      # no variable: the READMEs are read from the repository's templates
+    assert p.returncode == 1 and files(man) == before
+    assert "FAILED: no README for a: templates/10_stubs/a/README.md in app/pymacos; nothing written" in p.stdout
+    assert "/tmp/" not in p.stdout and str(tmp_path) not in p.stdout and "/ho" + "me/" not in p.stdout
+    p = gen(man, tmp_path / "nowhere")      # an override without a templates folder
+    assert p.returncode == 1 and "templates folder is not there" in p.stdout and files(man) == before
     (man / "src" / "media" / "p2_c_layout.png").unlink()
     before = files(man)
     p = gen(man, pkg)
@@ -444,23 +502,28 @@ def files_bytes(root):
             if p.is_file() and "build" not in p.parts}
 
 
-def test_30_run_without_names_skips_p2_without_the_package(world):
+def test_30_run_without_names_skips_p2_without_the_templates(world, tmp_path):
     man, _, _ = world
+    empty = tmp_path / "empty"
+    empty.mkdir()
     (man / "tools" / "transcripts" / "toy.py").write_text(
         "from pmlib import pm_transcript\npm_transcript('toy_t', 'hello')\n")
-    p = run(world, pyd=False)
+    p = run(world, pyd=False, PYDESIGN_ROOT=str(empty))          # an override with no templates folder: skipped
     assert p.returncode == 0, p.stdout + p.stderr
-    assert "skipped 1 example page driver(s) (p2_*): PYDESIGN_ROOT is not set" in p.stdout
+    assert "skipped 1 example page driver(s) (p2_*): <pydesign>/templates is not a folder" in p.stdout
     assert (man / "src/transcripts/toy_t.md").is_file() and not (man / "src/transcripts/p2_stub_knobs.md").exists()
-    p = run(world, "p2_stub", pyd=False)                       # named: still a failure
-    assert p.returncode != 0 and "PYDESIGN_ROOT is not set" in p.stdout
+    p = run(world, "p2_stub", pyd=False, PYDESIGN_ROOT=str(empty))      # named: a failure
+    assert p.returncode != 0 and "<pydesign>/templates is not a folder" in p.stdout
+    (man / "src/transcripts/toy_t.md").unlink()
+    p = run(world, pyd=False)               # no variable: the repository's templates are there, so p2 drivers run
+    assert "skipped" not in p.stdout and "== p2_stub: FAILED: the template 10_stubs/stub/stub.py is not in app/pymacos" in p.stdout
 
 
 def test_31_package_not_a_folder_and_missing_spec(world, tmp_path):
     man, _, pic = world
     before = files(man)
     p = run(world, "p2_stub", PYDESIGN_ROOT=str(tmp_path / "nowhere"))
-    assert p.returncode != 0 and "PYDESIGN_ROOT is not a folder" in p.stdout and files(man) == before
+    assert p.returncode != 0 and "<pydesign>/templates is not a folder" in p.stdout and files(man) == before
     (man / "tools" / "part2" / "specs" / "stub.json").unlink()
     before = files(man)
     p = run(world, "p2_stub")
@@ -513,11 +576,12 @@ def test_40_no_leak_in_what_the_tools_wrote():
     (the banned words of the house) come in the environment variable PMMAN_BANNED, a regular expression."""
     man = TOOLS.parent
     banned = [re.compile(r"fix list", re.I), re.compile(r"FIXLIST"), re.compile(r"/hom[e]/"),
-              re.compile(r"/User[s]/"), re.compile(r"\b[ABC][0-9]{1,3}\b(?=\))")]
+              re.compile(r"/User[s]/"), re.compile(r"\b[ABC][0-9]{1,3}\b(?=\))"),
+              re.compile(r"/tm[p]/"), re.compile(r"(?<![\w.])~/")]
     if os.environ.get("PMMAN_BANNED"):
         banned.append(re.compile(os.environ["PMMAN_BANNED"], re.I))
     written = (list((man / "src").glob("2[0-9][0-9]_*.md")) + list((man / "src" / "transcripts").glob("p2_*.md"))
-               + list((man / "tools" / "pins").glob("p2_*.tsv")) + [man / "src" / "transcripts" / "pins.tsv"])
+               + list((man / "tools" / "pins").glob("p2_*.tsv")) + list((man / "tools" / "part2" / "specs").glob("*.json")) + [man / "src" / "transcripts" / "pins.tsv"])
     assert written
     hits = [f"{f.relative_to(man)}: {b.pattern}" for f in written for b in banned if b.search(f.read_text())]
     assert not hits, hits

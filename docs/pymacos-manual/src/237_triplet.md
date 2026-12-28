@@ -8,11 +8,10 @@ clears its floor, every edge thickness is positive, no ray is lost and the worst
 the field scan.  Distortion is reported, never fitted.  Metric: per field, RMS wavefront error in waves at `LAMBDA_NM` over
 the full entrance pupil on the chief-ray-centred exit-pupil sphere, piston removed, tilt and focus kept, image plane fixed.
 
-**Run it.**
+**Run it.** From the repository root:
 
 ```
-cd <pydesign>/templates
-python 35_lenses/triplet/triplet.py --out DIR
+python app/pymacos/templates/35_lenses/triplet/triplet.py --out DIR
 ```
 
 **The knobs** (`triplet.py`):
@@ -25,15 +24,15 @@ python 35_lenses/triplet/triplet.py --out DIR
 
 ![](media/p2_triplet_fig.png)
 
-**FIGURE 44** RMS wavefront error (log scale, left) and distortion (right) against field angle for the triplet: the thick seed from the textbook thin-lens solve (blue, dashed) and the lens after the alternating CALIB rounds (red) (`triplet_field.png`).
+**FIGURE 50** RMS wavefront error (log scale, left) and distortion (right) against field angle for the triplet: the thick seed from the textbook thin-lens solve (blue, dashed) and the lens after the alternating CALIB rounds (red) (`triplet_field.png`).
 
 ![](media/p2_triplet_layout.png)
 
-**FIGURE 45** The final design (`triplet.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 51** The final design (`triplet.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_triplet_wfe.png)
 
-**FIGURE 46** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in waves (at %pin:p2_triplet_wfe_wvl%). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
+**FIGURE 52** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in waves (at %pin:p2_triplet_wfe_wvl%). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
 
 **The number it reproduces.** From the textbook thin-lens seed, the alternating CALIB rounds take the merit (the rms over the CALIB fields) from %pin:p2_triplet_m0% to %pin:p2_triplet_m1% waves; at the edge of the field the rms is %pin:p2_triplet_rmsedge% waves and the distortion, reported and never fitted, is %pin:p2_triplet_distedge% % (the template's own figures: the rms of the rays about their mean, piston removed, tilt and focus kept, N in the divisor; the map below is on axis and uses the convention stated with it). The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, on axis, is %pin:p2_triplet_wfe_rms% rms and %pin:p2_triplet_wfe_pv% peak to valley, both over the same %pin:p2_triplet_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 
