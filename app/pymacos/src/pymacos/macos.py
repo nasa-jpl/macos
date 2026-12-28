@@ -4497,7 +4497,7 @@ def calib_set_beam_pos_fov(pos) -> None:
     """
     P = np.asarray(pos, dtype=np.float64)
     if P.size == 0:
-        if not lib.api.calib_set_beam_pos_fov(np.zeros((3, 1), order='F'), 0):
+        if not lib.api.calib_set_beam_pos_fov(np.zeros((3, 0), order='F')):
             raise Exception("MACOS: calib_set_beam_pos_fov(clear) failed")
         return
     if P.ndim == 1:
@@ -4509,7 +4509,7 @@ def calib_set_beam_pos_fov(pos) -> None:
     n = P.shape[1]
     if n > 12:
         raise ValueError(f"calib_set_beam_pos_fov: at most 12 fields (got {n})")
-    if not lib.api.calib_set_beam_pos_fov(np.asfortranarray(P), n):
+    if not lib.api.calib_set_beam_pos_fov(np.asfortranarray(P)):
         raise Exception("MACOS: calib_set_beam_pos_fov failed")
 
 

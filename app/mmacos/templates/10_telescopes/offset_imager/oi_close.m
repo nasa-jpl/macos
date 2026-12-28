@@ -211,7 +211,7 @@ function y = stop_for_exit_(X, P, cdir, fo, z_stop)
         y0 = y1;  f0 = f1;  y1 = y2;  f1 = f(y1);
         y = y1;
     end
-    if abs(f1) > 1e-2
+    if ~(abs(f1) <= 1e-2)    % also true for a NaN exit angle
         % NON-FATAL: return the EP-construction seed.  Erroring here
         % turned one bad FD candidate into a 1e9 wall vector that
         % poisoned the whole Jacobian column and froze the S4 stage;

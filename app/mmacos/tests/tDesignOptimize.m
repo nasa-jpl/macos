@@ -57,6 +57,24 @@ classdef tDesignOptimize < matlab.unittest.TestCase
             testCase.verifyLessThan(abs(res.x_opt), testCase.OFFSET_MM);
         end
 
+        function test_variable_with_no_unit_is_bare_si(testCase)
+            % a variable declared with no unit (the canonical form) is in
+            % meters: it evaluates, and to exactly what 'm' and '' give.
+            s = testCase.sys;
+            s.vary(testCase.ELT, 'Tz');
+            a = s.evaluate(1e-4).merit;
+            s.clear_vars();
+            s.vary(testCase.ELT, 'Tz', 'unit', 'm');
+            b = s.evaluate(1e-4).merit;
+            s.clear_vars();
+            s.vary(testCase.ELT, 'Tz', 'unit', '');
+            c = s.evaluate(1e-4).merit;
+            testCase.verifyEqual(a, b);
+            testCase.verifyEqual(c, b);
+            testCase.verifyNotEqual(b, s.evaluate(0).merit, ...
+                'the poke must move the merit, or the test says nothing');
+        end
+
         function test_evaluate_requires_vars(testCase)
             s = testCase.sys;
             testCase.verifyError(@() s.evaluate(0), ...

@@ -190,7 +190,7 @@ classdef tDesignTelescope < matlab.unittest.TestCase
         end
 
         function test_convex_aware_focus(tc)
-        %TEST_CONVEX_AWARE_FOCUS  paraxial_focus_ recovers the true f/# of a
+        %TEST_CONVEX_AWARE_FOCUS  the focal derivation recovers the true f/# of a
         %   convex-secondary reimager (~f/21); the Seidel |radii| n-flip model
         %   mis-derives it (f/0.6).  Guards the convex-focus regression.
             t = tc.make_sz_tma_();  t.build();
@@ -1601,6 +1601,101 @@ classdef tDesignTelescope < matlab.unittest.TestCase
             eps_o = 2 * rep(iM2).foot_r;          % obscuration ratio (D = 1)
             tc.verifyGreaterThan(eps_o, 0.05, 'expected a real central obscuration');
             tc.verifyLessThan(eps_o, 0.5, 'central obscuration unreasonably large');
+        end
+
+        function test_set_base_sphere_refuses_a_two_mirror_family(tc)
+            t = macos.design.Telescope('family','RC', 'aperture_diameter_m',1.0, ...
+                'primary_fnum',2.0, 'system_fnum',10.0, 'BFD_m',0.30, ...
+                'wavelength_m',633e-9, 'model_size',tc.ModelSize);
+            tc.verifyError(@() t.set_base_sphere(true), ...
+                'macos:design:Telescope:set_base_sphere:family');
+        end
+
+        function test_an_n_mirror_family_warns_of_two_mirror_options(tc)
+            % a value the caller gave for system_fnum, primary_fnum or BFD is not used by an
+            % N-mirror family: say so, naming it.  Nothing given: no warning.
+            lastwarn('');
+            tc.verifyWarning(@() macos.design.Telescope('family','TMA', ...
+                'aperture_diameter_m',1.0, 'system_fnum',20.0, 'model_size',tc.ModelSize), ...
+                'macos:design:Telescope:ignoredOption');
+            tc.verifySubstring(lastwarn, 'system_fnum');
+            lastwarn('');
+            tc.verifyWarning(@() macos.design.Telescope('family','TMA', ...
+                'aperture_diameter_m',1.0, 'BFD_mm',300, 'model_size',tc.ModelSize), ...
+                'macos:design:Telescope:ignoredOption');
+            tc.verifySubstring(lastwarn, 'BFD_mm');
+            tc.verifyWarningFree(@() macos.design.Telescope('family','TMA', ...
+                'aperture_diameter_m',1.0, 'model_size',tc.ModelSize));
+        end
+
+        function test_set_bandwidth_refuses_an_empty_list(tc)
+            % an empty list used to fail with an index error at wvl(1); the validator now refuses it by
+            % its own identifier, before anything is stored.
+            t = macos.design.Telescope('family','RC', 'aperture_diameter_m',1.0, ...
+                'primary_fnum',2.0, 'system_fnum',10.0, 'BFD_m',0.30, ...
+                'wavelength_m',633e-9, 'model_size',tc.ModelSize);
+            tc.verifyError(@() t.set_bandwidth(zeros(1,0)), 'MATLAB:validators:mustBeNonempty');
+        end
+
+        function test_a_refused_fold_leaves_no_layout_stored(tc)
+            % a fold that errors must not leave the UNFOLDED layout stored, or the next build
+            % would load it without a word.
+            t = tc.make_tma_();  t.add_focal_plane('FP');
+            t.add_fold('FM','after','M2','dist_m',99);
+            tc.verifyError(@() t.build(), 'macos:design:Telescope:fold:dist');
+            tc.verifyEmpty(t.spec.elt, 'the unfolded layout was stored');
+            tc.verifyError(@() t.build(), 'macos:design:Telescope:fold:dist');   % and it refuses again
+        end
+
+        function test_set_freeform_refuses_a_flat_surface(tc)
+            % a flat fold mirror is emitted as Surface= Flat, which cannot carry a Zernike block.
+            t = tc.make_tma_();  t.add_focal_plane('FP');
+            t.add_fold('FM','after','M2','dist_m',2.0);
+            t.build();
+            k = find(strcmp({t.spec.elt.name}, 'FM'), 1);
+            tc.assertNotEmpty(k, 'fixture: the fold element');
+            tc.verifyError(@() t.set_freeform(k, 5, 1e-8), 'macos:design:Telescope:freeform:flat');
+            tc.verifyEmpty(t.spec.elt(k).freeform);
+        end
+
+        function test_add_pupil_resolves_the_layout_and_refuses_a_second_pair(tc)
+            % add_pupil on a telescope never built: it resolves the layout first (as the wavefront
+            % reads do).  A second add_pupil would insert a second pair: refused.
+            t = tc.make_tma_();  t.add_focal_plane('FP');
+            tc.assertEmpty(t.spec.elt, 'fixture: layout not resolved yet');
+            t.add_pupil();
+            tc.verifyEqual(numel(t.spec.elt), 6, 'M1 M2 M3 + the pupil pair + the detector');
+            tc.verifyNotEmpty(t.spec.pupil);
+            tc.verifyError(@() t.add_pupil(), 'macos:design:Telescope:add_pupil:exists');
+            tc.verifyEqual(numel(t.spec.elt), 6, 'a refused add_pupil must leave the design alone');
+            % a setter that empties the layout leaves spec.pupil behind; after the rebuild the pair is
+            % gone from the layout, and add_pupil is accepted again
+            t.add_fold('FM','after','M2','dist_m',2.0);
+            t.build();
+            tc.verifyEqual(numel(t.spec.elt), 5, 'M1 M2 FM M3 FP: the rebuilt layout has no pupil pair');
+            t.add_pupil();
+            tc.verifyEqual(numel(t.spec.elt), 7, 'the pair is inserted again');
+        end
+
+        function test_align_focal_plane_refuses_fields_on_one_line(tc)
+            % fields that, with the center anchor, all lie on one line cannot identify the tilt:
+            % refused before any trace (the detector used to turn 90 degrees without a word).
+            t = tc.make_tma_();  t.add_focal_plane('FP');  t.build();
+            r = 0.25*pi/180/60;
+            tc.verifyError(@() t.align_focal_plane('fields', [r 0; -r 0]), ...
+                'macos:design:Telescope:align_fp:fieldsCollinear');
+            tc.verifyError(@() t.align_focal_plane('fields', [r r; -r -r]), ...
+                'macos:design:Telescope:align_fp:fieldsCollinear');
+        end
+
+        function test_set_offaxis_names_a_list_in_its_no_clearance_warning(tc)
+            % a list of names, and a max_dist too small to clear: the warning joins the names.
+            t = macos.design.Telescope('family','RC', 'aperture_diameter_m',1.0, ...
+                'primary_fnum',2.0, 'system_fnum',10.0, 'BFD_m',0.30, ...
+                'wavelength_m',633e-9, 'model_size',tc.ModelSize);
+            t.build();
+            tc.verifyWarning(@() t.set_offaxis({'M1','M2'}, 'max_dist', 0.01), ...
+                'macos:design:Telescope:offaxis:noclear');
         end
     end
 end

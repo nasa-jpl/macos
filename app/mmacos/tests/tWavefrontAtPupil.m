@@ -326,5 +326,30 @@ classdef tWavefrontAtPupil < matlab.unittest.TestCase
             fprintf('hold_image fixture: free %.3g um (f/%.3f to f/%.3f, worst %.4g nm), held %.3g um (f/%.3f to f/%.3f, worst %.4g nm)\n', ...
                 free*1e6, r0.fnum_before, r0.fnum_after, max(r0.wfe_after)*1e9, held*1e6, r1.fnum_before, r1.fnum_after, max(r1.wfe_after)*1e9);
         end
+
+        function test_image_points_resolves_an_unbuilt_layout(tc)
+            % image_points on a telescope never built counts its elements after resolving the layout
+            t0 = tc.tma_();  nE = numel(t0.spec.elt);
+            T0 = t0.image_points([0 0]);
+            t = macos.design.Telescope('family','TMA', 'aperture_diameter_m',1.0, ...
+                'model_size',tc.ModelSize, 'grid_npts',tc.GridNpts);
+            t.add_mirror('M1','radius_m',8.0,'spacing_after_m',3.0);
+            t.add_mirror('M2','radius_m',2.0,'spacing_after_m',4.5);
+            t.add_mirror('M3','radius_m',4.0,'spacing_after','derive');
+            tc.assertEmpty(t.spec.elt, 'fixture: layout not resolved yet');
+            T = t.image_points([0 0]);
+            tc.verifyEqual(numel(t.spec.elt), nE);
+            tc.verifyTrue(all(isfinite(T)), 'the chief ray must land on the detector');
+            tc.verifyEqual(T, T0, 'AbsTol', 1e-12, 'the same design, built or not, lands in the same place');
+        end
+
+        function test_hold_image_true_with_fpa_dofs_is_refused(tc)
+            % the image targets would pin the detector that is being solved for: said true, it is an
+            % error (not said, it is only declined, as test_hold_image_holds_each_fields_image holds).
+            f = [0, deg2rad(2.4/60)];
+            t = tc.tma_();
+            tc.verifyError(@() t.optimize('fields', f, 'max_iters', 3, 'hold_image', true, ...
+                'fpa_dofs', [0 0 0 0 0 1 0 0]), 'macos:design:Telescope:holdImage');
+        end
     end
 end

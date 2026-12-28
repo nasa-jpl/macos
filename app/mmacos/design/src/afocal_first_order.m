@@ -17,7 +17,7 @@ function out = afocal_first_order(R, t, convex, opts)
 %   the interface plane.  Everything else is aberration.
 %
 %   MODEL.  Unfolded thin-lens equivalent, mirror f = R/2, a CONVEX mirror a
-%   negative lens -- the same paraxial model TELESCOPE.PARAXIAL_FOCUS_ and
+%   negative lens -- the same paraxial model TELESCOPE's focal derivation and
 %   MACOS.DESIGN.SEIDEL_SEED use, so a layout that closes here builds there.
 %   R is 1xN MAGNITUDES, T the N-1 inter-mirror spacings, CONVEX a 1xN
 %   logical.  Any consistent length unit; metres by convention here.
