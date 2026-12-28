@@ -1015,6 +1015,7 @@ C  Return if ray missed surface
               if (saveRayPath .and. iDrawRay_global>0 .and.
      &            (mod(k1,segGap)==0)) then
 	        k=k+1
+                GradIndPathDirty = .TRUE.   ! 2026-12-28: traceutil_mod
            gradIndRayPath(1:3,k,iDrawRay_global,iElt2iGradInd(crnt_Elt))
      &            =pcrnt(1:3)
 !               gradIndRayPath(1:3,k,iDrawRay_global,1)=pcrnt(1:3)

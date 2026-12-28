@@ -107,6 +107,35 @@
   Gates: mmacos `tSpot.test_centroid_is_the_mean_of_the_returned_points`,
   pymacos `tests/test_spot_centroid.py`.
 
+- **A load keeps the ray arrays (`ray_mod_init`, traceutil_mod.F, 2026-12-28).**
+  Every prescription load runs `reinitialise_variables()`, which calls
+  `*_init_vars` for the other modules but `ray_mod_init(mElt,mRay)` for the
+  ray module, and that routine freed and allocated every ray array again
+  before `ray_mod_init_vars` set them.  `RayPosHist(3,mRay,0:mElt)` is
+  320 MB at model size 256.  With the ifx-built Python binding on Linux
+  (its run-time returns such a block to the system) each load cost 81,000
+  page faults and 0.3 to 0.5 s; a flow that loads a deck for every trace
+  spent most of its time there.  Two changes: (1) `ray_mod_init` skips the
+  free and the allocate when the arrays are allocated with the sizes asked
+  for (`keepArr`; a new model size changes `max_ray`, `mpts` or `mDrawRay`
+  and takes the old path); (2) `RayPosHist` with `LRayOKHist`, and
+  `gradIndRayPath`, are set in `ray_mod_init_vars` only when a trace has
+  written them: module flags `RayHistDirty` and `GradIndPathDirty`, `.TRUE.`
+  at allocation, set at the three `SaveRayPosHist_Flg .OR.
+  SaveVis3d_dat_Flg` blocks of tracesub.F and at the gradient-index path
+  write in elemsub.F (`Refractor`).  **A new writer of these arrays must
+  set its flag**, or a load will leave its values behind.  The
+  unconditional `LRayOKHist(:,1:nElt)=.FALSE.` of a trace writes the
+  initial value and needs no flag.  Measured, 40 loads: 15.3 s, then 4.8 s,
+  then 2.0 s; page faults 3.2 million to 27.  Gate:
+  `app/pymacos/tests/test_bindings_a3.py`
+  (`test_a_load_clears_the_ray_history_a_trace_wrote`), which fails on a
+  build with the flag-setting lines disabled.  Left: `elt_mod_init_vars`
+  and `macos_mod_init_vars` still set their arrays at every load (about
+  50 ms a load on Linux).  The gfortran builds never showed the page-fault
+  cost.  Trap met while testing: a source restored with its old time stamp
+  is not recompiled; the "rebuilt" binary was the broken one.
+
 ## Per-ray status tracking
 *(Documented: Manual §5 "Per-ray status reporting" (statuses, the clipping element, restarts, the bindings' getter).  Below: the engine record.)*
 - RayStat_* constants in elt_mod.F: OK(0), Obscured(1), Miss(2), Bracket(3), MaxIter(4), Undef(5).

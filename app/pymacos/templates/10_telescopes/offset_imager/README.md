@@ -96,16 +96,18 @@ The other `oi_*.m` files are the package's modules: `oi_paraxial`, `oi_seed` and
 
 Measured on 2026-12-28, the whole ladder (five stages), one run each, both machines busy with other jobs:
 
-| Instance | Apple-silicon Mac (M4 Pro) | Linux x86-64 (Core Ultra 7 255H) |
+| Instance | Apple-silicon Mac (M4 Pro) | Linux x86-64 (Core Ultra 7 255H), engine of that morning |
 |---|---|---|
 | the small instance (`t4smoke.json`: 7 iterations a stage, a 5 x 5 map) | 4 minutes | 1 hour 49 minutes |
-| the default, the challenge instance (12 iterations a stage, an 11 x 11 map) | 12 minutes | more than 2 hours 20 minutes |
+| the default, the challenge instance (12 iterations a stage, an 11 x 11 map) | 12 minutes | 3 hours 15 minutes |
 
-Most of the Linux time is not the solve. The engine frees and allocates its ray arrays again at every prescription
-load, and this flow loads a prescription for every aimed trace, about 320 times in one stage-1 iteration of the small
-instance. With the binding as it is built on Linux a load costs 0.3 to 0.5 s; on the Mac it costs 0.004 s (40 loads of
-one deck: 13.6 s and 0.15 s). One stage-1 iteration takes 175 s on Linux, of which 81 s is the kernel handing out
-memory pages, and 5.7 s on the Mac. The fix list has it (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, item C12).
+Most of that Linux time was not the solve. The engine freed and allocated its ray arrays again at every
+prescription load, and this flow loads a prescription for every aimed trace, about 320 times in one stage-1
+iteration of the small instance. With the binding as it is built on Linux a load cost 0.3 to 0.5 s; on the Mac it
+costs 0.004 s. The engine was changed the same day to keep those arrays across a load: 40 loads of one deck went
+from 15.3 s to 2.0 s on Linux (0.15 s on the Mac), and one stage-1 iteration from 175 s to 44 s (5.7 s on the Mac),
+with the same result. The whole ladder has not been timed again on Linux since the change. The fix list has what
+is left (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, item C12).
 
 ## What a result means on a hard instance
 
