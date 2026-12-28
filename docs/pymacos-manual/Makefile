@@ -6,7 +6,8 @@
 #                       tools/transcripts/<chapter>.py (tools/regen_pymacos_transcripts.py; one Python
 #                       run per driver; CH=<name> runs one)
 #   make reference   -> regenerate src/300_reference.md (SECTION 11) and tools/reference_audit.md from the
-#                       docstrings of app/pymacos/src/pymacos (tools/gen_reference.py; no engine needed)
+#                       docstrings of app/pymacos/src/pymacos and of its design package, with the file names of
+#                       the MATLAB design folders (tools/gen_reference.py; no engine needed)
 #   make publish     -> ../pymacosMan.pdf, the copy the repository carries at docs/
 #   make clean
 #

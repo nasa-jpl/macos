@@ -2,7 +2,7 @@
 
 ## SECTION 11: Reference
 
-This section is generated from the docstrings of `macos.py`, `toolbox.py` and `view.py` in `app/pymacos/src/pymacos`. It lists 155 functions and 3 classes. The groups follow the section comments of `macos.py`; `tools/reference_groups.txt` sorts the functions those comments leave in one large group. In a session, `help(pymacos.macos.<name>)` for the macos functions, `help(pymacos.toolbox.<name>)` for the toolbox ones and `help(pymacos.view.<name>)` for the view ones prints the same text.
+This section is generated from the docstrings of `macos.py`, `toolbox.py` and `view.py` in `app/pymacos/src/pymacos`. It lists 155 functions and 3 classes. The groups follow the section comments of `macos.py`; `tools/reference_groups.txt` sorts the functions those comments leave in one large group. In a session, `help(pymacos.macos.<name>)` for the macos functions, `help(pymacos.toolbox.<name>)` for the toolbox ones and `help(pymacos.view.<name>)` for the view ones prints the same text. A second part, The design layer (`pymacos.design`), follows these groups.
 
 ### Session and Rx File
 
@@ -4215,3 +4215,2286 @@ tiles (capped at 2400 x 1800), light source at the left in the iso and side pane
 ``save`` a PNG path (150 dpi); ``visible`` is accepted and ignored.  Returns the Figure.
 Engine: traces (see :func:`std_scene`); leaves the ray history off.
 ```
+
+### The design layer (pymacos.design)
+
+This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 58 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
+
+### Design layer: the Telescope class
+
+#### Telescope
+
+```python
+class pymacos.design.telescope.telescope.Telescope
+```
+
+macos.design.Telescope of the MATLAB library, ported in slices (see design/README.md, Step D5).
+
+```text
+Slice S1: a telescope's description: the constructor, the two-mirror families' first order, the methods that
+add mirrors, a focal plane, an afocal exit, folds and holes, the setters, the saved spec, and the two-mirror
+branch of `describe`.  No ray is traced and the engine is never started.
+
+Slice S2 (TelescopeLayout): the N-mirror layout (coaxial, tilted, afocal, flat folds) and its `describe`.
+
+Slice S3 (TelescopeEmit): the deck writer: `emit_`, `surf_frame_`, `save`.
+
+Slice S4 (TelescopeTrace): the engine: `build` (writes the deck and loads it), `ensure_loaded_`,
+`trace_at_field`, `ray_bundle`, `image_points`, `center_focal_plane`, `exit_chief_`.
+
+Slice S5 (TelescopePupil): the exit pupil and the wavefront: `add_pupil`, `wavefront`, `wavefront_rms`,
+`wavefront_open`, `wavefront_loaded`, `wavefront_close`, `align_exit_reference`, `exit_pupil`.
+
+Slice S6 (TelescopeOptimize): the multi-field solve by the engine's CALIB: `optimize`, with `enclosing_radius_`,
+`hold_image_`, `chief_at_detector_`, `image_moved_`.
+
+Slice S7 (TelescopeFreeform): `set_freeform`, `optimize_freeform` (the engine's CALIB on Zernike coefficients) and
+`optimize_aspheres` (a simplex search on even asphere terms).
+
+Slice S8 (TelescopeOffaxis): `check_clipping`, `set_offaxis` (with `clearance_solve_`, `probe_clearance_`,
+`clear_targets_`, `restore_decenter_`, `resolve_section_poles_`), `align_focal_plane`, and the `check` option
+of `build`.
+
+Slice S9 (TelescopeApertures): the clear apertures: `aperture_full_field`, `apply_full_field_apertures`,
+`realize_apertures`, `aperture_center`, `clear_realized_apertures`, `obs_frame_`.
+
+Slice S10 (TelescopeFigures): the figures: `diagram`, `view_layout`, `view_orthoviews`, `view_field_map`, drawn
+with matplotlib from a scene that the tests compare with MATLAB's.
+```
+
+#### Telescope.diagram
+
+```python
+pymacos.design.telescope.telescope.Telescope.diagram(self, *, save='', visible=True)
+```
+
+TEL 1794 to 1841: the side view (z horizontal, y vertical): each element\'s body, the chief ray and the
+marginal beam of a paraxial trace.  Does not touch the engine.  Returns the matplotlib Figure; \`save\` is a
+PNG path (150 dpi); \`visible=False\` makes a Figure that is not in pyplot.
+
+#### Telescope.view\_layout
+
+```python
+pymacos.design.telescope.telescope.Telescope.view_layout(self, plane='YZ', *, hide=(), istart=0, iend=0, nrays=25, save='', visible=True)
+```
+
+TEL 1843 to 1874: the real-ray layout in one plane (\'YZ\', \'XZ\' or \'XY\') with each element\'s conic
+profile\.  \`hide\`: element numbers (1-based) whose surface is not drawn; \`istart\`, \`iend\`: the element range
+(0 = from the source, 0 = to the last); \`nrays\`: about how many rays are drawn.
+
+#### Telescope.view\_orthoviews
+
+```python
+pymacos.design.telescope.telescope.Telescope.view_orthoviews(self, planes=('YZ', 'XZ'), *, hide=(), istart=0, iend=0, nrays=25, save='', visible=True, zoom=(), fans='both', zoom_fans='both')
+```
+
+TEL 1876 to 1939: \`view\_layout\` in several planes side by side (\`planes\`: a sequence of names or a text of
+tokens such as \'YZ XZ XY\'), and with \`zoom=(plane, \[Ulo, Uhi, Vlo, Vhi\])\` or \`(plane, rect, \[istart,
+iend\])\` one more panel of that plane cropped to the window.  \`fans\` and \`zoom\_fans\`: the XY panels\' fans,
+\'both\', \'x\' or \'y\'.
+
+#### Telescope.view\_field\_map
+
+```python
+pymacos.design.telescope.telescope.Telescope.view_field_map(self, scan, *, kind='contour', save='', visible=True)
+```
+
+TEL 2215 to 2294: the map of the RMS WFE over the field from a \`realize\_apertures\` scan: a filled contour
+or a surface (\`kind\` \'contour\' or \'surf\') where the fields lie on a grid, a coloured scatter otherwise; a
+lost field is grey.  Reads only \`scan\`; does not touch the engine.
+
+#### Telescope.set\_freeform
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_freeform(self, elt, modes, coef=None, *, type='ANSI', lmon=_NAN)
+```
+
+TEL 1512 to 1564: layer a Zernike-departure figure onto the Reflector \`elt\` (MATLAB\'s number).  The conic
+base is held; the element then emits \`Surface=Zernike\`.  \`modes\` (n,) Zernike mode numbers, \`coef\` (n,) the
+coefficients in metres (None: zeros), \`type\` the Zernike convention (\'ANSI\', \'Fringe\', \'BornWolf\'), \`lmon\`
+the normalization radius in metres (NaN: the element\'s body radius).  Writes
+\`spec\[\'elt\'\]\[elt-1\]\[\'freeform\'\] = {\'modes\', \'coef\', \'type\', \'lmon\'}\`.
+
+#### Telescope.optimize\_freeform
+
+```python
+pymacos.design.telescope.telescope.Telescope.optimize_freeform(self, elts, *, modes=(5, 6, 7, 8), fields_arcmin=(2, 4), fields=None, max_iters=80, target='WFE', type='ANSI', weights=None, lmon=_NAN, beam_pos_fov=None, beam_dir=None, beam_wt=_NAN, hold_image=None)
+```
+
+TEL 1566 to 1749: optimize the Zernike coefficients \`modes\` of the mirrors \`elts\` (MATLAB\'s numbers) over
+the on-axis field and the off-axis ones (\`fields\_arcmin\`: +y half-angles; \`fields\`: (N, 2) \[thx thy\] offsets
+in rad, which supersede them), by the engine\'s CALIB with the radii and conics held (OptZern with an
+all-zero VarElt mask).  \`lmon\` is the Zernike normalization radius: a scalar for all of \`elts\` or one per
+entry; NaN (not said) INHERITS the one stored on the element\'s earlier freeform, else the body radius.  The
+coefficients already on those modes seed the solve.  \`weights\`, \`beam\_pos\_fov\`, \`beam\_dir\`, \`beam\_wt\`,
+\`hold\_image\`: as in \`optimize\` (slice S6).  \`None\` is MATLAB\'s \`\[\]\`.
+
+```text
+Returns a dict: `converged`, `stop`, `n_iter`, `n_fov`, `wfe_before`, `wfe_after` (per field, metres),
+`fields_arcmin`, `modes`, `elts`, `wavelength`, then the entries of `image_moved_` and `image_held`,
+`beam_wt`.  The solved coefficients are written to the elements' `freeform`; the path of the deck written
+for the solve is kept in `self._last_opt_rx`.
+```
+
+#### Telescope.optimize\_aspheres
+
+```python
+pymacos.design.telescope.telescope.Telescope.optimize_aspheres(self, elts, *, nterms=3, max_evals=300, xmax=25)
+```
+
+TEL 1751 to 1792: refine the even-radial asphere terms (h\^4, h\^6, \.\.\.) \`nterms\` per mirror on \`elts\`
+(MATLAB\'s numbers) to minimize the on-axis rms wavefront error (the wavefront on the exit pupil\'s reference
+sphere, piston and tilt out), radii and conics held, by a Nelder-Mead search over scaled coefficients
+(\`pymacos.design.neldermead.fminsearch\`, MATLAB\'s \`fminsearch\` step for step: tolerances TolFun 1e-4, TolX 1e-3,
+\`max\_evals\` evaluations and iterations).  \`xmax\` bounds the scaled coefficients (about waves of sag).
+Returns \`{\'wfe\_before\', \'wfe\_after\' (waves rms), \'elts\', \'nterms\'}\`; the optimum is left set in the spec
+and loaded.
+
+#### Telescope.aperture\_center
+
+```python
+pymacos.design.telescope.telescope.Telescope.aperture_center(self, k)
+```
+
+TEL 2487 to 2522: where element \`k\`\'s (MATLAB\'s 1-based number) realized clear aperture sits, in global
+coordinates: \`(c, hw, xo, yo)\`: \`c\` = Vpt + xc\*xo + yc\*yo (3,), \`hw\` the radius (or the square\'s
+half-width), \`xo\`, \`yo\` the aperture axes (3,).  All four None where the element has no aperture.
+
+#### Telescope.clear\_realized\_apertures
+
+```python
+pymacos.design.telescope.telescope.Telescope.clear_realized_apertures(self)
+```
+
+TEL 2524 to 2539: drop every element\'s \`ap\` and \`ap\_rect\` and re-emit and reload the design.
+
+#### Telescope.aperture\_full\_field
+
+```python
+pymacos.design.telescope.telescope.Telescope.aperture_full_field(self, *, fields=None, margin=0.05, quiet=False)
+```
+
+TEL 2541 to 2638: per element, the smallest circle in the element\'s own aperture plane (centre and
+radius\) that holds every field point\'s beam footprint (the whole ray grid of \`ray\_bundle\`), grown by
+\`margin\`.  \`fields\` (K x 2, rad, ABSOLUTE: including any field bias; default the design\'s field points
+shifted onto the bias, or the bias alone).  Returns a list of dicts (\`name\`, \`center\` (2,), \`radius\`,
+\`nfield\`), one an element; prints a table unless \`quiet\`.
+
+#### Telescope.apply\_full\_field\_apertures
+
+```python
+pymacos.design.telescope.telescope.Telescope.apply_full_field_apertures(self, *, fields=None, margin=0.05, quiet=False, skip=(), only=())
+```
+
+TEL 2640 to 2681: \`aperture\_full\_field\`\'s measure stored on each element as its circular \`ap\` (radius,
+xc, yc) and the design re-emitted and reloaded.  \`skip\`, \`only\`: lists of element names (\`only\` empty =
+all).  An element with no beam (radius 0) or a non-finite centre is left alone.  Returns the list of
+\`aperture\_full\_field\`.
+
+#### Telescope.realize\_apertures
+
+```python
+pymacos.design.telescope.telescope.Telescope.realize_apertures(self, *, fields_arcmin=None, fields=None, margin=0.05, quiet=False, metric='global')
+```
+
+TEL 2683 to 2937: the field scan: for each field the WFE (waves) and the footprint of both DRAW meridian
+fans on every element, in the element\'s aperture frame; a circular aperture (radius, xc, yc) on each
+Reflector and a square on the FocalPlane are stored on the spec and the design re-emitted at the end.
+Any realized aperture is dropped first (idempotent).  The field set: \`fields\_arcmin\` (+y half-angles,
+arcmin\) before \`fields\` (K x 2, rad, absolute) before the design\'s field points before on-axis.
+\`metric\` is \`\'global\'\` (piston + tilt removed, one image plane) or \`\'refsphere\'\` (a second pass over the
+realized apertures with defocus removed too).  A design with no exit pupil gets one for the scan.  The
+traced field is restored when the method ends in any way.  Returns a dict: \`fields\` (K x 2, arcmin),
+\`wfe\` (K,, waves, NaN where lost), \`lambda\`, \`metric\`, \`aperture\` (list of dicts \`name\`, \`shape\`,
+\`radius\`, \`center\` (2,), \`rect\` (4,) or None).
+
+#### Telescope.check\_clipping
+
+```python
+pymacos.design.telescope.telescope.Telescope.check_clipping(self, *, quiet=False, noload=False, tol=1e-09)
+```
+
+TEL 2296 to 2485: the 3-D body-in-beam obscuration and the footprint margin.  Returns a list of dicts,
+one per element: \`name\`, \`kind\`, \`ap\_r\` (aperture radius), \`foot\_r\` (realised footprint radius),
+\`margin\` (\`ap\_r - foot\_r\`), \`obstructs\` (int: the beam segments the body pierces), \`clearance\` (float,
+\`inf\` where no foreign beam crosses the body\'s plane), \`ok\` (bool: \`obstructs == 0\`).  Prints the table and
+the verdict unless \`quiet\`.  \`noload\` skips the build when the design is already loaded.
+
+#### Telescope.set\_offaxis
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_offaxis(self, clear, *, dist=math.nan, margin=0.05, max_dist=math.nan)
+```
+
+TEL 594 to 656: build an unobscured off-axis section.  \`clear\` (required) names what the off-axis is
+for: a name, a list of names, \`\'all\'\` (every mirror) or \`\'none\'\` (no search: keep the decenter, or take
+\`dist\`).  \`dist\`: an explicit +y decenter (m); omitted: the smallest decenter that clears the named
+bodies by \`margin\` times D (a bisection on \[0, \`max\_dist\`\], default 1.5 D).  Returns the decenter (m).
+
+#### Telescope.align\_focal\_plane
+
+```python
+pymacos.design.telescope.telescope.Telescope.align_focal_plane(self, *, grid=0, span_arcmin=0.25, fields=None, allow_pupil=False)
+```
+
+TEL 375 to 525: place and tilt the focal plane from the best foci of several fields.  The fields are the
+centre (always, as the anchor) and a 4-point cross of radius \`span\_arcmin\` (default), or an \`grid\` x \`grid\`
+grid over +/- \`span\_arcmin\`, or the explicit \`fields\` (N x 2, rad, at least 2 and not collinear with the
+centre).  Each field\'s best focus is the least-squares closest point to its ray bundle; a plane is fitted
+through the foci; the FocalPlane\'s \`Vpt\` (the centre focus projected on the plane) and \`psi\` (the plane\'s
+normal, along the arriving chief ray) are set and the deck is written again.  Run BEFORE \`add\_pupil\`
+unless \`allow\_pupil\`.  Returns a dict: \`fields\` (nF x 2, row 0 the centre), \`foci\` (3 x nF), \`fp\_vpt\`,
+\`psi\` (3,), \`tilt\_deg\`, \`defocus\_m\`, \`sag\_m\`, \`spot\_rms\_m\` (nF,), \`fit\_rms\_m\`, and with \`grid \> 0\` the
+dict \`map\` of \`thx\_arcmin\`, \`thy\_arcmin\`, \`sag\_m\` (each grid x grid).
+
+#### Telescope.optimize
+
+```python
+pymacos.design.telescope.telescope.Telescope.optimize(self, *, engine='native', fields_arcmin=(1.2, 2.4), max_iters=60, tol=None, target='WFE', weights=None, fields=None, dofs=(0, 0, 0, 0, 0, 0, 0, 1), elts=None, fpa_dofs=None, beam_pos_fov=None, beam_dir=None, beam_wt=float('nan'), hold_image=None, asph_elts=None, asph_terms=(1, 2))
+```
+
+TEL 1016 to 1459: the multi-field solve of the conics (and, by \`dofs\`, radii, positions, tilts and
+asphere terms) by the engine\'s CALIB, FoV-weighted over the on-axis field and the off-axis ones
+(\`fields\_arcmin\`: +y half-angles; \`fields\`: (N,2) \[thx thy\] offsets in rad, which supersede them).  The
+merit is the wavefront on the exit pupil\'s reference sphere (a design with no pupil gets one for the solve
+and is handed back as it came).  \`hold\_image\` (on unless said, with its exceptions) holds each field\'s
+chief-ray landing where the design entering the solve puts it, by the beam rows, with weight \`beam\_wt\`.
+See TEL 1017 to 1172 for each option.  \`None\` is MATLAB\'s \`\[\]\`.
+
+```text
+Returns a dict: `converged`, `stop`, `n_iter`, `n_fov`, `fields_xy_arcmin`, `fields_arcmin`,
+`wfe_before`, `wfe_after` (per field, metres), `conics`, `var_elts`, `wavelength`, then `chief_shift_m`,
+`chief_turn_deg`, `chief_off_normal_deg`, `fnum_before`, `fnum_after`, `plate_scale_change`
+(`image_moved_`), `image_held`, `beam_wt`.  The solved values are written back to the spec.
+```
+
+#### Telescope.add\_pupil
+
+```python
+pymacos.design.telescope.telescope.Telescope.add_pupil(self, ielt=-1, *, stop_elt=1, field_rad=0.0002908882, mode=None)
+```
+
+TEL 769 to 884: insert the exit-pupil pair BEFORE the FocalPlane at element \`ielt\` (MATLAB\'s 1-based
+number; default the terminal one): a flat \`Return\` at the focal plane\'s place and a spherical \`Return\` at
+the exit pupil the engine\'s FEX finds from an off-axis chief ray; the FocalPlane is kept and moves to
+\`ielt + 2\`.  \`stop\_elt\` (default 1: the deck\'s own stop), \`field\_rad\` (the probe field) and \`mode\` (FEX\'s:
+1 chief ray, 0 centroid, None the session\'s) as in MATLAB.
+
+#### Telescope.align\_exit\_reference
+
+```python
+pymacos.design.telescope.telescope.Telescope.align_exit_reference(self, *, quiet=True)
+```
+
+TEL 886 to 932: put the afocal terminal on the TRACED exit chief (pass 2 of the 2-pass pattern):
+trace the box-centre field, take the chief ray leaving the last mirror and re-place the terminal at the
+declared interface distance along it, normal to it.  Idempotent.  Returns a dict: \`vpt\`, \`psi\`,
+\`chief\_dir\` ((3,) float), \`dist\_m\`, \`moved\_m\` (float).
+
+#### Telescope.exit\_pupil
+
+```python
+pymacos.design.telescope.telescope.Telescope.exit_pupil(self, *, field_rad=0.0002908882, place=False, quiet=True)
+```
+
+TEL 934 to 1014: locate the afocal exit pupil by chief-ray crossing: two probe fields at +-\`field\_rad\`
+about the box centre, the chief ray leaving the last mirror read at each, the closest point of the two
+lines (\`pinv\`).  With \`place\` the terminal moves onto the pupil.  Returns a dict (\`vpt\`, \`miss\_m\`, \`mag\`,
+\`offset\_m\`, \`chief\_dir\`, \`dist\_m\`, \`iface\_vpt\`, \`iface\_psi\`, \`placed\`) and stores it in
+\`spec\[\'afocal\'\]\[\'pupil\'\]\`.
+
+#### Telescope.wavefront
+
+```python
+pymacos.design.telescope.telescope.Telescope.wavefront(self, *, field=None, remove='tilt')
+```
+
+TEL 2092 to 2165: the design\'s wavefront at one field, on the exit pupil\'s reference sphere.
+\`(W, M, rms)\`: \`W\` (metres) the engine\'s OPD at the ExitPupil after FEX centred the sphere on this
+field\'s chief ray (the raw layout), \`M\` the valid-ray mask (bool), \`rms\` (metres) the rms of \`W\` over
+\`M\` after \`remove\` (\`\'tilt\'\` default: piston + tilt; \`\'piston\'\`; \`\'focus\'\`: piston + tilt + focus).
+\`field=\[thx, thy\]\` (rad, about any field bias) reads at that field offset and leaves the design\'s field
+as it was.  A design with no exit pupil gets one for the read and is left as it came; an afocal one is
+read at its terminal Reference.  A failed read hands the design back as it came and raises again.
+
+#### Telescope.wavefront\_rms
+
+```python
+pymacos.design.telescope.telescope.Telescope.wavefront_rms(self, W, M, what='tilt')
+```
+
+TEL 2167 to 2180: the rms \`wavefront\` reports, for a map in hand: \`W\` (metres) over its valid rays \`M\`
+after \`\'piston\'\`, \`\'tilt\'\` (piston + tilt) or \`\'focus\'\` (piston + tilt + focus) is fitted out.
+
+#### Telescope.wavefront\_open
+
+```python
+pymacos.design.telescope.telescope.Telescope.wavefront_open(self)
+```
+
+TEL 2182 to 2196: ready the design for \`wavefront\_loaded\`: a design with no exit-pupil pair (and not
+afocal\) gets one and keeps it until \`wavefront\_close(tok)\`.  Returns the token, a dict
+\`{\'added\': bool, \'at\': int or None, \'zElt\': float or None}\`.
+
+#### Telescope.wavefront\_loaded
+
+```python
+pymacos.design.telescope.telescope.Telescope.wavefront_loaded(self)
+```
+
+TEL 2198 to 2207: \`(W, M)\` of the deck AS IT STANDS IN THE ENGINE, with no re-emit.  Needs the pair
+(\`wavefront\_open\` first).
+
+#### Telescope.wavefront\_close
+
+```python
+pymacos.design.telescope.telescope.Telescope.wavefront_close(self, tok)
+```
+
+TEL 2209 to 2213: take off the pair \`wavefront\_open\` added (nothing when the design had its own) and
+re-emit the design.
+
+#### Telescope.build
+
+```python
+pymacos.design.telescope.telescope.Telescope.build(self, path='', *, validate=True, init=True, check=False)
+```
+
+TEL 658 to 705: emit the prescription, write it, validate it by loading it into the engine; return its
+path and set \`spec\[\'rx\_path\'\]\`.  \`path=\'\'\` writes a new temporary file (suffix \`.in\`) at every call and
+leaves it.  An N-mirror layout is resolved first when \`elt\` is empty.
+
+```text
+`init=True` (MATLAB: `macos.init(model_size)`): the engine is put at `spec['model_size']`, started if
+this process has not started it and re-initialized otherwise, as MATLAB does at every build.  The size
+matters: traced rays do not depend on it (the grid is the deck's `nGridpts`), but the engine's DRAWN fans
+do (65 rays at 128, 101 at 256), and `check_clipping`, `set_offaxis` and `realize_apertures` read those.
+At an unchanged size the engine's `init` keeps the loaded deck, the stop and the modes (it zeroes its
+work arrays only); the load that follows is what replaces the deck and the stop.  `init=False` uses the
+engine as it is, at whatever size it has (RuntimeError if it was never started).
+
+A deck the engine refuses: the binding's own exception comes through, as MATLAB's `load_rx` lets its own
+error out; `DesignError('macos:design:Telescope:loadFailed')` only when the load returns and no deck is
+loaded.  `rx_path` is not set in either case.
+`check=True` runs `check_clipping` after the load and warns (`DesignWarning`, identifier
+`macos:design:Telescope:clipping`) when a body stands in a beam that is not its own.  `check` does nothing
+when `validate` is False.
+```
+
+#### Telescope.trace\_at\_field
+
+```python
+pymacos.design.telescope.telescope.Telescope.trace_at_field(self, fxy=None)
+```
+
+TEL 2024 to 2053: re-emit, reload and trace the design at one field OFFSET \`fxy = \[thx, thy\]\` (rad, about
+any field bias); the chief ray is re-aimed.  \`None\` or \`\[\]\` (MATLAB\'s \`\[\]\`) restores the nominal field
+(and re-traces).  Traces to the last element.
+
+#### Telescope.ray\_bundle
+
+```python
+pymacos.design.telescope.telescope.Telescope.ray_bundle(self, *, fields=None)
+```
+
+TEL 1961 to 2022: the position of EVERY grid ray at EVERY element, per field point.  \`fields\` is N x 2
+(rad offsets about the bias; default \[\[0, 0\]\]).  Returns a dict: \`nelt\` (int); \`fields\` (N x 2); \`pos\`
+(list of N arrays, 3 x nray x nelt, metres, global); \`ok\` (list of N bool arrays, nray x nelt, traced AND
+passed); \`pup\` (2 x nray: the entrance footprint centred on its mean and normalized to its largest
+radius; unitless); \`nray\` (int).
+
+#### Telescope.image\_points
+
+```python
+pymacos.design.telescope.telescope.Telescope.image_points(self, F)
+```
+
+TEL 2055 to 2090: where each field\'s chief ray (ray 1) meets the last element: the design as it stands
+at each field OFFSET in \`F\` (K x 2, rad, about any field bias).  Returns 3 x K, global metres, NaN for a
+field whose chief ray is lost.  The design\'s own field is restored.
+
+#### Telescope.center\_focal\_plane
+
+```python
+pymacos.design.telescope.telescope.Telescope.center_focal_plane(self)
+```
+
+TEL 340 to 373: move the focal-plane body (the LAST element of kind FocalPlane) to the traced beam
+centroid at it (engine-truth global landings of the rays that traced and passed).  Returns the offset
+applied (m, a float).  Leaves a full trace behind.
+
+#### Telescope.save
+
+```python
+pymacos.design.telescope.telescope.Telescope.save(self, path)
+```
+
+TEL 707 to 711: write the deck without validating it: \`build(path, validate=False)\`.  \`build\` itself
+is in trace.py (slice S4: it loads the deck into the engine).
+
+#### Telescope.spec
+
+```python
+property pymacos.design.telescope.telescope.Telescope.spec
+```
+
+*No docstring.*
+
+#### Telescope.add\_mirror
+
+```python
+pymacos.design.telescope.telescope.Telescope.add_mirror(self, name, *, radius_m=_NAN, radius_mm=_NAN, spacing_after_m=_NAN, spacing_after_mm=_NAN, spacing_after='', tilt_deg=0.0, convex=False, conic=_NAN)
+```
+
+TEL 125 to 181: append a coaxial mirror to an N-mirror telescope.  Radius: a magnitude (negative
+accepted for a relay mirror, never zero), metres; spacing\_after: metres to the next mirror, or the text
+\'derive\' for the last; tilt\_deg degrees (fold tilt about x); conic: explicit Kc seed (NaN = seidel).
+
+#### Telescope.set\_base\_sphere
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_base_sphere(self, tf=True)
+```
+
+TEL 183 to 194: hold all mirror base surfaces as spheres (Kc=0) when true.  For N-mirror families only:
+a two-mirror family derives its conics in closed form.
+
+#### Telescope.add\_focal\_plane
+
+```python
+pymacos.design.telescope.telescope.Telescope.add_focal_plane(self, name='FP', *, ap_r=_NAN)
+```
+
+TEL 196 to 215: name the terminal focal plane of an N-mirror telescope.  ap\_r: physical body radius
+(m); NaN -\> the default 0.3\*D.
+
+#### Telescope.add\_exit\_reference
+
+```python
+pymacos.design.telescope.telescope.Telescope.add_exit_reference(self, name='ExitRef', *, dist_m=_NAN, dist_mm=_NAN, ap_r=_NAN)
+```
+
+TEL 217 to 270: terminate an N-mirror telescope afocally.  dist: last mirror to the interface plane
+(m); ap\_r: physical body radius (m), NaN -\> 0.3\*D.
+
+#### Telescope.add\_fold
+
+```python
+pymacos.design.telescope.telescope.Telescope.add_fold(self, name, *, after=None, dist_m=None, to=(0, 1, 0), ap_r=_NAN)
+```
+
+TEL 272 to 338: insert a flat fold mirror into an N-mirror chain.  after: name of the element the fold
+follows (required); dist\_m: station distance in metres along the beam after that element (required,
+positive); to: outgoing beam direction, global (stored normalized); ap\_r: fold body radius (m), NaN -\>
+0.1\*D.
+
+#### Telescope.set\_hole
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_hole(self, name, r_m)
+```
+
+TEL 527 to 549: declare a central perforation of radius r\_m (metres, \>= 0) in the named element\'s
+body; a hole of the same name is replaced.  r\_m = 0 replaces an earlier hole of that element by a
+zero-radius one, which the deck and check\_clipping treat as no hole (the entry stays in spec.holes; nothing
+is deleted).  Geometry is unchanged here (the layout is not invalidated).
+
+#### Telescope.set\_field\_points
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_field_points(self, fp)
+```
+
+TEL 551 to 557: field points (N x 2, radians) for evaluation.
+
+#### Telescope.set\_bandwidth
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_bandwidth(self, wvl)
+```
+
+TEL 559 to 565: wavelength list (metres, all positive); the first is the layout wavelength.
+
+#### Telescope.set\_field\_bias
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_field_bias(self, bias_arcmin)
+```
+
+TEL 567 to 579: bias the nominal chief ray in +y by bias\_arcmin (arc minutes, a half-angle); stored in
+radians as deg2rad(bias\_arcmin/60).
+
+#### Telescope.set\_aperture\_decenter
+
+```python
+pymacos.design.telescope.telescope.Telescope.set_aperture_decenter(self, dy_m)
+```
+
+TEL 581 to 592: offset the beam/aperture-stop centre in +y by dy\_m (metres).
+
+#### Telescope.declare\_apertures
+
+```python
+pymacos.design.telescope.telescope.Telescope.declare_apertures(self, names=())
+```
+
+TEL 713 to 732: restrict which elements emit a hard aperture; a list of element names (\[\] = none).
+
+#### Telescope.save\_spec
+
+```python
+pymacos.design.telescope.telescope.Telescope.save_spec(self, path)
+```
+
+TEL 734 to 739: persist the spec.  Python writes JSON (a .mat name is refused); see specio.
+
+#### Telescope.load\_spec
+
+```python
+pymacos.design.telescope.telescope.Telescope.load_spec(path)
+```
+
+TEL 2940 to 2945: reconstruct a telescope from a saved spec: MATLAB\'s .mat (variable \`spec\`) when the
+path ends in .mat, else the JSON of save\_spec.  (A classmethod, called as Telescope.load\_spec(path), as a
+static method would be.)
+
+#### Telescope.describe
+
+```python
+pymacos.design.telescope.telescope.Telescope.describe(self)
+```
+
+TEL 741 to 767: print the resolved design table with provenance.  An N-mirror telescope goes to
+describe\_nmirror\_ (slice S2).
+
+### Design layer: System and sensitivities
+
+#### Module pymacos.design.system
+
+```text
+The class `System`: MATLAB's `macos.design.System` (app/mmacos/src/+macos/+design/System.m), step D7a of the port.
+
+An imported optical system, the design layer's analysis front end: `from_rx` loads a prescription and reads its
+element and source parameters back from the engine into a plain dict (`spec`); `vary`, `design_vars` and
+`clear_vars` declare free degrees of freedom; `evaluate` applies them as local-frame rigid-body perturbations and
+returns the rms wavefront error; `optimize` minimises it; `describe` prints the table.  One Python method per
+MATLAB method, the same names, MATLAB's arithmetic in MATLAB's order, MATLAB's error identifiers and texts.
+`sensitivities` (D7b) calls the drivers of `pymacos.design.sens`.
+
+Element numbers are 1-based, as in MATLAB and in the binding's element calls.  One engine session per process: a
+System owns the live engine state for its model size.
+
+Where the binding and MATLAB's wrappers differ (paired in the docstrings below):
+  * `macos.sys_units` returns unit IDS; the binding's `sys_units()` returns unit NAMES.  This class reads the ids
+    from the binding's own library call (`lib.api.sys_units`), the call that `mmacos('sys_units')` is.
+  * `macos.cbm` is `mmacos('base_unit_to_metres')`: `lib.api.base_unit_to_metres`.
+  * `macos.perturb` DIVIDES the translation by the CBM factor (`translation / c`); the binding's `perturb`
+    MULTIPLIES by `1 / cbm`, which can differ in the last bit.  The conversion is done once, MATLAB's way, and the
+    engine call `lib.api.perturb_elt` (the one the binding's `perturb` ends in) is made here.
+  * `macos.trace` returns `[nRays, rmsWFE]`; the binding's `trace_rays` returns `(rms_wfe, n_rays, n_pts)`.
+
+Python-only errors (MATLAB has no such): `pydesign:System:algorithm`, `pydesign:System:parallel` (of `optimize`),
+`pydesign:sens:notPorted` (an option of the sensitivity drivers that is not ported),
+`pydesign:System:cellstr` (a bare string given for a list of names in `sensitivities`).
+```
+
+#### System
+
+```python
+class pymacos.design.system.System
+```
+
+MATLAB \`macos.design.System\`.  See the module text.  \`spec\` is a dict (a property with no setter).
+
+#### System.spec
+
+```python
+property pymacos.design.system.System.spec
+```
+
+*No docstring.*
+
+#### System.from\_rx
+
+```python
+pymacos.design.system.System.from_rx(rx_path, model_size=128, init=True)
+```
+
+MATLAB \`System.from\_rx(rx, \'model\_size\', n, \'init\', tf)\`: initialise the engine (\`init\`), load the
+prescription, read it back.  \`spec\`: source, rx\_path (as given), model\_size, units (base\_unit\_id,
+wave\_unit\_id, cbm), src (zSrc, src\_pos, src\_dir, src\_finite, wvl, sampling), n\_elt, elt (a list of dicts
+vpt, rpt, psi, provenance); vectors are 1-D arrays of 3.
+
+#### System.n\_elt
+
+```python
+pymacos.design.system.System.n_elt(self)
+```
+
+Element count of the imported system.
+
+#### System.sensitivities
+
+```python
+pymacos.design.system.System.sensitivities(self, families=('rigid', 'zern'), dofs=('Rx', 'Ry', 'Rz', 'Tx', 'Ty', 'Tz'), fp_mode='track', zern_kinds=('monzern', 'zern'), zmode_start=4, n_zcoef=15, delta_rigid=1e-08, delta_zern=1e-06, ngridpts=None, verbose=False)
+```
+
+MATLAB \`sensitivities\` (lines 108 to 202; the same keyword arguments and defaults): the result of
+\`dw\_dx\` (rigid-body motions, \`dofs\` by NAME, the detector included, \`fp\_mode\`) and of \`dw\_dz\_zernike\`
+(Zernike coefficients \`zmode\_start\` to \`n\_zcoef\` of the kinds \`zern\_kinds\`), each a finite-difference
+Jacobian of the OPD over the valid rays, as \`pymacos.design.sens\` ports them.  A family not asked for is None
+(MATLAB \`\[\]\`).  Output: \`rigid\`, \`zern\`, \`families\`, \`rx\_path\`, \`model\_size\`.  The engine is initialised at
+the spec\'s model size once, as MATLAB\'s \`macos.Session(sp.model\_size)\` does.
+
+#### System.vary
+
+```python
+pymacos.design.system.System.vary(self, elt, param, bounds=(math.nan, math.nan), unit='', role='design', mode=math.nan)
+```
+
+Declare a design variable: edits the spec only, no engine call.  MATLAB \`vary(elt, param, \'bounds\',
+\[lo hi\], \'unit\', u, \'role\', r, \'mode\', N)\`.
+
+#### System.design\_vars
+
+```python
+pymacos.design.system.System.design_vars(self)
+```
+
+A list of dicts of the declared design variables, or \[\] (MATLAB: a struct array, or \[\]).
+
+#### System.clear\_vars
+
+```python
+pymacos.design.system.System.clear_vars(self)
+```
+
+Remove all declared design variables.
+
+#### System.evaluate
+
+```python
+pymacos.design.system.System.evaluate(self, x)
+```
+
+Merit (rms WFE, WaveUnits as the engine returns it) at a design point: \`{\'merit\', \'nRays\', \'x\'}\`.
+MATLAB lines 274 to 317: the checks, a reload of the prescription (restores nominal), one local-frame
+perturbation per element (\`apply\_perturbations\_\`), \`modify\`, a trace to the last element.
+
+#### System.optimize
+
+```python
+pymacos.design.system.System.optimize(self, algorithm='sqp', MaxIter=60, x0=None, UseParallel=False, verbose=False)
+```
+
+Outer minimisation of \`evaluate()\[\'merit\'\]\` over the declared variables, with bounds and the ray-loss
+guard\.  The variables are normalised to \[0, 1\] from their bounds.
+
+```text
+DIFFERENCES FROM MATLAB: MATLAB calls `fmincon` ('sqp'); this calls `scipy.optimize.minimize(method=
+'SLSQP')`, another algorithm, so its path and last digits are not MATLAB's.  SLSQP's `ftol` is an ABSOLUTE
+change of the objective, MATLAB's tolerances are relative: the objective is divided by `scale` = the
+start's merit if that is positive and finite, else 1 (the lead's ruling), which makes the 1e-6 relative.
+`algorithm` other than 'sqp' raises `pydesign:System:algorithm`, `UseParallel=True` raises
+`pydesign:System:parallel` (both Python-only errors).
+Result: `x_opt` (physical), `merit_opt` (the UNSCALED penalised merit at the solution), `merit0`, `x0`,
+`exitflag` (1 scipy's success, 0 the iteration cap, -2 otherwise), `output` (`iterations`, `funcCount`,
+`algorithm` 'SLSQP', `message`), `vars`.
+```
+
+#### System.describe
+
+```python
+pymacos.design.system.System.describe(self)
+```
+
+Print the imported element table with provenance, and the design variables.
+
+#### dw\_dx
+
+```python
+pymacos.design.sens.dw_dx(rx_path, model_size=None, session=None, dofs=None, elts=None, fp_mode='track', ep_elt=-1, include_source=False, include_non_optics=False, stop_elt=None, stop_obj_pos=None, groups=None, groups_auto=False, rot_output='natural', trans_output='base', delta=1e-08, delta_units='si', method='central', exit_pupil_elt=-1, verbose=False, reload_rx=True, ngridpts=None, src_samp=None, compute_los=False, orient='raw', sign='opl', opd_ref='', piston='keep', **more)
+```
+
+MATLAB \`macos.dw\_dx\`: the finite-difference Jacobian of the OPD (at the exit pupil) over the valid rays with
+respect to the rigid-body motions of the elements, the detector included.  \`dofs\` (0..5 = Rx Ry Rz Tx Ty Tz,
+default all six); \`delta\` a scalar or six numbers (rad, SI metres; \'base\' scales the translations by CBM);
+rotations per rad, translations per BaseUnit (\`trans\_output\` \'base\') or per metre (\'si\').  \`session\`: an
+\`EngineSession\` (default: \`EngineSession(model\_size)\`).  Returns a dict with MATLAB\'s fields; \`indx.i\`, \`.j\` are
+1-based.
+
+#### dw\_dz\_zernike
+
+```python
+pymacos.design.sens.dw_dz_zernike(rx_path, model_size=None, session=None, kinds=('monzern', 'zern'), elts=None, zmode_start=4, n_zcoef=15, delta=1e-06, method='central', exit_pupil_elt=-1, verbose=False, reload_rx=True, ngridpts=None, src_samp=None, compute_los=False, spot_elt=None, orient='raw', sign='opl', opd_ref='')
+```
+
+MATLAB \`macos.dw\_dz\_zernike\`: the finite-difference Jacobian of the OPD over the valid rays with respect to
+Zernike coefficients (\`zmode\_start\` to \`n\_zcoef\`) of the freeform (MonZern, FFZern) and Zernike (Zern) elements
+found in the prescription.  The blocks are in the fixed order monzern, ffzern, zern.  Returns a dict with
+MATLAB\'s fields.
+
+```text
+MATLAB fault, not ported (`elts` is not): with `elts` set the builders get no `elts`, so unselected freeform
+elements still get channels.
+```
+
+#### dwdx\_for\_current\_source
+
+```python
+pymacos.design.sens.dwdx_for_current_source(channels, wf_func, delta, method='central', output_scale_fn=None, verbose=False, mask_func=None)
+```
+
+MATLAB \`macos.dwdx\_for\_current\_source\` (without the spot/LOS part): the finite-difference sweep at the source
+state currently loaded.  Returns \`(dwdx, w\_nom\_2d, w\_nom\_vec, indx, names)\`.  \`delta\` is a scalar or 6 numbers
+\[Rx Ry Rz Tx Ty Tz\] (rad, SI metres); the output scale multiplies each column AFTER the difference.
+
+#### dwdz\_for\_current\_source
+
+```python
+pymacos.design.sens.dwdz_for_current_source(channels, wf_func, delta, method='central', verbose=False, mask_func=None)
+```
+
+MATLAB \`macos.dwdz\_for\_current\_source\` (without the spot/LOS part): as \`dwdx\_for\_current\_source\` with one
+scalar step and no output scale.  Returns \`(dwdz, w\_nom\_2d, w\_nom\_vec, indx, names)\`.
+
+#### fex (design layer)
+
+```python
+pymacos.design.pupilq.fex(mode=1)
+```
+
+MATLAB \`macos.fex(mode)\` (fex.m) as \`pupil\_quality\` calls it: find the exit pupil, centred on the chief ray
+(\`mode\` 1) or the centroid (0), and return \`(vpt, psi, rad)\` as the engine holds them.  The binding\'s own \`fex\`
+raises a plain exception; MATLAB\'s raises \`DesignError\` with an identifier that says which: \`macos:fex:tooFewElts\`
+(3 elements or fewer), \`macos:fex:noPupilElt\` (element nElt-1 is not a Return or Reference surface: the message
+names the element and its type), \`macos:fex:noStop\` (no aperture stop is set).
+
+#### find\_zern\_elts
+
+```python
+pymacos.design.sens.find_zern_elts(rx_path)
+```
+
+MATLAB \`macos.find\_zern\_elts\`: the elements whose \`Surface=\` is Zernike, ZrnGridData or ZrnGrData, from the
+prescription\'s text, sorted, as a 1-D float array.
+
+#### m2v
+
+```python
+pymacos.design.sens.m2v(mat, indx=None)
+```
+
+MATLAB \`macos.m2v\`.  \`m2v(mat)\` -\> \`(vec, indx)\`: \`find(mat)\`, column-major, \`indx\` = \`i\`, \`j\` (1-based) and
+\`size\`.  \`m2v(mat, indx)\` -\> the vector \`mat(sub2ind(indx.size, indx.i, indx.j))\`.
+
+#### piston
+
+```python
+pymacos.design.sens.piston(out, mode)
+```
+
+MATLAB \`macos.piston\` for the default \'keep\' (stamps \`opd\_piston\` \'kept\'); \'remove\' is not ported.
+
+#### pupil\_quality
+
+```python
+pymacos.design.pupilq.pupil_quality(ep_elt=None, *, quiet=False)
+```
+
+Exit-pupil SURFACE quality of the loaded system (MATLAB \`macos.pupil\_quality\`, pupil\_quality.m).
+
+```text
+Runs the engine XPS command (the field-differential exit-pupil finder, FEX generalized to the whole ray
+grid), reads the per-ray crossing cloud, and fits a low-order Zernike model of the pupil SURFACE in the FLAT
+entrance-pupil coordinate.  Pure geometry, no OPD.
+
+For an unobscured or folded system the pupil is generally NOT flat: a non-zero DEFOCUS is pupil curvature,
+ASTIG the pupil astigmatism that a coronagraph's flat Lyot or DM conjugate must be corrected for.  TILT and
+PISTON are reference-frame terms (the FEX chief-ray normal against the surface's mean plane) and removable.
+
+`ep_elt` is the exit-pupil return surface (a Return or Reference element, MATLAB's 1-based number; default
+the number of elements minus 1).  A stop must be set.  The nominal trace is restored before returning.
+`quiet` False prints the summary (lengths in mm).
+
+Returns a dict (lengths in metres): `vertex` (3,), `normal` (3,) (pupil vertex = FEX, and surface normal),
+`chief_vs_fex`, `radius`, `diameter`, `defocus` (Zernike Z4), `astig` [astig0 astig45], `coma` [x y],
+`spherical`, `tilt` [x y] (reference-frame, removable), `sag_rms`, `sag_pv`, `fit_resid`, `zern` (the nine
+coefficients), `names` (list of str), `uv` (N, 2) (flat entrance coordinates), `sag` (N,) (per-ray sag),
+`npass`, `ep_elt`.
+```
+
+### Design layer: Lenses, glass and cameras
+
+#### Lens
+
+```python
+class pymacos.design.lens.Lens
+```
+
+MATLAB \`macos.design.Lens\` (Lens.m), a VALUE class: no method changes its receiver.
+
+```text
+Attributes: `R` (N radii, Inf = plano), `K` (N conics), `t` (N-1 thicknesses), `glass` (list of N-1 media: a name,
+a number >= 1 or a dict `name`/`B`/`C`), `D` (clear diameter, NaN = none), `semidia` (empty or N), `surf_names`
+(empty or N names), `name`, `source`.  Properties `N`, `z` (vertex positions, z[0] = 0), `span`.
+Refusals of the constructor are MATLAB's `validate_` asserts (identifier '').
+```
+
+#### Lens.N
+
+```python
+property pymacos.design.lens.Lens.N
+```
+
+*No docstring.*
+
+#### Lens.z
+
+```python
+property pymacos.design.lens.Lens.z
+```
+
+1xN vertex positions, z\[0\] = 0: \`\[0, cumsum(t)\]\`.
+
+#### Lens.span
+
+```python
+property pymacos.design.lens.Lens.span
+```
+
+First to last vertex: \`sum(t)\`.
+
+#### Lens.curv
+
+```python
+pymacos.design.lens.Lens.curv(self)
+```
+
+1xN signed curvatures \`1/R\` (0 = plano, and 0 where R is not finite).
+
+#### Lens.index
+
+```python
+pymacos.design.lens.Lens.index(self, lambda_nm)
+```
+
+1x(N-1) gap indices at \`lambda\_nm\` (nm).
+
+#### Lens.paraxial
+
+```python
+pymacos.design.lens.Lens.paraxial(self, lambda_nm)
+```
+
+First-order properties at \`lambda\_nm\` (nm): a dict \`efl power bfl ffl h1 h2 n c z y u lambda\_nm\` (lengths
+in the lens\'s unit; \`bfl\` from the last vertex to the rear focus, \`ffl\` from the first vertex to the front
+focus along -z).  Refuses (identifier \'\') an afocal lens.
+
+#### Lens.sag
+
+```python
+pymacos.design.lens.Lens.sag(self, k, r)
+```
+
+Signed sag of surface \`k\` (1-based) at height \`r\` (float or array; NaN past the surface\'s extent).
+
+#### Lens.edge\_thickness
+
+```python
+pymacos.design.lens.Lens.edge_thickness(self, r=None)
+```
+
+1x(N-1) axial gap between faces k and k+1 at height \`r\` (scalar: every face; N values: per face, the gap
+taking the larger of its two faces\' heights); default \`semidia\`, else D/2.
+
+#### Lens.flip
+
+```python
+pymacos.design.lens.Lens.flip(self)
+```
+
+The lens used backwards (surface N first); a plano face stays +Inf.  Returns a new lens.
+
+#### Lens.scale
+
+```python
+pymacos.design.lens.Lens.scale(self, s)
+```
+
+Every length (radii, thicknesses, D, semidia) times \`s\`, which must be positive (identifier \'\'); a new lens.
+
+#### Lens.names
+
+```python
+pymacos.design.lens.Lens.names(self)
+```
+
+The element name of every surface (\`surf\_names\`, else \`\<name\>S\<k\>\`).
+
+#### Lens.powered
+
+```python
+pymacos.design.lens.Lens.powered(self)
+```
+
+1-based numbers of the surfaces with a finite radius.
+
+#### Lens.plano
+
+```python
+pymacos.design.lens.Lens.plano(f, D, *, mode='focus', n=1.5, Kc=math.nan, thickness=0.0, edge_margin=2.0, name='L')
+```
+
+MATLAB \`Lens.plano(f, D, \.\.\.)\`: the plano singlet \`Bench.add\_lens\` builds (\'focus\': powered front;
+\'collimate\': flat front).  \`f\` is the focal length, \`D\` the diameter (lengths in the lens\'s unit).  Refusals:
+\`MATLAB:validators:mustBePositive\`/\`mustBeNonnegative\`/\`mustBeMember\` for the arguments, \'\' when the faces
+would overlap.
+
+#### Lens.from\_iodc
+
+```python
+pymacos.design.lens.Lens.from_iodc(Li)
+```
+
+MATLAB \`Lens.from\_iodc(Li)\`: an IODC 2010 green-lens spec (a dict with \`N\`, \`Rk\` or \`R\` and \`sgn\`, \`t\`,
+\`glass\`, \`name\`, optional \`semidia\`) as a lens.  Radii from \`Rk\` when it is not empty, else \`sgn \* R\` (a
+1-D array is a MATLAB ROW, a 2-D array is as shaped; a scalar times anything is elementwise, a row times a row
+is MATLAB\'s \`MATLAB:innerdim\`) with \`R(sgn == 0) = Inf\`.  A missing field is \`MATLAB:nonExistentField\`.
+
+#### camera\_emit
+
+```python
+pymacos.design.camera.camera_emit(C, path, nGridpts=63, standoff=100, calib=None, title='')
+```
+
+MATLAB \`E = macos.design.camera\_emit(C, path, \.\.\.)\` (camera\_emit.m): write the camera \`C\` of \`cass\_camera\` as a
+MACOS deck at \`path\` (BaseUnits mm, WaveUnits nm, light along +z, primary vertex z = 0, secondary z = -sep; the
+mirrors\' KrElt = -R, KcElt = K, psiElt both -z; the relay as \`lens\_emit\` writes it, KrElt = -R, psiElt +z) and
+return the element map \`E\`, a dict \`iObs iM1 iM2 iStop iSurf iImgRet iXP iFP nElt path z\_img z\_src lambda\_mm D
+finite standoff semidia P\` (\`P\` = \`z\_ep\`, \`yP\_unit\`, for \`lens\_eval\`).  \`standoff\` (mm) is the source\'s distance
+in front of the secondary\'s plane; \`nGridpts\` the pupil grid; \`calib\` a dict (None or {} = no CALIB block) with
+\`fields\_deg var\_K var\_sep var\_R var\_pos var\_fp max\_iters tol ray\_grid fov\_weights fex wavelengths\_nm\`.
+A refusal part-way leaves the file as MATLAB leaves it (the lines written so far).  Refusals: the validators\'
+\`MATLAB:validators:\*\` and the asserts\' and errors\' empty identifier.
+
+#### cass\_camera
+
+```python
+pymacos.design.camera.cass_camera(family='rc', D=350, primary_fnum=_NAN, telescope_fnum=_NAN, bfd=_NAN, mirrors=None, K1=_NAN, K2=_NAN, relay=None, obscuration=0, lambda_nm=700, image=_NAN, field_deg=0, name='camera')
+```
+
+MATLAB \`C = macos.design.cass\_camera(\.\.\.)\` (cass\_camera.m): a two-mirror camera with a refractive relay, traced
+paraxially in global z (signed indices: n \< 0 while the light travels -z).  Lengths mm, \`lambda\_nm\` nm,
+\`field\_deg\` degrees.  Light enters along +z; primary vertex z = 0, secondary vertex z = -sep.
+
+```text
+The mirrors come from `family` ('cassegrain' or 'rc'), `D`, `primary_fnum`, `telescope_fnum` and `bfd` through
+`Telescope`'s closed form, or are given outright in `mirrors` (a dict `R1 K1 R2 K2 sep`; radii unsigned in the
+result; None or {} is MATLAB's empty struct); `K1`, `K2` (when finite) override the conics.  `relay` is a list of
+`(Lens, z_front)` pairs: each lens's surface 1 sits `z_front` behind the primary vertex.  `obscuration` is the
+secondary's shadow radius as a fraction of D/2.  `image` NaN: the paraxial focus.
+
+Returns the dict `C`: `name D mirrors telescope relay obscuration surf par lambda_nm`.  `surf` is a list of dicts
+(`name kind z c K n_after lens k`, `lens` and `k` 1-based, 0 for a mirror); `par` is a dict `efl fno z_img
+z_paraxial bfl yP_unit z_xp Dxp telescope hole lambda_nm y u yc uc` (`telescope`: `efl z_focus relay_mag`; `hole`:
+`r_beam_axis r_need field_deg r_shadow clears`; the four arrays are the marginal and chief heights `y`, `yc` at
+and slopes `u`, `uc` after each surface).  Warns `macos:design:cass_camera:hole` (a `DesignWarning`) when the
+returning beam needs a larger hole than the shadow.  Refusals are MATLAB's: the validators'
+`MATLAB:validators:*` and the asserts' empty identifier.
+```
+
+#### glass
+
+```python
+pymacos.design.glass.glass(name, lambda_nm, file='')
+```
+
+MATLAB \`\[n, S\] = macos.design.glass(name, lambda\_nm, \'file\', file)\` (glass.m).  \`lambda\_nm\` in nm, positive
+(float or array: \`n\` has its shape).  Returns \`(n, S)\`; \`S\` has \`name\`, \`B\` (1x3), \`C\` (1x3), \`file\`.
+Refusals: \`MATLAB:validators:mustBePositive\` (the wavelength), \'\' (the asserts on \`name\`),
+\`macos:design:glass:unknown\` (a name the table does not carry).  Reads the table by \`table\_\`.
+
+#### ideal\_lens
+
+```python
+pymacos.design.ideal_lens.ideal_lens(f, D, type='conic', mode='focus', n=1.5, thickness=0, edge_margin=2.0, name='lens')
+```
+
+MATLAB \`macos.design.ideal\_lens(f, D, \'type\', \.\.\., \'mode\', \.\.\., \'n\', \.\.\., \'thickness\', \.\.\., \'edge\_margin\',
+\.\.\., \'name\', \.\.\.)\`: a dict with MATLAB\'s fields \`f D n type mode thickness name Rmag surf vertex\_span\`; \`surf\` is
+a list of two dicts (\`name kind surface Kr Kc ap indref dz\`).  \`thickness\` 0 means the sag-aware default (the
+conic sag at D/2 plus \`edge\_margin\`).  Refusals: \`MATLAB:validators:\*\` for the arguments; identifier \'\' when the
+surfaces would overlap (thickness not above the sag).
+
+#### ideal\_lens\_emit
+
+```python
+pymacos.design.ideal_lens.ideal_lens_emit(L, iElt0, vpt_front, psi=(0, 0, 1), fmt='%.10E')
+```
+
+MATLAB \`macos.design.ideal\_lens\_emit(L, iElt0, vpt\_front, psi, \'fmt\', fmt)\`: the two Refractor element blocks
+of the lens \`L\` (a dict from \`ideal\_lens\`) as Rx text, numbered from \`iElt0\`, front vertex at \`vpt\_front\` (3
+numbers; a scalar is expanded to three equal ones, likewise \`psi\`), optical axis \`psi\` (3 numbers, normalized here; zeros give NaN as in MATLAB); the second vertex is
+\`L\[\'surf\'\]\[1\]\[\'dz\'\]\` along \`psi\`.  Lines joined by a newline; the text ends with the newline after the last
+block\'s empty line, as MATLAB\'s.  Refusals: \`MATLAB:validators:mustBeInteger\`/\`mustBePositive\` (iElt0, position
+2\) and \`MATLAB:validation:IncompatibleSize\` (a vector of other than 3 numbers, positions 3 and 4).
+
+#### lens\_catalog
+
+```python
+pymacos.design.lens.lens_catalog(part='', file='')
+```
+
+MATLAB \`\[L, info\] = macos.design.lens\_catalog(part, \'file\', file)\` (lens\_catalog.m): a vendor lens from the
+prescription table (default: the library\'s own \`lens\_catalog.txt\`).  With no \`part\`: \`(list of part names,
+info)\` with \`info\` = dict \`glass\_rows\`, \`file\`.  Else \`(Lens, info)\`, \`info\` = dict \`part vendor efl bfl
+lambda\_nm source glass\_rows file\`; a table glass becomes a dict row, any other stays a name.  Lengths mm,
+wavelengths nm.  Refusals (identifier \'\'): a missing table, a bad line, an unknown part.
+
+#### lens\_emit
+
+```python
+pymacos.design.lens.lens_emit(L, P, path, nGridpts=97, standoff=100, stop_clips=False, stop_after=math.nan, apertures=None, calib=None, title='')
+```
+
+MATLAB \`E = macos.design.lens\_emit(L, P, path, \.\.\.)\` (lens\_emit.m): write the lens and its stop as a MACOS
+evaluation deck at \`path\` (BaseUnits mm, WaveUnits nm, light along +z, surface 1\'s vertex at z = 0, CODE V radii:
+KrElt = -R) and return the element map: a dict \`iSurf iStop iImgRet iXP iFP nElt path z\_img z\_src lambda\_mm D
+finite semidia standoff stop\_after\`.  \`P\` is the dict of \`lens\_pupils\`; \`calib\` a dict (None or {} = no CALIB
+block); \`standoff\` in the lens\'s unit.  A refusal part-way leaves the file as MATLAB leaves it (the text written
+so far).  Refusals: \'\' (asserts), \`macos:design:lens\_emit:stopAfter\`, \`MATLAB:badsubscript\` (apertures asked of a
+lens without \`semidia\`).
+
+#### lens\_eval
+
+```python
+pymacos.design.lens.lens_eval(E, P, theta_deg, lambda_nm=math.nan, standoff=math.nan)
+```
+
+MATLAB \`F = macos.design.lens\_eval(E, P, theta\_deg, \'lambda\_nm\', l, \'standoff\', s)\` (lens\_eval.m): RMS wavefront
+error and distortion of ONE field (\`theta\_deg\` degrees, +y; 0 for a finite object) of the deck \`lens\_emit\`
+wrote, which must be loaded in the engine (\`session.macos(size)\`, then load).  \`lambda\_nm\` in nm, \`standoff\` in
+the lens\'s unit (NaN: the deck\'s).  Returns a dict \`xp\_virtual rms\_mm rms\_waves rms\_waves\_opd W M nLaunched nLost
+yR yP dist\_pct xp theta\_deg\` (\`rms\_mm\` in mm, \`rms\_waves\` in waves at the deck\'s wavelength, \`W\` and \`M\` as
+\`macos.opd()\` and \`macos.opd\_mask()\` return them, raw orientation \[x, y\]; \`xp\` a dict \`vpt psi rad\`).
+
+```text
+Engine wrappers (MATLAB -> binding): `opd_ref('chief')` -> `opd_ref('chief')`; `set_src_fov('src_dir', d,
+'src_pos', p)` -> `src_fov()[0]` (the current zSrc) then `lib.api.set_src_fov(zSrc, p, d)` (the binding's own
+`src_fov` normalizes `d` first; MATLAB passes it as it is); `stop(i)` -> `stop(i)`; `fex(1)` ->
+`pupilq.fex(1)`; `trace(k)` -> `trace_rays(k)`; `get_ray_info(n)` -> `getRayInfo(n)`; `set_xp` ->
+`lib.api.xp_set` (the binding's `xp` normalizes psi); `opd()` -> `opd()`; `opd_mask()` -> `opd_mask()`.
+```
+
+#### lens\_pupils
+
+```python
+pymacos.design.lens.lens_pupils(L, lambda_nm, stop=None, epd=math.nan, object=math.inf, image=math.nan)
+```
+
+MATLAB \`P = macos.design.lens\_pupils(L, lambda\_nm, \'stop\', \[z\_s a\_s\], \'epd\', D, \'object\', s, \'image\', z)\`
+(lens\_pupils.m): the first-order layout of lens \`L\` with its stop, by the textbook y-nu trace.  Lengths in the
+lens\'s unit, \`z\` from surface 1\'s vertex along +z, \`lambda\_nm\` in nm, \`cone\` in radians.  \`stop\` is \`\[z\_s, a\_s\]\`
+(a\_s NaN: solved from \`epd\`), required.  Returns a dict \`efl bfl z\_focus z\_img z\_ep D z\_xp Dxp fno fno\_w u\_img
+yP\_unit z\_obj cone object n c z z\_s a\_s lambda\_nm\`.  Refusals: \'\' (the asserts), \`MATLAB:validators:
+mustBePositive\` (wavelength), \`MATLAB:nonExistentField\` (no \`stop\`).
+
+### Design layer: Benches and interferometers
+
+#### Module pymacos.design.bench
+
+```text
+Step D9a: MATLAB's `macos.design.Bench` (Bench.m): a sequential optical-bench builder.
+
+A bench is laid out along its CHIEF RAY, one optic after another, each placed a given DISTANCE along the current chief
+ray, and written as a MACOS prescription (`emit`).  The class never calls the engine: everything it computes and
+every byte it writes is plain arithmetic, equal to MATLAB's on every machine.
+
+Handle semantics.  MATLAB's `Bench` is a handle class: a method changes the bench it is called on; so does this one.
+Two benches share nothing (each has its own element list and its own vectors).
+
+Element numbers.  MATLAB's `E(k)` is `E[k - 1]` here: every index a method returns (`add_baffle`, `O['i']`, `idx`, ...)
+is MATLAB's 1-BASED element number, and `elt(k)` returns the record of element number k (`E[k - 1]`).  An element
+record is a dict with MATLAB's 23 fields in MATLAB's order (name, element, surface, Kr, Kc, psi, vpt, rpt, indref,
+extinc, aptype, aprad, gridfile, gridn, griddx, polaxis, retard, coat, glass, glasscoef, proptype, zelt, s); vectors
+are arrays of 3 floats; `coat` is an L x 3 array (0 x 3 when there is none).  A method that returns a struct returns
+a dict; `add_bs_reflect` returns `(i, bs)`.  Tokens (a beamsplitter `bs`, a `plate`, a `pbs_cube`) are dicts, and a
+method that is given one never changes it.
+
+Conventions (Bench.m, header):
+  * Lengths are in the bench's BaseUnits (`baseunits`, default 'mm'): every distance, radius, thickness and the
+    wavelength.  The builder never converts, except to ask the glass catalogue for an index (`nm_per_unit`).
+  * `aperture` is the point source's FULL cone angle in radians (N.A. 0.1 means 2*asin(0.1)).
+  * The chief ray starts at `pos` along `dir` and is followed analytically: reflected at mirrors, Snell-refracted
+    through flat interfaces.  Every element is centred on it (VptElt = RptElt = the chief crossing), except an
+    off-axis section, whose pole (RptElt, where the beam hits) is not its parent vertex (VptElt); ask `Bench.station`
+    for an element's place on the beam, never `vpt`.  `s` of a record is the chief path length at the moment the
+    element is pushed (after the step that places it).
+  * A mirror's (or fold's) normal is `psi = unit(out - d_in)`, facing the incoming beam; a retro mirror's is `-d_in`.
+  * Curved mirrors: `Kr` is ALWAYS NEGATIVE and psi points toward the centre of curvature (the concave direction);
+    a convex working side (an Offner secondary) is geometry, never a sign flip.
+  * A lens surface is a Refractor with `Kr = -R` and psi along the chief (the converging-front pairing).  Lens modes
+    of `add_lens`: 'collimate' = FLAT front, POWERED back, `Kr = +(n-1) f`, DIST locates the powered (back) surface;
+    'focus' = POWERED front, flat back, `Kr = -(n-1) f`.  The default thickness is `sag + edge_margin`; it must
+    exceed the sag or the faces cross in the beam (refused).
+  * The off-axis parabola's parent has its vertex at `vpt` and its pole (the beam's hit) at `rpt`, psi is the parent
+    axis; `aprad` is metadata only (ApType stays None).
+  * The local frames of an element: xObs = `perp(psi)`, GridData maps use pData = vertex, zData = psi.
+  * Every prescription ends with the nOutCord=5 / Tout block.
+Faults of the MATLAB code are reproduced as they are; see the report of step D9a.
+```
+
+#### Bench
+
+```python
+class pymacos.design.bench.Bench
+```
+
+MATLAB \`macos.design.Bench\` (handle class; see the module text).  \`Bench(name, pos=, dir=, wavelen=,
+aperture=, ngridpts=, zsource=, baseunits=)\`; properties \`name baseunits wavelen aperture zsource ngridpts
+src\_pos src\_dir pos dir path\_len E\` (\`E\`: list of element records; \`E\[k - 1\]\` is MATLAB\'s \`E(k)\`; see \`elt\`).
+The methods are MATLAB\'s, with MATLAB\'s names, options (keyword arguments) and defaults.
+
+```text
+Conventions (MATLAB's, as in the module text):
+  * Units: every length (distance, radius, thickness, wavelength) is in `baseunits` (default 'mm'); `aperture` is
+    the source's FULL cone angle in radians.
+  * The chief ray starts at `pos` along `dir` and is followed analytically; each optic is placed a DISTANCE along
+    it, centred on it (VptElt = RptElt), except an off-axis section: use `Bench.station`, never `vpt`.
+  * A fold's (mirror's) normal is `psi = unit(out - d_in)`, facing the incoming beam; a retro mirror's is `-d_in`.
+  * The sign of `Kr` of a curved mirror is ALWAYS NEGATIVE, `psi` pointing toward the centre of curvature; a
+    convex working side is geometry, not a sign flip.  A lens surface has `Kr = -R` and `psi` along the chief.
+  * The lens modes of `add_lens`: 'collimate' = flat front, powered back, `Kr = +(n-1) f`, DIST locates the
+    powered (back) surface; 'focus' = powered front, flat back, `Kr = -(n-1) f`.
+  * The off-axis parabola's parent has its vertex at `vpt` and its pole (where the beam hits) at `rpt`; `psi` is
+    the parent axis.
+  * The local frames: xObs = `perp(psi)`; GridData maps use pData = vertex, zData = psi.
+  * Element numbers are MATLAB's 1-BASED numbers (`E[k - 1]` is `E(k)`; `elt(k)`).
+  * A scalar given for a declared 3-vector argument is expanded to three equal numbers (MATLAB's argument block).
+```
+
+#### Bench.elt
+
+```python
+pymacos.design.bench.Bench.elt(self, k)
+```
+
+The record of element number k (MATLAB\'s \`E(k)\`, 1-based): \`E\[k - 1\]\`.
+
+#### Bench.add\_baffle
+
+```python
+pymacos.design.bench.Bench.add_baffle(self, dist, radius, *, name='Baffle')
+```
+
+Circular pupil stop (Obscuration element).  Returns the element number.
+
+#### Bench.add\_lens
+
+```python
+pymacos.design.bench.Bench.add_lens(self, dist, f, D, *, mode='focus', n=1.5, Kc=math.nan, thickness=0.0, edge_margin=2.0, name='L')
+```
+
+Plano singlet (two refractor surfaces) on the chief ray.  DIST locates the POWERED surface.  Returns the
+dict L: i\_flat i\_pow Kr Kc thickness mode (the two element numbers in the order they were pushed).
+
+#### Bench.add\_optic
+
+```python
+pymacos.design.bench.Bench.add_optic(self, L, dist, *, at='powered', reverse=False, apertures=None)
+```
+
+A real lens (a \`Lens\`) on the chief ray; DIST locates the powered surface (or the one \`at\` names: an
+index, \'front\' or \'back\').  Returns the dict O: idx i\_first i\_last at thickness lens n.  A lens whose faces
+cross at the clear radius is refused with \`macos:design:Bench:overlap\`.
+
+#### Bench.add\_bs\_reflect
+
+```python
+pymacos.design.bench.Bench.add_bs_reflect(self, dist, out, *, thickness=10, n=1.5, name='BS')
+```
+
+Beam-splitter REFLECT encounter: a flat mirror turning the chief to OUT.  Returns \`(i, bs)\`: the element
+number and the BS token (vpt psi thickness n name) for the later transmit pass.
+
+#### Bench.add\_mirror
+
+```python
+pymacos.design.bench.Bench.add_mirror(self, dist, *, out='retro', name='M', aprad=0.0, Kr=0.0, grid_file='', grid_n=0.0, grid_dx=0.0)
+```
+
+Flat mirror; \`out=\'retro\'\` (default) is normal-incidence retro-reflection, a 3-vector turns the chief.
+\`Kr\` nonzero makes a Conic; \`grid\_file\` a GridData surface (needs \`grid\_n\` \> 1 and \`grid\_dx\` \> 0).
+
+#### Bench.add\_bs\_reflect\_return
+
+```python
+pymacos.design.bench.Bench.add_bs_reflect_return(self, bs, *, tag='r')
+```
+
+Recombining reflection off the plate in token BS with its REAL glass path: back face in, internal reflect
+at the coating, back face out.  Returns the three element numbers \`\[i1, i2, i3\]\`.
+
+#### Bench.add\_oap
+
+```python
+pymacos.design.bench.Bench.add_oap(self, dist, out, *, mode='collimate', focus_dist=math.nan, f=math.nan, name='OAP', aprad=0.0)
+```
+
+Off-axis parabola section turning the chief to OUT: the SAME parent conic with its pole (RptElt, where the
+beam hits) at DIST along the chief and its parent vertex (VptElt) elsewhere; psi is the parent axis.  The
+parent is given by its focal length \`f\` or by the conjugate \`focus\_dist\`.  Returns the dict O: i f\_parent
+pole vertex focus.
+
+#### Bench.add\_relay
+
+```python
+pymacos.design.bench.Bench.add_relay(self, dist, *, type='offner', focus_dist=None, R=None, ring_offset=None, side=1, name='Relay')
+```
+
+Concentric 3-mirror relay (Offner-type), 1:1 ring field.  \`focus\_dist\` (the object, BACK along the incoming
+chief), \`R\` (the M1/M3 radius) and \`ring\_offset\` (the ring height h) are required; \`side\` (+1/-1) picks the
+fold\.  Returns the dict O: i (the three element numbers) image image\_dist C R h.
+
+#### Bench.add\_fold
+
+```python
+pymacos.design.bench.Bench.add_fold(self, dist, out, *, name='Fold')
+```
+
+Fold mirror (OUT required): \`add\_mirror(dist, out=out, name=name)\`.
+
+#### Bench.plate
+
+```python
+pymacos.design.bench.Bench.plate(self, dist, psi, *, thickness=10, n=1.5, name='Plate')
+```
+
+A tilted plane-parallel plate token WITHOUT adding any element or touching the chief.  DIST places a
+reference point on the plate\'s psi-side face along the current chief; PSI is the plate normal.
+
+#### Bench.add\_bs\_transmit
+
+```python
+pymacos.design.bench.Bench.add_bs_transmit(self, bs, *, tag='')
+```
+
+Transmit pass through the plate in token BS, from either side: two flat refractor surfaces centred on the
+Snell-refracted chief.  Returns the two element numbers \`\[i\_in, i\_out\]\`.
+
+#### Bench.pbs\_cube
+
+```python
+pymacos.design.bench.Bench.pbs_cube(self, dist, out, *, side=60, n=1.6554, coat=None, ar=None, name='PBS')
+```
+
+A CEMENTED polarizing beam-splitter cube token: its centre DIST along the chief, its diagonal turning the
+chief into OUT (a 90 degree turn).  No element is added and the chief does not advance.  \`coat\` is the
+diagonal\'s L x 3 stack \[n k thk\_waves\] (outermost first), \`ar\` the four faces\'.
+
+#### Bench.add\_pbs\_pass
+
+```python
+pymacos.design.bench.Bench.add_pbs_pass(self, tok, *, mode='transmit', tag='')
+```
+
+One traversal of the cube in token TOK: entrance face, the coated diagonal, exit face.  \`mode\` \'transmit\'
+(the diagonal is a coated Refractor with the same index on both sides) or \'reflect\' (a coated Reflector
+turning the chief onto the other port axis).  Returns the three element numbers \`\[i\_in, i\_diag, i\_out\]\`.
+
+#### Bench.add\_reference
+
+```python
+pymacos.design.bench.Bench.add_reference(self, dist, name='Ref', *, surface='Flat', kr=-1e+22, proptype='Geometric', zelt=0.0)
+```
+
+Passive Reference plane (e.g. a focal-mask site).  \`surface\` \'Flat\' or \'Conic\' with \`kr\`; \`proptype\` is
+PropType= for the leg FROM this element; \`zelt\` is zElt=.
+
+#### Bench.add\_polarizer
+
+```python
+pymacos.design.bench.Bench.add_polarizer(self, dist, axis, *, name='Polarizer', substrate=None)
+```
+
+Ideal linear polarizer (TrPolarizer): AXIS is the transmission axis (3-vector, any length), DIST along the
+chief; psi is the chief direction.  \`substrate=\[n t\]\` puts it mid-glass on a slab of that index and
+thickness\.  Returns the element number.
+
+#### Bench.add\_waveplate
+
+```python
+pymacos.design.bench.Bench.add_waveplate(self, dist, axis, retardance, *, name='WavePlate', substrate=None)
+```
+
+Linear retarder (WavePlate): AXIS is the fast axis, RETARDANCE is in WAVES at the bench wavelength.  See
+\`add\_polarizer\` for \`substrate\`.  Returns the element number.
+
+#### Bench.add\_substrate
+
+```python
+pymacos.design.bench.Bench.add_substrate(self, dist, n, t, *, name='')
+```
+
+A plane-parallel window: entrance face DIST along the chief, exit face T further, both normal to the
+chief\.  Faces are named \`Sub\<k\>f\` / \`Sub\<k\>b\` (never after what they bracket).  Returns \`\[i1, i2\]\`.
+
+#### Bench.add\_detector
+
+```python
+pymacos.design.bench.Bench.add_detector(self, dist, name='Detector')
+```
+
+FocalPlane (terminal element).  Returns the element number.
+
+#### Bench.emit
+
+```python
+pymacos.design.bench.Bench.emit(self, file)
+```
+
+Write the bench as a MACOS .in prescription (header, elements, the nOutCord/Tout terminator).
+
+#### Bench.sketch
+
+```python
+pymacos.design.bench.Bench.sketch(self, *, labels=(), title='', seg_len=24.0)
+```
+
+Annotated XY-plane layout schematic: the chief polyline through the source and every element\'s pole, a bar
+for each element (perpendicular to psi, sized by \`aprad\` when set, else \`seg\_len\`), the element names (with
+MATLAB\'s greedy label de-clash, pushes go straight down by \`rmin\`), a label on every leg (\`labels\[k\]\` names
+the leg ENDING at element k+1) and the axis labels and title.  Returns a matplotlib Figure (Agg).  The
+artists carry a gid: \'chief\' (the polyline), \'source\', \'bar\', \'name\', \'leg\', \'leader\'.
+
+#### Bench.print\_chain
+
+```python
+pymacos.design.bench.Bench.print_chain(self)
+```
+
+One line per element: index, name, kind, chief path length, chief crossing (to standard output).
+
+#### Bench.step
+
+```python
+pymacos.design.bench.Bench.step(self, dist)
+```
+
+Move along the chief by DIST; returns the new point.
+
+#### Bench.blank
+
+```python
+pymacos.design.bench.Bench.blank(self, name, element)
+```
+
+A fresh element record (MATLAB\'s 23 fields in MATLAB\'s order).
+
+#### Bench.push
+
+```python
+pymacos.design.bench.Bench.push(self, e)
+```
+
+Append the record (its \`s\` the chief path length now; a NaN \`rpt\` is resolved to \`vpt\`); returns its
+1-based element number.
+
+#### Bench.station
+
+```python
+pymacos.design.bench.Bench.station(e)
+```
+
+Where element E sits ON THE BEAM: its pole (RptElt) when that is finite and set; else its vertex.
+
+#### Bench.unit
+
+```python
+pymacos.design.bench.Bench.unit(v)
+```
+
+\`v(:)/norm(v)\`; refuses a zero vector.
+
+#### Bench.perp
+
+```python
+pymacos.design.bench.Bench.perp(d)
+```
+
+A unit vector perpendicular to D (z-cross convention).
+
+#### Bench.reflect
+
+```python
+pymacos.design.bench.Bench.reflect(d, nh)
+```
+
+Mirror reflection of direction D about unit normal NH.
+
+#### Bench.sphere\_hit
+
+```python
+pymacos.design.bench.Bench.sphere_hit(p0, d, C, rho)
+```
+
+Nearest forward intersection \`(P, s)\` of the ray (P0, D) with the sphere of radius RHO about C.
+
+#### Bench.refract
+
+```python
+pymacos.design.bench.Bench.refract(d, nh, n1, n2)
+```
+
+Vector Snell refraction of unit direction D at a flat interface with unit normal NH, from index N1 into
+N2 (a unit vector).
+
+#### Bench.nm\_per\_unit
+
+```python
+pymacos.design.bench.Bench.nm_per_unit(u)
+```
+
+Nanometres per bench length unit (the glass resolver\'s wavelength).
+
+#### Bench.conic\_sag
+
+```python
+pymacos.design.bench.Bench.conic_sag(Rmag, Kc, r)
+```
+
+Exact conic sag; the parabolic fallback past the real extent (\`pymacos.design.lens.conic\_sag\`).
+
+#### pbs\_macneille
+
+```python
+pymacos.design.coating.pbs_macneille(nH=2.35, nL=1.35, kH=0, kL=0, nperiod=4, design='symmetric', lambda_=0.0006328, aoi=45, n_glass=_NAN)
+```
+
+MATLAB \`macos.design.pbs\_macneille(\.\.\.)\` (options \'nH\',\'nL\',\'kH\',\'kL\',\'nperiod\',\'design\',\'lambda\',\'aoi\',
+\'n\_glass\'; the Python parameter for \'lambda\' is \`lambda\_\`): the layer stack of a MacNeille polarizing cube and
+its prism glass.  Lengths in the unit of \`lambda\_\` (mm), angles in degrees; \`aoi\` is the angle in the prism
+glass\.  \`design\` is \'symmetric\' (outer H layers half a quarter wave) or \'qw\'.  Returns a dict with MATLAB\'s
+fields in MATLAB\'s order: \`n\_glass\`, \`n\_glass\_mn\`, \`layers\` (n x 3 \`\[n k thk\_waves\]\`, OUTERMOST FIRST,
+thk\_waves the optical thickness n\*d/lambda), \`thk\` (n x 1 physical thickness), \`theta\` (n x 1 internal angle,
+deg), \`theta\_H\`, \`theta\_L\`, \`brewster\_resid\`, \`design\`, \`nperiod\`, \`qw\_total\`, \`lambda\`, \`aoi\`, \`rt\`
+(\`thinfilm\_rt\` at the design point).  Refusals: the argument checks (\`MATLAB:validators:\*\`), and bare asserts
+(identifier \'\') for nH \<= nL, more than 10 layers, a ray beyond the critical angle in the stack.
+
+#### Module pymacos.design.prop\_layout
+
+```text
+Port of `+macos/+design/prop_layout.m`: a geometric bench deck turned into a diffraction deck.
+
+Method (the MATLAB's).  The source deck has one label per element, in light order: `optic` and `marker` are copied
+verbatim, `focus` becomes a focal-mask QUARTET (four Return surfaces: a flat at the focus, the exit-pupil sphere
+with `PropType=NF1`, the focus itself as the mask plane `NF2`, the same sphere again), `image` becomes the far-field
+TRIPLE (a flat Return, the `ExitPupil` sphere with `FarField`, the detector as a FocalPlane) and a requested leg
+`k -> k+1` (`nf_legs`) gets a near-field PAIR (`Prop<k>_start` at station k with `zElt = -L`, `Prop<k>_end` at
+station k+1 with `zElt = 0`, L the chief-ray distance).  Every inserted surface has its vertex on the traced chief
+pierce of its station and its axis along the chief.  The segment directions come from the PIERCE POINTS, never from
+the ray buffer's direction.
+
+The sign that is load-bearing: both spheres of a quartet carry `zElt = +R`, written from one variable, so that the
+engine's chirp argument of the sandwich is zero and the round trip with no mask is the identity.
+
+R of each focus is MEASURED: the engine's exit-pupil finder is run on a truncated deck (the optics before the
+focus, then the quartet's first two surfaces and the focus as a FocalPlane), written to a scratch folder.  The
+`ExitPupil` sphere of the terminal is first written with a seed radius, then re-measured on the assembled deck
+(radius, vertex and axis) and rewritten.  `verify` (default true) reloads the output deck, traces it, compares the
+chief pierce at every original station with the source's and reads the PSF peak (it must sit on the pixel
+`floor(N/2) + 1`).
+
+Units: those of the deck (its `BaseUnits`); the radii, vertices and lengths written are in them.  Element numbers
+are 1-based (the engine's), the list `B` of blocks is 0-based inside Python.  The engine is started again at
+`model` several times, as the MATLAB does (`session.restart`): the order of the engine calls is the MATLAB's.
+
+Returns a dict: `out` (as given), `nElt`, `ix` (element name -> its 1-based number in the output deck), `R` (focus
+name -> radius, and `ExitPupil`), `station` (the 1-based numbers of the original stations in the output deck),
+`chk` (a dict of ten fields, or None when `verify` is false).
+
+MATLAB behaviour reproduced that is a fault or a quirk, listed in the report of the slice: `regexprep` replaces
+EVERY match (the text of `sub_` and `write_deck_` says "one" nowhere); the focus at station 1 or an image at
+station 1 raise MATLAB's subscript error; a failed intensity read in `verify_` leaves the PSF fields as the MATLAB
+leaves them (its `catch` is empty) and the closing `fprintf` of `verify_` then fails on the field `psf_centre`:
+that failure is MATLAB's OWN, reproduced here as a DesignError `MATLAB:nonExistentField`, not a fault of the port.
+```
+
+#### prop\_layout
+
+```python
+pymacos.design.prop_layout.prop_layout(src, kinds, out='', nf_legs=None, ngridpts=None, model=512, stop_name='', verify=True)
+```
+
+MATLAB \`macos.design.prop\_layout(src, kinds, \'out\', out, \'nf\_legs\', nf\_legs, \'ngridpts\', ngridpts,
+\'model\', model, \'stop\_name\', stop\_name, \'verify\', verify)\`.  See the module text.
+
+```text
+`src` the geometric deck (path); `kinds` a list of `optic`, `marker`, `focus`, `image` (one per element);
+`out` the output path (default: the source's folder and stem plus `_prop.in`); `nf_legs` the stations whose gap
+to the next gets a near-field pair (default: the gap entering the first marker, if it is not the first element);
+`ngridpts` the ray grid of the output deck (odd; None keeps the source's); `model` the engine's model size;
+`stop_name` the EltName of the aperture stop ('' : the deck declares its own); `verify` trace and check the
+result.  Raises DesignError with MATLAB's identifier and text.
+```
+
+#### Module pymacos.design.interferometers
+
+```text
+Step D9c: MATLAB's `macos.design.twyman_green` and `macos.design.psri_bench`: two interferometer benches, each laid
+out as a pair of `Bench` decks (the TEST arm and the REFERENCE arm), returned with the element numbers of their key
+parts.  Neither function calls the engine: every number and every byte of the two emitted prescriptions is plain
+arithmetic, equal to MATLAB's on every machine.  Lengths in mm, angles in degrees, retardance in waves.
+
+`twyman_green(**options)`: a compensated Twyman-Green rig (the generic `bench_ifo` layout).
+  TEST ARM  source -> baffle -> L1 -> BS reflect (45 deg, front-coated plate) -> compensator (double-passed) -> TEST
+            OPTIC (retro) -> BS transmit -> Recomb -> L2 -> focal mask -> detector at the test optic's pupil image.
+  REF ARM   the same front end -> BS transmit -> PZT (retro) -> BS internal-reflect return -> the same Recomb plane
+            -> the same output train to the same detector plane.
+  Glass paths balance exactly (identical plate and compensator, real internal V on the reference return).  The TEST
+  OPTIC can carry the "unknown": `to_Kr` (a weak sphere) or `to_grid_file`/`to_grid_n`/`to_grid_dx` (a GridData
+  figure map in the optic's own frame).
+  `pbs` ('plate' default | 'cube').  'plate': a front-coated perfect-conductor plate plus a compensator; with
+  `polarizing` the split is carried conceptually by an ideal polarizer in each arm.  'cube': a cemented MacNeille
+  polarizing cube (one coated interface at 45 deg between two prisms of one glass; the test arm transmits out and
+  reflects back, the reference arm reflects out and transmits back, each arm's double-passed quarter-wave plate
+  swapping its state between the coating's s and p eigenaxes); faces are normal to their beams, no compensator;
+  needs `polarizing` true.
+  `optics` ('lens' default | 'oap'): the collimator L1 and the focuser L2 as lenses, or as off-axis parabola sections
+  folded in the beam-splitter plane (`OAP1_AOI`, `OAP2_AOI`, `OAP1_SIDE`, `OAP2_SIDE`); `POL_IN` ('collimated' |
+  'source') says where the input polarizer sits on an OAP rig.
+  `tail_arch` ('singlet' | 'fieldlens' | 'doublet'): the detector leg; the detector sits at the thin-lens pupil
+  image of the test optic (plus `DET_TRIM`).  `mask_prop` ('geometric' | 'nf' | 'nf_legacy', fieldlens only):
+  reference spheres with NF1/NF2 legs bracket the focal mask.  `MASK_SUB` [n t]: the mask's own substrate, inserted
+  inside the L2-to-mask gap.  `PLATE_SUB` [n t]: a substrate for every thin polarizing element.
+  `polarizing`: input polarizer -> [splitter] -> a double-passed quarter-wave plate in each arm (fast axes
+  `qwp_test_deg`, `qwp_ref_deg`, angles from the leg's local x, `perp(dir)`) -> [recomb] -> output wave plate
+  (`out_qwp_deg`) -> analyzer (`analyzer_deg`) -> detector.  `ref_arm` ('flat' | 'lo'): 'lo' replaces the
+  reference flat by a fibre-fed local oscillator (COPHI), plate rig only.  `SRC_AT_FOCUS` moves the source back by
+  `zsource` (+ `SRC_TRIM`) so that the effective point source sits on the collimator's conjugate.
+  Returns a dict G: `bt`, `br` (the Bench objects), `T`, `R` (dicts of 1-BASED element numbers: iTO iRC iMASK iDET,
+  iPZT, ...; cube: iPBSf iPBSr = [face diagonal face]; lo: iLO src_lo seat), `bs` (the plate token, or the cube
+  token), `det_leg` (detector leg, shared), `P` (the options after the NaN defaults are resolved), and for a cube
+  `pbs` (the `pbs_macneille` design).
+
+`psri_bench(**options)`: a phase-shifting self-referenced interferometer (P/SRI) on the DM-gauge bench: the TG96
+front end followed by a Mach-Zehnder whose REFERENCE arm carries the point-diffraction pinhole and whose TEST arm
+carries the beam unfiltered; both arms are recombined into one pupil-imaging tail to one camera.
+  common   source -> baffle -> L1 -> BS1 reflect -> Comp -> DM (retro) -> Comp -> BS1 transmit -> Recomb plane
+  TEST     -> BS2 transmit (top leg) -> [lens-glass compensator] -> M1 fold -> BS3 REFLECT (front face) -> tail
+  REF      -> BS2 REFLECT (front face) -> Lr1 (focus) -> entrance sphere (NF1) -> PINHOLE seat (NF2) -> exit sphere
+           -> Lr2 (recollimate) -> M3 fold -> BS3 transmit -> tail
+  tail     L2 (focus) -> seat (empty) -> field lens -> camera at the DM image.
+  Balance: each arm transmits ONE plate and reflects off the other's front face; the reference arm's two lenses are
+  balanced by a normal-incidence plate in the test arm whose thickness is solved so that the two chief-ray optical
+  paths are equal (`balance.t_comp_mm`); the reference arm's bottom fold is solved so that the two exit chiefs
+  coincide.  Both arms are built several times: the test arm without the compensator, the reference arm twice (the
+  second with the fold solved), then both again with the compensator.
+  Returns a dict G: `bt`, `br`, `T`, `R` (iTO iRC iBS2 iM1 [iCOMP] iBS3 iL2 iSEAT iFL iDET; R also iLR1 iSPHIN iPIN
+  iSPHOUT iLR2 iCHK iM3), `bs2`, `bs3` (plate tokens), `det_leg`, `balance`, `frame` (`across`, `down`), `P`.
+
+MATLAB's axes: the source sits on the +x chief; the splitter turns the chief toward -y; the off-axis parabolas fold
+in the x-y plane; the PSRI's legs run along +x, -y, +x.  MATLAB also accepts option names in any letter case or
+abbreviated; Python takes the exact name.
+
+Faults of the MATLAB code are reproduced as they are; see the report of step D9c.
+```
+
+#### psri\_bench
+
+```python
+pymacos.design.interferometers.psri_bench(**opts)
+```
+
+MATLAB \`macos.design.psri\_bench(\.\.\.)\`: a buildable P/SRI (see the module text).  Every option is a keyword with
+MATLAB\'s name and default; an unknown name is refused (\`MATLAB:TooManyInputs\`).  Returns the dict G: \`bt br T R
+bs2 bs3 det\_leg balance frame P\`.
+Axes: the legs run along +x, -y, +x (source on the +x chief, the splitter turns it toward -y).  MATLAB also
+accepts these names in any letter case or abbreviated; Python takes the exact name.
+
+#### thinfilm\_rt
+
+```python
+pymacos.design.coating.thinfilm_rt(layers, n_inc, n_sub, aoi_deg, lambda_)
+```
+
+MATLAB \`macos.design.thinfilm\_rt(layers, n\_inc, n\_sub, aoi\_deg, lambda)\`: amplitude and power reflection and
+transmission of a layer stack (Macleod\'s characteristic matrix).  The Python parameter is \`lambda\_\` (\`lambda\` is
+a reserved word).
+
+```text
+`layers`: L x 2 array `[N, thickness]`, OUTERMOST layer first, `N = n - 1j*k` (k >= 0 loss), thickness in the
+unit of `lambda_`; may be 0 x 2 (a bare interface).  `n_inc`, `n_sub`: index of the incident medium and of the
+semi-infinite substrate.  `aoi_deg`: angle of incidence in the incident medium, degrees.  Returns a dict with
+MATLAB's twelve fields in MATLAB's order, s then p: `r*` `t*` amplitude (t is Macleod's tangential amplitude),
+`R*` `T*` power, `eta0*` `etasub*` the tilted admittances.  Refusals (identifier ''): LAYERS not L x 2; LAMBDA
+not positive.
+```
+
+#### twyman\_green
+
+```python
+pymacos.design.interferometers.twyman_green(**opts)
+```
+
+MATLAB \`macos.design.twyman\_green(\.\.\.)\`: both arms of a compensated Twyman-Green interferometer (see the
+module text for the bench and the options; every option is a keyword with MATLAB\'s name and default).  Returns
+the dict G: \`bt br T R bs det\_leg P\` (and \`pbs\` for a cube).  Refusals carry MATLAB\'s identifier and text.
+Axes: the source sits on the +x chief; the splitter turns the chief toward -y; the off-axis parabolas fold in the
+x-y plane.  MATLAB also accepts these names in any letter case or abbreviated; Python takes the exact name.
+
+### Design layer: Fields, seeds and pupils
+
+#### add\_exit\_pupil
+
+```python
+pymacos.design.rxtext.add_exit_pupil(rx_in, rx_out='', stop_elt=None, stop_offset=(0.0, 0.0), field_rad=0.0, mode=None, model_size=128, init=True, verbose=True)
+```
+
+Port of +macos/+design/add\_exit\_pupil.m.  Write rx\_out: rx\_in with two Return elements inserted
+immediately before its terminal FocalPlane \-\- \[nElt\] FP\_return, a flat Return at the focal-plane vertex facing
+the arriving beam, and \[nElt+1\] ExitPupil, a spherical Return at the exit pupil (radius = chief-ray distance
+FP to EP, psi = -unit(FP -\> EP)) \-\- the original FocalPlane kept at nElt+2.  The exit pupil is found by the
+engine\'s FEX; the artifact is reloaded and traced.  Lengths are in the deck\'s BaseUnits; element numbers are
+the engine\'s, 1-BASED.
+rx\_out \'\' gives \<rx\_in without extension\>\_xp.in beside the input.  stop\_elt: 1-based element declared as the
+stop when the deck has no ApStop= (None = the deck\'s own); stop\_offset: (dx, dy) local offset for stop\_elt;
+field\_rad: probe field in radians off the deck\'s chief direction (the source is restored after; the field is
+set BEFORE the stop); mode: FEX axis, 1 chief ray, 0 centroid, None = the session\'s; model\_size, init: True
+starts the engine once per process at model\_size (session.macos), False uses the running session
+(session.engine()); verbose: print the result.
+Returns a dict rx\_out, n\_in, n\_out, img\_elt, ep\_elt, fp\_elt, ep\_vpt (3,), ep\_psi (3,), ep\_radius, nrays\_in,
+nrays\_out, rms\_ep (the engine\'s rmsWFE of the trace to the pupil element, WaveUnits as the engine reports it,
+the quantity MATLAB\'s tep.rmsWFE is), chief\_miss\_fp, stop (str), units.
+Raises FileNotFoundError for a missing input, DesignError macos:design:add\_exit\_pupil:{noOptic, notFP,
+hasPupil, load, noStop, reload, terminator, noelts}, ValueError where the MATLAB arguments block refuses a
+value\.  init=True does not restart an engine that is already running, so a session mode set earlier (the
+exit-pupil finder\'s axis, read when mode=None) persists, where MATLAB\'s macos.init resets it.  A ray loss at the focal plane is a warning (warnings.warn).
+
+#### confocal\_fold
+
+```python
+pymacos.design.confocal.confocal_fold(lay, k, *, step_deg=0.5, tol_waves=0.01, max_steps=8, modes=_MODES, type='BornWolf', field_arcmin=1.0, model_size=256, grid_npts=41, quiet=False)
+```
+
+CONFOCAL\_FOLD (confocal\_fold.m): the fold tilt of mirror K for which a tilted-mirror layout has NO
+astigmatism linear in field.
+
+```text
+`tilt, info = confocal_fold(lay, k)` varies `lay['tilt_deg'][k-1]` (deg; `k` is MATLAB's 1-based mirror
+number) until the confocal start of the layout (`confocal_start`: each mirror figured alone for a sharp axial
+image) shows no field-linear astigmatism, and returns that tilt (deg).  A secant search from the layout's
+own tilt: the astigmatism is close to linear in a fold's tangent, so three or four confocal starts settle it.
+
+Keyword-only: `step_deg` first secant step, deg (0.5), `tol_waves` (0.01, waves at `field_arcmin`),
+`max_steps` (8), and `confocal_start`'s `modes`, `type`, `field_arcmin`, `model_size`, `grid_npts`, `quiet`.
+
+`info` (dict): `tilts` every trial (deg), `linear_astig_m` the reading at each (m, the mean of the x-field
+and y-field readings), `converged` (bool).  When the search does not converge a `DesignWarning`
+`macos:design:confocal_fold:notConverged` is raised and the best trial is returned.  The move of a fold moves
+every mirror after it: read the packaging (`design_report`, `check_clipping`) of the layout this returns.
+```
+
+#### confocal\_start
+
+```python
+pymacos.design.confocal.confocal_start(lay, *, modes=_MODES, type='BornWolf', field_arcmin=1.0, zone_margin=1.05, model_size=256, grid_npts=41, max_iters=200, quiet=False)
+```
+
+CONFOCAL\_START (confocal\_start.m): a tilted-sphere N-mirror layout with each mirror figured ALONE to make
+its own image of the axial point sharp: the start a sphere + Zernike (freeform) design is polished from.
+
+```text
+`t, info = confocal_start(lay)` builds the all-sphere tilted-fold layout `lay` and figures its mirrors one at
+a time, in the light's order: M1 for its own focus, M2 (with M1 figured) for the image it forms, and so on to
+the last mirror and the focal plane.  Each solve is ONE mirror at ONE field (`Telescope.optimize_freeform`,
+the mirror's Zernike departure), so it is well posed and takes seconds; the chain of sharp intermediate
+images it leaves is the confocal chain of off-axis conics, written as sphere + Zernike.  `t` is the N-mirror
+Telescope, built, with the departures set.
+
+`lay` (dict): `D` aperture diameter (m), `wavelength` (m), `R` |radius| of each mirror (m), N >= 3, `spacing`
+mirror k -> k+1 along the folded chief ray (m), N-1 numbers, `tilt_deg` fold tilt of each mirror about x
+(deg), N numbers, `convex` N logicals (default all concave).
+
+Keyword-only: `modes` Zernike modes of every departure (default the plane-symmetric BornWolf set through
+radial order 6), `type` ('BornWolf'), `field_arcmin` the half-field the surfaces' zones are sized for (1),
+`zone_margin` normalization radius / measured zone (1.05, at least 1), `model_size` (256), `grid_npts` (41),
+`max_iters` (200), `quiet` (False).
+
+`info` (dict): `before`, `after` rms wavefront error of each single-mirror solve (m, tilt removed), `zone`
+(N x 2: the beam's radius at the axial field and the radius of the zone the fields use, m), `lmon` the
+normalization radius given each mirror (m), `n_iter`, `stop` (list of text) per solve, `linear_astig_m`
+([x-field, y-field] astigmatism LINEAR in field at `field_arcmin`, m, Zernike coefficient).
+
+NORMALIZATION RADIUS.  Each mirror's Zernike radius is the zone its beams use over the field
+(`field_zone_lmon`, by rays, on the stage where the mirrors before it are already figured: an unfigured
+mirror upstream spreads the rays over ten times the true beam), times `zone_margin`.
+
+THE STAND-IN FLATS.  The builder lays out three or more mirrors.  While mirror k is figured, the mirrors after
+it are FLAT folds set inside the converging beam, so the focal plane sits at mirror k's own image.  A mirror's
+frame depends only on what is before it, so its departure goes over to the full layout unchanged.  Every
+mirror must leave a REAL image (a converging beam); a layout with a diverging or collimated leg is refused
+(`macos:design:confocal_start:noRealImage`); a layout of the wrong size, `macos:design:confocal_start:layout`.
+The solves' `focalRatioMoved` warning is silenced for them.
+```
+
+#### field\_cross
+
+```python
+pymacos.design.fields.field_cross(fov, n=5, origin=True, units='rad')
+```
+
+Port of +macos/+design/field\_cross.m.  Field-angle cross: n samples along x then n along y through the
+origin, spanning \[-fov, +fov\] (radians; arcmin input with units=\'arcmin\'); the shared center appears once
+(first met).  origin=False drops the (0, 0) center.  Returns an (m, 2) array.
+
+#### field\_grid
+
+```python
+pymacos.design.fields.field_grid(fov, n=3, origin=True, units='rad')
+```
+
+Port of +macos/+design/field\_grid.m.  n x n grid of (thx, thy) field points spanning \[-fov, +fov\] in both
+axes (an (n\*n, 2) array, radians); fov is a half-field (radians, or arcmin when units=\'arcmin\').  Row order is
+MATLAB\'s meshgrid column order: thx changes slowest.  origin=False drops the (0, 0) center.
+
+#### field\_ring
+
+```python
+pymacos.design.fields.field_ring(radius, n=8, inner=0.5, n_inner=2, units='rad')
+```
+
+Port of +macos/+design/field\_ring.m.  Ring of n equally spaced azimuths at the field radius (radians, or
+arcmin when units=\'arcmin\'), then an inner ring of n\_inner azimuths at inner\*radius (inner = 0 or n\_inner = 0
+skips it).  The (0, 0) center is not included.  Returns an (m, 2) array of radians.
+
+#### field\_zone\_lmon
+
+```python
+pymacos.design.fieldzone.field_zone_lmon(t, elts, F=None, *, margin=1.05)
+```
+
+FIELD\_ZONE\_LMON (field\_zone\_lmon.m): per-mirror field-zone Zernike normalization radii.
+
+```text
+`lz = field_zone_lmon(t, elts, F)` measures, for each mirror in `elts` (MATLAB's element numbers, integers
+above 0), the FIELD-ZONE radius: the radius of the pooled ray-footprint cloud over the field set `F` -- the
+beam footprint PLUS the chief-ray field walk.  This is the lMon the sphere+Zernike solve doctrine fixes ONCE
+before the first freeform solve (a body-radius lMon gives ill-conditioned coefficient pairs, a centre-footprint
+one stalls field solves).  Pass the SAME lz to every `optimize_freeform` stage.
+
+`t` a built Telescope (its Rx loaded in-session); `F` (nf x 2) `[thx thy]` field offsets in RADIANS, as
+`Telescope.trace_at_field` takes them (default none: footprint only); the on-axis point is ALWAYS included.
+Keyword-only: `margin` (default 1.05, above 0) scales the measured radius.  Returns `lz`, a 1-D array of
+`len(elts)` radii in metres, ready for `optimize_freeform(..., lmon=lz)`.  `DesignError`
+'macos:design:field_zone_lmon:norays' when no ray survives at an element.  The nominal field is restored.
+```
+
+#### linear\_astig\_fold
+
+```python
+pymacos.design.confocal.linear_astig_fold(lay, k)
+```
+
+First-order fold tilt of mirror K for which a chain of tilted mirrors has no astigmatism linear in field
+(MATLAB \`linear\_astig\_fold\`, linear\_astig\_fold.m).
+
+```text
+`tilt, info = linear_astig_fold(lay, k)` returns `lay['tilt_deg'][k-1]` (deg; `k` is MATLAB's 1-based mirror
+number) solved from the confocal condition, the other folds as given:
+
+    sum over mirrors k of  (1 + m_k) tan(t_k) prod_{j>k} m_j  =  0
+
+m_k = s'_k / s_k is mirror k's paraxial magnification (object at infinity: m_1 = 0), from the base radii and
+spacings alone, a virtual object counted negative.  No trace: it costs nothing, so a layout search can tie
+one fold for every candidate.  CONFOCAL_FOLD finds the same fold from the engine (each mirror figured alone,
+the astigmatism read off the field); this is its start.
+
+`lay` (dict): `R` (|radii|, m), `spacing` (m, one fewer than the mirrors), `tilt_deg`, `convex` (logical,
+optional).  `info` (dict): `m` (magnifications), `efl_m` (the first-order focal length), `image_m` (image
+distance after each mirror, m), `weights` (the coefficient of each tan(t)).  A mirror with no lever on the
+linear astigmatism (|weight| < 1e-12) raises DesignError `linear_astig_fold:noLever`; a `k` beyond the
+mirrors, `linear_astig_fold:mirror`.  Units are as the layout's: lengths m, tilts deg, `tilt` deg.
+```
+
+#### seidel\_seed
+
+```python
+pymacos.design.seeds.seidel_seed(R, t_between, D, convex=None, stop=1)
+```
+
+Port of +macos/+design/seidel\_seed.m.  Third-order anastigmat conic seed for a coaxial mirror train.
+
+```text
+R: N vertex radii (positive magnitudes; a negative entry marks a convex mirror), t_between: N-1 vertex
+spacings along the light (positive), D: aperture diameter (the marginal ray starts at y = D/2, u = 0); all in
+one length unit (metres in the design layer).  convex: N booleans, the actual curvature sense of each mirror
+(True = convex to the light); None or all False means the alternation concave, convex, concave, ...  stop: the
+mirror that carries the aperture stop, 1-BASED as in MATLAB and as the engine counts elements.
+Returns (K, t_focus, EFL, S): K the N conic constants (dimensionless), t_focus the distance mirror N to the
+image along the light (length unit, positive downstream), EFL the absolute focal length (length unit), S a
+dict of the Seidel sums SI, SII, SIII, SIV of the seeded train (units not stated in the source).
+Raises DesignError (identifiers macos:design:seidel_seed:zeroR, :dims, :convexdims, :stop) as MATLAB does,
+ValueError where the MATLAB arguments block refuses a value.
+Measured, not proved: in MATLAB's stored cases K, t_focus, EFL and the sums are the same for every stop to
+round-off (korsch_f8 / _stop2 / _stop3; rc_f8 / rc_f8_stop2; four / four_stop2).
+```
+
+#### seidel\_seed\_nflip
+
+```python
+pymacos.design.seeds.seidel_seed_nflip(R, t_between, D, convex=None)
+```
+
+Port of +macos/+design/seidel\_seed\_nflip.m: the 2026-06 n-flip Seidel seed, kept for the record (the MATLAB
+says: do not call).  R: N \>= 3 positive radii, t\_between: N-1 spacings, D: aperture diameter (one length unit,
+metres in the design layer); convex: N booleans or None.  When any mirror is flagged convex it returns the
+unfolded paraxial focus and K = 0.  Returns (K, t\_focus, EFL): conic constants (dimensionless), focus distance
+and absolute focal length (length unit).  Raises DesignError (macos:design:seidel\_seed:tooFew, :dims,
+\:convexdims) as MATLAB does.
+
+#### tma\_conic\_recipe
+
+```python
+pymacos.design.recipes.tma_conic_recipe(*, D=6.605, R=(15.879722, 1.778913, 3.016227), spacings=(7.169041556, 7.965313479), lambda_=None, lam=None, model=256, grid_npts=41, section=False, fields=None, max_iters=150, **kw)
+```
+
+The staged conic-TMA design recipe, both families (MATLAB \`tma\_conic\_recipe\`, tma\_conic\_recipe.m).
+
+```text
+Builds and optimizes a convex-secondary Korsch TMA (j18mono geometry by default) through the validated stage
+sequence, for either basic design family: CENTERED (`section=False`), the classical on-axis anastigmat
+(rotational symmetry intact, so three conics null spherical, coma AND astigmatism about the axis; price: the
+central obscuration) or SECTION (`section=True`), the unobscured eccentric-pupil off-axis section of the same
+parent (price: field-dependent, binodal astigmatism the balance can only partially trade).
+
+Stages: build, on-axis conic optimize, [set_offaxis('all'), axial radius+conic refigure]* (section only),
+multi-field balance (tip/tilt/dy + radius+conic) over the given field set.
+
+Keyword options (MATLAB's name-value pairs; `lambda` is a Python keyword, so pass it as `lambda_=`, as
+`wfe_field_diag` takes it; `lam=` and `**{'lambda': ...}` are two more spellings of it, and giving two of the
+three is a TypeError): `D` aperture diameter, m (6.605); `R` |radii| of M1 M2 M3, m; `spacings` [M1->M2,
+M2->M3], m; `lambda` wavelength, m (1e-6); `model` MACOS model size (256); `grid_npts` source grid (41);
+`section`; `fields` Kx2 (thx, thy) OFF-axis balance set, rad (default `field_ring(1.0, units='arcmin')`);
+`max_iters` CALIB cap per optimize (150).
+
+Returns `(t, res)`: the optimized Telescope and a dict `wfe_axial` (on-axis RMS WFE after the axial stages,
+waves), `wfe_worst` (worst balanced field, waves), `wfe_fields` (per-field balanced WFE, waves, 1-D),
+`decenter` (section decenter, m; 0 for centered), `conics` (final [K1 K2 K3], 1-D).
+```
+
+#### tma\_layout
+
+```python
+pymacos.design.seeds.tma_layout(D, primary_fnum, system_fnum, secondary_mag=8.0, int_focus_m=None, m3_behind_m=None, telecentric=False, stop='M1')
+```
+
+Port of +macos/+design/tma\_layout.m.  On-axis Korsch three-mirror first-order layout with the intermediate
+focus where int\_focus\_m puts it.  D: aperture diameter (m); primary\_fnum, system\_fnum: f/numbers;
+secondary\_mag: Cassegrain feed magnification (\> 1); int\_focus\_m: intermediate-focus z (m, negative = before M1;
+None = -0.125\*D); m3\_behind\_m: M3 vertex z behind the primary (m; None = 0.6\*D; used only as a seed when
+telecentric); telecentric: place M3 so the exit pupil is at infinity; stop: \'M1\' or \'M2\', the element the chief
+is traced from for the telecentric condition.
+Returns (R, t, info): R = \[R1 R2 R3\] radii (m, magnitudes), t = \[t1 t2\] vertex spacings (m), info a dict f1,
+R1, R2, R3, t1, t2, m2, m3, EFL, fnum, int\_focus\_z, int\_focus\_z\_check, m3\_z (m), chief\_exit\_slope (paraxial,
+per unit field slope at the stop; 0 = telecentric), exit\_pupil\_from\_m3 (m along the exit beam, math.inf when
+telecentric), telecentric (bool), stop (str).  The MATLAB local function tern\_ is never called and is not ported.
+Raises DesignError (macos:design:tma\_layout:mag, :cass, :order, :telecentric, :m3); ValueError where the MATLAB
+arguments block refuses a value.
+
+### Design layer: Reports and helpers
+
+#### aoi\_report
+
+```python
+pymacos.design.reports.aoi_report(t, *, fields=None, limit_deg=15.0, quiet=False)
+```
+
+AOI\_REPORT (aoi\_report.m): per-mirror angle-of-incidence report \-\- the polarization constraint check for
+coronagraph-facing designs.
+
+```text
+`rep = aoi_report(t)` traces the design `t` (a Telescope, already built) and reports, for every reflecting
+element that bends the beam, the CHIEF-ray angle of incidence and its VARIATION across the pupil (marginal
+rays) and, optionally, across the field.  The spread over the rays of the beam at each mirror (max - min over
+the pupil, and over the field patch) is the polarization metric, < 15 deg preferred.
+
+MEASUREMENT: a mirror turns the beam by 180 deg - 2*AOI (normal incidence REVERSES it), so
+AOI = 90 deg - acos(din.dout)/2 per ray, taken from the two DRAW meridian fans (`draw_rays`, data-only).
+
+Returns a list of dicts, one per reflecting element with a finite spread: `name`, `elt` (MATLAB's element
+number), `aoi_chief_deg` (chief-ray AOI, deg: the fan's middle ray at the nominal field), `aoi_min_deg`,
+`aoi_max_deg` (over the pupil and the fields), `aoi_spread_deg` (max - min), `ok` (bool: the spread is at most
+`limit_deg`).  Keyword-only: `fields` (K x 2, rad offsets to include, default none: the nominal field only;
+uses `Telescope.trace_at_field`), `limit_deg` (default 15), `quiet` (suppress the table).  The nominal field
+is restored whatever the way out.
+```
+
+#### append\_rx
+
+```python
+pymacos.design.rxtext.append_rx(base_in, add_in, out_in, drop_base_tail=0, drop_add_head=0, rename='')
+```
+
+Port of +macos/+design/append\_rx.m.  Write out\_in: the base deck\'s header and source, its elements, then the
+add deck\'s elements renumbered to follow, then the base\'s terminator.  The add deck\'s own header and source are
+dropped\.  Both decks must declare the same BaseUnits (case-insensitive); lengths are not converted, and the
+geometry (the add-on\'s first element on the base\'s exit chief ray) is NOT checked here: trace the result.
+drop\_base\_tail: number of the base\'s trailing elements to drop; drop\_add\_head: number of the add deck\'s
+leading elements to drop; rename: prefix applied (with \'\_\') to every appended EltName (taken literally).
+Returns a dict n\_base, n\_add, n\_out, baseunits, out.
+Raises FileNotFoundError for a missing input, DesignError macos:design:append\_rx:units (and the rx\_blocks
+errors), ValueError where MATLAB\'s assert or arguments block refuses.
+
+#### assert\_draw\_frame\_global
+
+```python
+pymacos.design.drawframe.assert_draw_frame_global(plane, caller)
+```
+
+Raise \`DesignError(\'macos:design:drawFrame:plane\')\` for a plane that is not YZ, XZ or XY, and
+\`DesignError(\'macos:design:drawFrame:notGlobal\')\` when the source frame\'s axes that \`draw\_rays\` uses for U and V
+are not the global ones.  \`caller\` names the caller in the message.
+
+#### design\_report
+
+```python
+pymacos.design.reports.design_report(t, *, rings_arcmin=(0.25, 0.5, 1.0), align=None, yardstick_m=None, dl_waves=0.071, strehl=True, file='', quiet=False)
+```
+
+DESIGN\_REPORT (design\_report.m): one-page design report \-\- identity, first-order optical properties, field
+performance, focal-plane geometry, exit pupil, and packaging.
+
+```text
+`rep = design_report(t)` measures everything live on the built design `t` (a Telescope) and prints the
+report; `rep['text']` carries the formatted block (lines joined by newlines, one at the end).
+
+Keyword-only (MATLAB's name-value): `rings_arcmin` WFE-ladder ring radii, arcmin, about the (biased) field
+centre (default (0.25, 0.5, 1.0)); the centre point is always the first row.  `align` an `align_focal_plane`
+result (dict) or None: adds the defocus-removed / field-curvature-sag / best-focus blur lines (the FP tilt
+itself is measured live from the trace either way).  `yardstick_m` extra wavelength, m, for a second waves
+column (None or empty: the design wavelength only).  `dl_waves` diffraction-limit threshold, waves RMS
+(default 0.071, Marechal).  `strehl` add a Strehl column (default True; needs `add_pupil`, so the OPD is
+exit-pupil-referenced): the far-field intensity peak over the unaberrated-aperture peak, the coherent sum over
+the de-tilted OPD, at the worst-WFE point of each ring.  `file` also write `rep['text']` to this path.
+`quiet` suppress printing (default False; the AOI table of `aoi_report` is printed all the same, as MATLAB's
+does).
+
+Returns a dict: `D_m`, `lambda_m`, `EFL_m` (the plate-scale EFL at the field point, m), `EFL_sys_m` (the
+engine's system EFL, SYSPROP, m), `fno_m1`, `fno_fp`, `plate_um_per_arcsec`, `lamD_mas`, `bias_arcmin`,
+`rings_arcmin` (the rows, centre first), `wfe_raw`, `wfe_tilt` (per row, waves at the design wavelength),
+`wfe_pv_raw`, `wfe_pv_tilt` (per row: the peak to valley of the same wavefront, over the same rays, at the ring
+point of that rms), `strehl` (per row; NaN rows where disabled or no pupil), `fp_tilt_deg`, `pupil` (the
+spec's pupil dict, or None), `shroud_over_D`, `train_length_m`, `clear_ok` (bool), `obstructors` (list of
+names), `aoi` (list of dicts: the rows of `aoi_report`), `text`.
+```
+
+#### fold\_station\_report
+
+```python
+pymacos.design.reports.fold_station_report(t, *, mirror='', z=None, quiet=False, noload=False)
+```
+
+FOLD\_STATION\_REPORT (fold\_station\_report.m): where can a fold mirror live?
+
+```text
+For the leg INTO and the leg OUT OF a named powered mirror (default: the last powered Reflector), scan
+z-stations and report each bundle's lateral y-interval (from the YZ meridian DRAW fan) and the DAYLIGHT GAP
+between them.  A fold picking off the OUT leg needs gap > its body extent beyond the OUT bundle, or it also
+clips the IN leg.  Run it on the UNFOLDED design (stations parameterize global z); after choosing a station,
+insert the fold with `add_fold` and verify with `check_clipping`.
+
+Keyword-only: `mirror` (name of the mirror whose legs are scanned; default the last powered Reflector, `Kr`
+below 1e21 in size), `z` (station list, global z, m; default 12 stations across the z-overlap of the two
+legs), `quiet` (suppress the table), `noload` (skip build/reload when the design is already loaded).
+
+Returns a list of dicts, one per station where both legs cross (empty when none): `z`, `c_in`, `hw_in`
+(feed-leg bundle centre and half-width, y, m), `c_out`, `hw_out` (return leg), `gap` (daylight between the
+intervals, m; > 0: a fold fits between them).  Errors (`DesignError`): 'macos:design:fold_station_report:'
++ `noMirror`, `mirror`, `legs`, `trace`, `overlap`.
+```
+
+#### packaging\_report
+
+```python
+pymacos.design.reports.packaging_report(t, *, quiet=False)
+```
+
+PACKAGING\_REPORT (packaging\_report.m): launch-shroud envelope of a design \-\- the packaging metric.
+
+```text
+A space telescope must fit a CYLINDRICAL launch shroud, so what matters is the radial extent of every body
+and beam about the INCOMING-BEAM axis, plus the train length.  `rep = packaging_report(t)` measures, about the
+incoming chief-ray axis (x = 0, y = the aperture decenter, direction +z), a dict:
+  `shroud_radius_m` (max radial extent over all beams and bodies, m), `shroud_over_D` (2*radius / D),
+  `length_m` (axial extent, the z span of bodies and beams, m), `elts` (a list of dicts, one per element:
+  `name`, `r_body`, `r_beam`, m).
+Beams come from the two DRAW meridian fans (data-only); bodies from the realized clear apertures
+(`Telescope.aperture_center`) when present, else the element's beam footprint: run `realize_apertures` first
+for honest body sizes.  Keyword-only: `quiet` (default False).
+```
+
+#### Module pymacos.design.strict
+
+```text
+The strict wavefront kernel: ports of the library's strict_sphere_opl.m, strict_refs.m and strict_rungs.m
+(app/mmacos/design/src/ of the macos repository).
+
+One field's rays at the last surface, against a reference sphere anchored at the exit pupil, piston-only removal.
+Units: metres (BaseUnits of the decks; positions, optical path length, wavefront), directions are unit vectors in the
+global frame.  Array shapes follow the MATLAB: ray positions P and directions D are (3, N), the cumulative optical
+path L is (N,), the chief ray p1, d1, the detector plane's point Vd and normal Nd, and the exit pupil X are (3,).
+MATLAB's `std` is the sample standard deviation (divisor N-1): `numpy.std(ddof=1)` here.
+```
+
+#### strict\_refs
+
+```python
+pymacos.design.strict.strict_refs(P, D, L, p1, d1, Vd, Nd, X)
+```
+
+strict\_refs.m.  Both reference-sphere centres of the strict metric (chief-ray intercept and spot centroid on
+the frozen detector plane (Vd, Nd)), anchored at the exit pupil X, piston-only removal.  Inputs as in the module
+docstring\.  Returns a dict with c\_chief, c\_centroid (3,), wfe\_chief, wfe\_centroid (std of W, m), R\_chief,
+R\_centroid (m), dcen (3,), dcen\_m, dcen\_implied, dcen\_perp\_m, dcen\_long\_m, dcen\_err\_m, tilt\_resid, defoc\_resid,
+diff\_rms (m), centroid\_2d (2,), e1, e2 (the detector frame).
+
+#### strict\_rungs
+
+```python
+pymacos.design.strict.strict_rungs(P, D, L, p1, d1, Vd, Nd, X)
+```
+
+strict\_rungs.m.  The four reference-freedom rungs of the strict metric for ONE field: 1 chief, 2 centroid
+(the primary), 3 centroid plus best focus (sphere centre slid along the chief, bounded +-0.05 m, search
+tolerance 1e-12 x R, the rung-2 value wins ties), 4 rung 3 plus least-squares tip/tilt over the exit-pupil plane.
+Inputs as in the module docstring.  Returns (v, W): v (4,) rms wavefronts in m, W (N, 4) the per-ray residual
+wavefronts in m (piston left in; every statistic is a std).  MATLAB fminbnd -\> scipy minimize\_scalar(bounded)
+(the same Brent algorithm and the same step rule).
+
+#### strict\_sphere\_opl
+
+```python
+pymacos.design.strict.strict_sphere_opl(P, D, L, c, R)
+```
+
+strict\_sphere\_opl.m.  Exact optical path (m) from the source to the sphere of radius R (m) centred at c (3,),
+crossing each ray upstream of its terminal point P (3, N) with direction D (3, N) and cumulative path L (N,).
+s = -a - sqrt(R\^2 + a\^2 - e), a = v.d, e = \|v\|\^2, v = P - c; W = L + s, returned as (N,).  A ray that misses the
+sphere makes the root imaginary: the result is then COMPLEX (as MATLAB\'s), and callers test for it.
+
+#### wfe\_field\_diag
+
+```python
+pymacos.design.reports.wfe_field_diag(t, F, *, lambda_=0.0, quiet=False)
+```
+
+WFE\_FIELD\_DIAG (wfe\_field\_diag.m): per-field wavefront decomposition \-\- WHAT is the field wall?
+
+```text
+`diag = wfe_field_diag(t, F)` reads the design `t` (a Telescope, already built/optimized) at each field offset
+in `F` (K x 2, rad, as from `field_ring` / `field_grid`) and decomposes each field's OPD.  A dict:
+  `fields` (K x 2, rad), `lambda` (the wavelength, m: `lambda_` of the call, or `t.spec['wavelength']` when
+  that is not positive), `rms_raw` (RMS WFE, piston removed), `rms_tilt` (after piston + tip/tilt),
+  `rms_focus` (after also defocus), `rms_astig` (after also astigmatism), `pv_raw`, `pv_tilt`, `pv_focus`,
+  `pv_astig` (peak to valley, max - min, of the same residual over the same rays), all in waves, K vectors;
+  `z4` (fitted defocus coefficient, m, K vector) and `z56` (fitted astigmatism coefficients [Z5 Z6], m, K x 2).
+
+Reading the ladder tells which correction can fix the field: `rms_focus` << `rms_tilt`: field curvature;
+`rms_astig` << `rms_focus`: field-dependent astigmatism; `rms_astig` still high: coma / higher order.
+
+Fits are least squares on the lit-footprint-normalized pupil (unit circle over the illuminated samples).
+Keyword-only: `lambda_` (MATLAB's 'lambda'; a Python keyword cannot be `lambda`), wavelength for the waves
+scaling, default `t.spec['wavelength']`; `quiet` suppresses the printed table.  The wavefront is read on the
+exit pupil's reference sphere, centred by FEX on each field's chief ray (`Telescope.wavefront`); the nominal
+field is restored after every read.  A field with fewer than 6 lit samples gives NaN in every number.
+```
+
+### Design layer: the offset imager
+
+#### offset\_imager
+
+```python
+pymacos.design.oi.run.offset_imager(over=None, echo=True)
+```
+
+offset\_imager.m.  Run the stages of the parameter set \`params(over)\` (P\[\'stages\'\], P\[\'gn\_iters\'\] \.\.\.) and write
+the decks, the report, the state and the log into the folder P\[\'outdir\'\] (required; it must
+not already hold a result).  The engine is started at P\[\'model\'\].  Returns OUT, a dict: P, when, one dict per
+stage run (X, G, fo, map, gates, hist, deck, fig\_layout, fig\_map; s2 also cost\_of\_offset), ladder (a list of
+dicts).
+
+#### oi\_apply\_fpa
+
+```python
+pymacos.design.oi.geometry.oi_apply_fpa(X)
+```
+
+oi\_apply\_fpa.m (lines 1 to 19): X\[\'fpa\'\] (dict Vpt (3,), psi (3,), m and unit vector) with the refit deltas
+X\[\'fpa\_refit\'\] = \[dz\_m, tilt\_deg\] applied: dz (m) slides the plane along its own normal, tilt (deg) rotates the
+normal about global x through the vertex.  An absent or all-zero refit returns the base pose unchanged (the same
+dict).  Otherwise a new dict: the argument is not changed.
+
+#### oi\_clear
+
+```python
+pymacos.design.oi.clear.oi_clear(X, G, P, offset_deg)
+```
+
+oi\_clear.m lines 1 to 155.  Returns (dmin, d): d (9,) the clearance of each leg/obstacle pair in m (SIGNED: a
+leg that pierces an obstacle\'s patch gives MINUS the deepest penetration; positive = true clearance), dmin =
+min(d).  A candidate that cannot trace gives dmin = 0 and d = zeros.  X: design dict (spacings (3,) m used for
+the in-\>M1 span); G: stopC, z\_m1, fpa {psi}, EPD\_m; P: EPD\_m, lambda\_m, sampling, name, box\_deg, clear\_m (m),
+optional solve\_sampling, clear\_footprint (\'disk\' or \'hull\').  offset\_deg: box-centre YAN (deg).  The engine must
+be started.
+
+#### oi\_close
+
+```python
+pymacos.design.oi.firstorder.oi_close(X, P, offset_deg=None, repose_fpa=True, repose_stop=True)
+```
+
+oi\_close.m (lines 1 to 122): first-order closure of a candidate design; returns (X, G, fo) with X a closed
+COPY (MATLAB passes structs by value).  Uses the engine (\`session.engine()\`, started by the caller).
+1  EFL = P\[\'EFL\_m\'\] exactly: R3 eliminated by secant (X\[\'eliminate\'\] absent or \'R3\'), or R2 and R3 eliminated
+with Petzval = 0 (\'R2R3\').
+2  stop pose (unless X\[\'stop\_fixed\'\] is true: then only stopC\[2\] is set to the stop plane\'s z).  On-axis box
+(\|offset\| \< 1e-12 deg): stopC = \[0 0 z\_stop\].  Offset box: the entrance-pupil construction (fo\[\'EP\'\] = the
+crossing of two traced chiefs, the box-centre chief launched through it, stopC = its crossing at the stop
+plane), and with P\[\'exit\_dir\'\] set the secant on stopC\[1\] (stop\_for\_exit\_).
+3  the focal plane posed on the traced box-centre exit chief, \|BFD\| along it, normal to it.
+offset\_deg: box-centre YAN (deg; default P\[\'offset\_deg\'\]).  repose\_fpa / repose\_stop: False keeps X\[\'fpa\'\] /
+X\[\'stopC\'\].  X holds: R (3, m), spacings (3, m), z\_m1 (m), stopC (3, m), fpa, eliminate, stop\_fixed.
+fo: EFL\_m (m), BFD\_m (m, signed), petzval (1/m), R, \[EP (3, m)\], stop\_semi\_m (m), plate\_um\_per\_amin (um per
+arcmin).  G: stopC, z\_m1, fpa, EPD\_m (the scorer\'s geometry).
+
+#### oi\_fieldset
+
+```python
+pymacos.design.oi.geometry.oi_fieldset(P, offset_deg, n)
+```
+
+oi\_fieldset.m (lines 1 to 25): the n x n field grid over the box as an (n\*n, 2) array of \[XAN YAN\] (deg),
+in MATLAB\'s column-major order of meshgrid(xg, yg) followed by (:) (x slowest, y fastest).  n = 1 gives
+\[\[0, offset\_deg\]\].  n may be (nx, ny): nx across XAN, ny across YAN.  P\[\'box\_deg\'\] = FULL widths, deg; the grid
+is centred at YAN = offset\_deg (deg).  Uses MATLAB\'s linspace.
+
+#### oi\_gates
+
+```python
+pymacos.design.oi.gates.oi_gates(X, G, P, offset_deg)
+```
+
+oi\_gates.m lines 1 to 78.  Traces the box-centre and the four box-corner fields (the record path: per-field
+anchor, P\[\'sampling\'\]) and evaluates the gates.  Returns a dict gt: exit\_dir (3,) the post-M3 chief direction of
+the box centre, exit\_ang\_deg (deg, atan2d(dy, dz)), exit\_err\_deg (deg, angle to P\[\'exit\_dir\'\]; NaN if
+unpinned), exit\_pass (bool), clear\_table (list of 9 dicts leg, mirror (\'\'), min\_m (m)), clear\_min\_m (m),
+clear\_pass (bool: min \>= min(P\[\'clear\_m\'\]) - 1.5 mm, a hinge knee), clear\_warn (bool: min \< max(P\[\'clear\_m\'\])).
+A box-centre field that loses every ray makes the exit direction unmeasurable and the gate FAIL (a message, not
+an error).  The engine must be started.
+
+```text
+Cases with no stored answer, following the MATLAB text: an empty or absent P['clear_m'] gives MATLAB empty
+`clear_pass` and `clear_warn` (here None, no error); MATLAB's `acosd(min(1, x))` for x < -1 is 180 deg with a tiny
+imaginary part (here the argument is clamped at -1 as well, giving 180 deg); min and max of clear_m ignore NaN.
+```
+
+#### oi\_paraxial
+
+```python
+pymacos.design.oi.firstorder.oi_paraxial(R, t, req=None)
+```
+
+oi\_paraxial.m (lines 33 to 60).  oi\_paraxial(R, t): first-order properties of the chain with radii R (3, m)
+and thicknesses t (2, m): dict EFL\_m (m), BFD\_m (m, signed), petzval (c1 - c2 + c3, 1/m), R (3,).
+oi\_paraxial(R1, t, req): SEED SOLVE; R1 (m) is the first element of the first argument, t the spacings (2, m),
+req a dict EFL\_m (m) and optional BFD\_m (m; then c1, c2, c3 are solved), c0 (\[c2 c3\], 1/m, the Newton start of
+the no-BFD form).  Returns the same dict with the solved radii in \'R\'.
+
+#### oi\_score
+
+```python
+pymacos.design.oi.score.oi_score(txt0, G, fields_deg, aiming='native', anchor='perfield', rays=False, resid=False)
+```
+
+oi\_score.m lines 1 to 140.  Strict rms wavefront of the deck text txt0 at the K x 2 fields\_deg (\[XAN YAN\],
+deg).  G (dict): stopC (3,) stop centre (m), z\_m1 (m), fpa {Vpt (3,) m, psi (3,)} the frozen reference plane,
+EPD\_m (m, optional).  aiming \'native\' (macos.stop at the Stop element) or \'newton\' (hand aiming); anchor
+\'perfield\' (every reported number) or \'center\' (one exit-pupil anchor from the box-centre field, solve loop);
+rays: also the per-element ray states; resid: also the stacked per-ray centroid-rung residual wavefronts (nm).
+Returns a dict: wfe\_cen\_nm, wfe\_chf\_nm (K,) nm, nrays (K,), aim\_miss (K,) m (measured only with the per-field
+anchor and \'native\'; 0.. from \'newton\'), cFP (3, K) m, fields\_deg (K, 2), resid (None or array), chief\_dir (3, K),
+rays (list of K: None, or per-element dicts pos, dir, ok).  A lost field keeps NaN (nrays 0).  The engine must
+be started (session.macos(size)).
+
+```text
+An EMPTY fields_deg (no stored answer): MATLAB carries an empty value on; here numpy raises ValueError (the
+centre anchor takes the min of an empty array) and it is left so.
+```
+
+#### oi\_seed
+
+```python
+pymacos.design.oi.firstorder.oi_seed(P)
+```
+
+oi\_seed.m (lines 14 to 42): the first-order seed design X (dict, fields as in \`deck\_text\`) from the
+parameter set P alone: radii from the seed solve (EFL = P\[\'EFL\_m\'\] exactly, Petzval = 0, M1 radius =
+P\[\'seed\_R1\_m\'\] or P\[\'seed\_R\_m\'\]\[0\]; P\[\'bfd\_m\'\] swaps the M1 seed for a back-focus requirement), K = 0, no
+aspheres, no tilts or decenters, stop on axis.  The focal-plane pose is a placeholder (posed by oi\_close).
+P\[\'spacings\_m\'\] = \[m1-\>stop, stop-\>m2, m2-\>m3\] (m, signed).
+
+#### oi\_solve
+
+```python
+pymacos.design.oi.solve.oi_solve(X, P, stage, iters=None, target=None, offset=None, walls=None, quiet=False, debug=False, clear=False, log=None)
+```
+
+oi\_solve.m (lines 1 to 152).  Optimize the design X (dict) for one stage (\'S1\', \'fpa\', \'S3\', \'S4\', \'S5\') with
+the parameters P.  iters: the cap (default P\[\'gn\_iters\'\]); target (nm): stop once the solve-set quadratic mean
+reaches it (None = off); offset (deg): box-centre YAN (default 0 for S1, else P\[\'offset\_deg\'\]); walls: function
+(X, G) -\> True if X violates a wall; quiet: print nothing; debug: also print one line a Jacobian column and one a
+step try (after the solve, not during it; no damping or step length in the lines); clear: the clearance rows
+(S4, S5); log: a function that takes one line of text (default print; MATLAB\'s fprintf).
+Returns (X, hist): X the best design found (closed, FPA refit applied); hist: rms0 (nm, the quadratic mean of
+the per-field strict rms over the solve set at the start), iters (the iterations done), accepted (the
+iterations in which a step was accepted), vars (names), rms\_path (nm: rms0, then the best after each iteration),
+rms (nm, the best at the end), lam (the damping at exit, diagnostic), stop (\'cap\', \'target\', \'stall\' or
+\'no\_step\'; no MATLAB counterpart), tries (no MATLAB counterpart: one dict a try, in order: it and k (the
+iteration and the try within it), lam (the damping the step used), step (its length in scaled units, after the
+trust clip), clipped (True if the clip at 30 acted), qmean (the quadratic mean of the whole residual vector,
+nm), rq (the wavefront quadratic mean, nm), accepted).
+
+#### oi\_standoff
+
+```python
+pymacos.design.oi.geometry.oi_standoff(EPD_m)
+```
+
+oi\_standoff.m (lines 1 to 26): source-plane standoff ahead of the entrance-pupil point, m:
+max(0.75, 1.5\*EPD\_m).  EPD\_m (m) must be a positive scalar (the MATLAB\'s mustBePositive).
+
+#### oi\_zern\_seed
+
+```python
+pymacos.design.oi.zern.oi_zern_seed(X, P, modes=None)
+```
+
+oi\_zern\_seed.m lines 1 to 61.  A COPY of the design X (dict) with every X\[\'asph\'\] row moved into
+X\[\'zern\'\]\[m\] = {modes (the mode numbers, float array), coef (m, same length), lMon (m)} and the row set to zero.
+modes: override of P\[\'zern\_modes\'\] (MATLAB: \'modes\', M; empty or None means P\[\'zern\_modes\'\]).  A mirror with
+zero aspheres seeds zero coefficients (the sphere-plus-Zernike start).  Needs the started engine (the footprints
+are traced).  An empty \`modes\` list means P\[\'zern\_modes\'\] (MATLAB: isempty).  An empty or malformed X\[\'asph\'\] or
+P\[\'zern\_modes\'\] (no stored answer): MATLAB carries an empty value on; here numpy raises ValueError and it is left.
+
+#### params
+
+```python
+pymacos.design.oi.params.params(over=None)
+```
+
+P = offset\_imager\_params(over).  \`over\` is a dict of overrides (default none): each value replaces the
+default; a list or tuple becomes a float row vector (as MATLAB\'s \[a b c\]); None stands for MATLAB\'s \[\].  An
+unknown field raises DesignError(\'offset\_imager\_params:unknown\', \'unknown parameter \"\<name\>\"\').  Adds the derived
+P\[\'EFL\_m\'\] = EPD\_m \* Fno (m, positive; computed after the overrides).
