@@ -11,6 +11,9 @@ template's own outputs are never touched).  The driver speaks through four helpe
         -> src/transcripts/NAME.md, an indented code block; a chapter pulls it in with the marker
            line <!-- transcript: NAME --> (the MACOS manual's include_transcripts.lua)
   mm_figure(NAME, png)   -> src/media/NAME.png
+  mm_example(NAME, file) -> examples/NAME, a product of the run the repository carries (a
+        prescription another chapter or the Python manual reads).  It is gated as a listing is: a
+        rerun that moves it beyond the rule fails, so the carried copy cannot go stale in silence.
   mm_zero / mm_floor(NAME, text, pattern, bound)
         -> the captured text with a numerical zero printed as '< bound' (or a number it sets as
            '> bound'), pinned as 'abs:<bound>' / 'min:<bound>'
@@ -48,12 +51,13 @@ HERE = Path(__file__).resolve().parent
 MAN = HERE.parent
 OUT = MAN / "src" / "transcripts"
 MEDIA = MAN / "src" / "media"
+EXAMPLES = MAN / "examples"
 DRIVERS = HERE / "transcripts"
 LIB = DRIVERS / "mmlib"
 PINS = HERE / "pins"
 LOGS = MAN / "build" / "logs"
 HOME = str(Path.home())
-TAG = re.compile(r"^@@MM\|([TEFP])\|([\w.-]+)\|?(.*)$")
+TAG = re.compile(r"^@@MM\|([TEFPX])\|([\w.-]+)\|?(.*)$")
 
 
 def sig5_equal(a, b):
@@ -152,7 +156,7 @@ def run_driver(name, repin):
         print(f"   FAILED (rc {p.returncode}); nothing written; build/logs/{name}.log", flush=True)
         return False
 
-    texts, closed, figs, got = {}, set(), {}, {}
+    texts, closed, figs, got, examples = {}, set(), {}, {}, {}
     for raw in p.stdout.splitlines():
         m = TAG.match(raw)
         if not m:
@@ -165,12 +169,24 @@ def run_driver(name, repin):
             closed.add(key)
         elif kind == "F":
             figs[key] = rest
+        elif kind == "X":
+            examples[key] = rest
         elif kind == "P":
             value, rule, shown = rest.split("|", 2)
             got[key] = (value, rule, shown)
     bad = [k for k in texts if k not in closed]
     if bad:
         print(f"   FAILED: transcript(s) not closed: {bad}; nothing written", flush=True)
+        return False
+    missing = [f"{k}: {src}" for k, src in figs.items() if not Path(src).is_file()]
+    if missing:
+        print("   FAILED: a figure source is not a file; nothing written:\n     "
+              + "\n     ".join(missing), flush=True)
+        return False
+    missing = [f"{k}: {src}" for k, src in examples.items() if not Path(src).is_file()]
+    if missing:
+        print("   FAILED: an example source is not a file; nothing written:\n     "
+              + "\n     ".join(missing), flush=True)
         return False
 
     pinfile = PINS / f"{name}.tsv"
@@ -196,11 +212,6 @@ def run_driver(name, repin):
     if broken:
         print("   FAILED: a bound does not hold; nothing written:\n     " + "\n     ".join(broken), flush=True)
         return False
-    if not pinned or repin:
-        PINS.mkdir(exist_ok=True)
-        write_pins(pinfile, got)
-        print(f"   pins recorded: tools/pins/{name}.tsv ({len(got)})", flush=True)
-
     bodies = {k: "\n".join("    " + l if l.strip() else "" for l in lines).rstrip() + "\n"
               for k, lines in texts.items()}
     if not repin:
@@ -213,6 +224,23 @@ def run_driver(name, repin):
             print("   FAILED: a listing moved beyond the cross-architecture rule; nothing written:\n     "
                   + "\n     ".join(drift[:40]), flush=True)
             return False
+        # a carried example is gated the way a listing is: the copy in examples/ is what other
+        # chapters and the Python manual read, so a run that no longer makes it must fail here
+        drift = []
+        for k, src in examples.items():
+            f = EXAMPLES / k
+            if f.is_file():
+                drift += [f"examples/{k} {d}" for d in transcript_drift(f.read_text(), Path(src).read_text())]
+        if drift:
+            print("   FAILED: a carried example moved beyond the cross-architecture rule (--repin "
+                  "rewrites it); nothing written:\n     " + "\n     ".join(drift[:40]), flush=True)
+            return False
+    # every gate has passed: from here on files are written.  (Until 2026-12-24 the pins were
+    # recorded before the listing gate, so a first run on a drifted listing left a pin file.)
+    if not pinned or repin:
+        PINS.mkdir(parents=True, exist_ok=True)
+        write_pins(pinfile, got)
+        print(f"   pins recorded: tools/pins/{name}.tsv ({len(got)})", flush=True)
     OUT.mkdir(parents=True, exist_ok=True)
     MEDIA.mkdir(parents=True, exist_ok=True)
     for k, body in bodies.items():
@@ -222,7 +250,14 @@ def run_driver(name, repin):
             f.write_text(body)
     for k, src in figs.items():
         shutil.copyfile(src, MEDIA / f"{k}.png")
-    print(f"   wrote {len(texts)} transcripts, {len(figs)} figures, {len(got)} pins", flush=True)
+    for k, src in examples.items():
+        f = EXAMPLES / k
+        # as a listing: a copy within the rule keeps its committed text
+        if repin or not f.is_file() or transcript_drift(f.read_text(), Path(src).read_text()):
+            EXAMPLES.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, f)
+    print(f"   wrote {len(texts)} transcripts, {len(figs)} figures, {len(got)} pins"
+          + (f", {len(examples)} examples" if examples else ""), flush=True)
     keep = os.environ.get("MMMAN_KEEP")       # keep the scratch run for a products audit
     if keep:
         Path(keep).mkdir(parents=True, exist_ok=True)
