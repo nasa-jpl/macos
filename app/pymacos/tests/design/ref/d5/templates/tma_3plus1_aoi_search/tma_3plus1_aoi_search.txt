@@ -1,0 +1,77 @@
+====================================================================
+ AOI-spread constraint finder | D=6.61 m f/20 | limit 15 deg
+====================================================================
+ prim f/#     t1(m)      dy/D  shroud/D |  sprM1  sprM2  sprM3  sprM4 | clear patchWFE | verdict
+[Warning: optimize moved the focal ratio at the detector from f/33.47 to f/37.52
+(+12 %).  The wavefront merit does not hold the plate scale; 'hold_image' (on
+unless set false) does, given an off-axis field.] 
+[> In macos.design/Telescope/image_moved_ (line 3409)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 78)
+In run (line 100)
+In export_d5_template (line 25)] 
+    1.2     7.137      0.71      1.59 |   21.6   24.5    1.5    0.6 |   yes   0.0079 | over
+[Warning: optimize moved the focal ratio at the detector from f/33.46 to f/37.23
+(+11 %).  The wavefront merit does not hold the plate scale; 'hold_image' (on
+unless set false) does, given an off-axis field.] 
+[> In macos.design/Telescope/image_moved_ (line 3409)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 78)
+In run (line 100)
+In export_d5_template (line 25)] 
+    1.4     8.311      0.82      1.80 |   18.5   21.0    1.1    0.6 |   yes   0.0150 | over
+[Warning: optimize moved the focal ratio at the detector from f/33.45 to f/37.28
+(+11 %).  The wavefront merit does not hold the plate scale; 'hold_image' (on
+unless set false) does, given an off-axis field.] 
+[> In macos.design/Telescope/image_moved_ (line 3409)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 78)
+In run (line 100)
+In export_d5_template (line 25)] 
+[Warning: optimize turned the chief ray 5.9 deg at the detector (the image moved
+2.5e-05 m; the chief ray is now 7.4 deg off the detector's normal).  The
+wavefront merit does not hold the image in place; 'hold_image' (on unless set
+false) does.] 
+[> In macos.design/Telescope/image_moved_ (line 3401)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 82)
+In run (line 100)
+In export_d5_template (line 25)] 
+    1.6     9.486      1.01      2.21 |   16.1   18.2    0.4    0.6 |    NO   0.0379 | over
+[Warning: optimize moved the focal ratio at the detector from f/33.44 to f/37.99
+(+14 %).  The wavefront merit does not hold the plate scale; 'hold_image' (on
+unless set false) does, given an off-axis field.] 
+[> In macos.design/Telescope/image_moved_ (line 3409)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 78)
+In run (line 100)
+In export_d5_template (line 25)] 
+[Warning: optimize: the held image points moved apart or together by 0.51 % (the
+plate scale).  Give 'beam_wt' a larger weight to hold them harder.] 
+[> In macos.design/Telescope/image_moved_ (line 3391)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 82)
+In run (line 100)
+In export_d5_template (line 25)] 
+[Warning: optimize turned the chief ray 7.9 deg at the detector (the image moved
+4.73e-05 m; the chief ray is now 9.9 deg off the detector's normal).  The
+wavefront merit does not hold the image in place; 'hold_image' (on unless set
+false) does.] 
+[> In macos.design/Telescope/image_moved_ (line 3401)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_aoi_search (line 82)
+In run (line 100)
+In export_d5_template (line 25)] 
+    1.8    10.660      1.32      2.84 |   13.9   15.7    0.6    0.5 |    NO   0.0530 | over
+[Warning: all does not clear by 0.0661 m even at decenter 9.91 m; using the max.] 
+[> In macos.design/Telescope/clearance_solve_ (line 3599)
+In macos.design/Telescope/set_offaxis (line 651)
+In tma_3plus1_aoi_search (line 77)
+In run (line 100)
+In export_d5_template (line 25)] 
+    2.0    11.834      1.50      3.18 |   12.4   14.2    0.3    0.6 |   yes   0.0101 | MEETS
+
+CHOSEN: primary f/2.0 (t1 = 11.83 m, 1.7x the j18 7.17 m) --
+  spreads [12.4 14.2 0.3] deg, decenter 1.50 D.
+  Geometry saved: <HERE>/tma_3plus1_geometry.mat
+  Next: run tma_3plus1_optimize.m

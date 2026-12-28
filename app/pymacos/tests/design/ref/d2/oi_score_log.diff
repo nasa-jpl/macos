@@ -1,0 +1,11 @@
+--- a/app/mmacos/design/src/oi_score.m	2026-12-24 14:00:04.172112534 -0800
++++ b/instrumented/oi_score.m	2026-12-26 03:13:22.629638729 -0800
+@@ -79,6 +79,8 @@
+         if ~isempty(sc) && ~isempty(sp)
+             Xshared = fex_cross_(sc.pos(:,1), sc.dir(:,1), sp.pos(:,1), sp.dir(:,1));
+         end
++        global OI_ANCHOR_LOG %#ok<TLEV,GVMIS>   % INSTRUMENTED COPY (export_d2_replay): the shared anchor of this call
++        if isempty(Xshared), OI_ANCHOR_LOG(:,end+1) = nan(3,1); else, OI_ANCHOR_LOG(:,end+1) = Xshared; end
+     end
+ 
+     for q = 1:K

@@ -1,0 +1,92 @@
+====================================================================
+ Unobscured visible TMA | f/2.5 primary, 500 nm, decenter 0.79 x D
+====================================================================
+
+[1] chain (eccentric-pupil sections, decenter 5.244 m):
+    M1   Reflector  Vpt=[   0.000    0.000    0.000]
+    M2   Reflector  Vpt=[   0.000    0.000  -13.375]
+    M3   Reflector  Vpt=[   0.000    0.000    3.963]
+    FP   FocalPlane Vpt=[   0.000    0.000   -5.614]
+
+[2] correction ladder (waves RMS @ 500 nm, field center):
+    [2a] as found:           raw   0.247 | -tilt   0.191 | -focus   0.133 | -astig   0.061
+    [2b] off-axis refigure:  raw   0.004 | -tilt   0.004 | -focus   0.002 | -astig   0.001
+    [2c] field balance:      raw   0.001 | -tilt   0.001 | -focus   0.001 | -astig   0.001
+    [2d] + freeform M1:      raw   0.003 | -tilt   0.003 | -focus   0.002 | -astig   0.001
+    field center: 0.003 waves @ 500 nm -> DIFFRACTION-LIMITED
+[2e] true FP from 5x5 field foci (+center): tilt 2.315 deg, defocus removed +0.012 mm,
+     field-curvature sag -0.0 to +0.0 um
+
+[3] FOV ladder (worst on ring, waves RMS @ 500 nm; blur on -tilt):
+         ring       raw     -tilt
+        0.10'     0.002     0.002  <- DL
+        0.25'     0.003     0.002  <- DL
+        0.50'     0.006     0.005  <- DL
+        1.00'     0.015     0.014  <- DL
+check_clipping  (family=tma, 4 elements)
+  name       kind            ap_r    foot_r    margin  clearnce obstruct  status
+  M1         Reflector      3.633     3.302    0.3309     1.985        0  OK
+  M2         Reflector      3.303    0.6274     2.675    0.3506        0  OK
+  M3         Reflector      3.303    0.2361     3.066        --        0  OK
+  FP         FocalPlane     1.982 6.711e-07     1.981    0.1406        0  OK
+  => layout is CLEAR (no body-in-beam, beams fit apertures)
+
+[4] clearance: UNOBSCURED -- every body clear (minimal decenter = M2 as close to the
+    source->M1 beam as the 5%-of-D margin allows)
+
+[5] saved: <HERE>/tma_unobscured.in
+           + <HERE>/tma_unobscured.mat
+[Warning: Graphics acceleration hardware is unavailable. Graphics quality and
+performance might be diminished. See MATLAB System Requirements.] 
+[> In alternatePrintPath
+In print (line 56)
+In saveas (line 140)
+In tma_unobscured (line 145)
+In run (line 100)
+In export_d5_template (line 25)] 
+    figures: tma_unobscured_layout.png + tma_unobscured_fpmap.png
+
+[6] design report:
+
+aoi_report  (limit 15 deg, 1 field(s))
+  mirror   chief(deg)        min        max  SPREAD(deg)   ok
+  M1             9.11       3.44      14.50        11.07   yes
+  M2            11.36       4.28      18.14        13.86   yes
+  M3             1.13       0.42       1.81         1.39   yes
+==================== DESIGN REPORT ====================
+ family TMA | D = 6.605 m | lambda = 0.5 um | 6 elements
+   M1         R =   32.9348 m  K =  -0.98416  Vpt=[ -0.000  -0.005   0.000]
+   M2         R =    8.2055 m  K =  -2.55246  Vpt=[ -0.000  -0.004 -13.375]
+   M3         R =    6.3794 m  K =  -0.45331  Vpt=[ -0.000   0.002   3.963]
+   FP_return  Return     (flat)        Vpt=[  0.000   0.000  -5.614]
+   ExitPupil  R =    5.7946 m  K =  +0.00000  Vpt=[ -0.000  -0.227   0.176]
+   FP         FocalPlane (flat)        Vpt=[  0.000   0.000  -5.614]
+ -- first order --
+   plate-scale EFL at the field point 133.89 m (system EFL 133.87 m) | f/# at M1 2.49 | f/# at FP 20.27
+   plate scale 649.1 um/arcsec | lambda/D 15.61 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +0.0' |    field       raw        PV     -tilt        PV    Strehl
+          center     0.002     0.012     0.002     0.010     1.000
+      0.10' ring     0.002     0.014     0.002     0.011     1.000
+      0.25' ring     0.003     0.020     0.002     0.015     1.000
+      0.50' ring     0.006     0.035     0.005     0.026     0.999
+   (waves; the wavefront on the exit pupil's reference sphere, centered on each
+    field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+    peak to valley over the same rays as the rms to its left.  A ring's row is
+    its worst point by that rms.)
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 2.315 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed +0.012 mm; field-curvature
+   sag -0.0 to +0.0 um (rms 0.0 um); best-focus blur 1.94e-07 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   5.795 m from the image, at [ -0.000  -0.227   0.176] (elt 5)
+ -- packaging / clearance --
+   shroud 1.78 x D | train length 17.49 m
+   clearance: every body CLEAR of every beam (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   9.1 deg (spread 11.1 deg across the beam)
+   M2         AOI  11.4 deg (spread 13.9 deg across the beam)
+   M3         AOI   1.1 deg (spread 1.4 deg across the beam)
+=======================================================
+    report: tma_unobscured_report.txt

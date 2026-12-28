@@ -1,0 +1,33 @@
+====================================================================
+ Centered-TMA FP extraction finder | D=6.61 m | 5'-dia science field
+====================================================================
+
+[1] baseline: FP on axis at z=-4.07 m -- inside the incoming beam,
+    the M1->M2 cone, and ON the M2->M3 science beam (it swallows
+    it whole).  EFL=132.4 m; honest FP body radius 0.25 m.
+
+[2] bias-only (no fold): min bias that lifts the FP off the science beam
+     bias' |  FP ctr y  sci edge | verdict
+       5.0 |    -0.193    -0.088 | blocked (gap -0.14 m)
+      10.0 |    -0.386    -0.030 | CLEARS (gap +0.11 m)
+      15.0 |    -0.580     0.029 | CLEARS (gap +0.36 m)
+      20.0 |    -0.776     0.088 | CLEARS (gap +0.62 m)
+    -> 10' bias lifts the FP body off the science beam (the
+       incoming/M1->M2 shadow bites remain -- see [3]).
+
+[3] fold finder: fold the M2->M3 feed into the X-Y bench behind the PM
+      dM3  bias' |       z*      gap  fm ap_r |  clear  shroud/D | verdict
+      0.0    5.0 |    0.625   -0.219       -- |     --        -- | over
+      1.0    5.0 |    0.640   -0.149       -- |     --        -- | over
+      2.0    5.0 |    0.871   -0.037       -- |     --        -- | over
+      3.0    5.0 |    2.139   -0.132       -- |     --        -- | over
+      4.0    5.0 |    3.317   -0.224       -- |     --        -- | over
+      0.0   10.0 |    0.625   -0.214       -- |     --        -- | over
+      1.0   10.0 |    0.640   -0.084       -- |     --        -- | over
+      2.0   10.0 |    0.871    0.093    0.206 |    yes      0.99 | MEETS
+
+CHOSEN: M3 back 2.0 m, bias 10.0' -- feed folded into +x at
+  z=0.87 m behind the PM (body r=0.21 m): M3, image, and FP on
+  the flat X-Y bench behind the primary.
+  Geometry saved: <HERE>/tma_centered_fold_geometry.mat
+  Next: run tma_centered_foldfp.m

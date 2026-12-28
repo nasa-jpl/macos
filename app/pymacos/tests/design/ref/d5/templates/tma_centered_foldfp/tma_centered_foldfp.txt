@@ -1,0 +1,130 @@
+====================================================================
+ Folded centered TMA | M3 back 2.0 m, bias 10.0', fold at z=0.87 m
+====================================================================
+
+[1] chain (M3 + image + FP on the X-Y bench behind the PM):
+    M1   Reflector  Vpt=[   0.000    0.000    0.000]
+    M2   Reflector  Vpt=[   0.000    0.000   -7.169]
+    FM   Reflector  Vpt=[   0.000    0.000    0.871]
+    M3   Reflector  Vpt=[   1.926    0.000    0.871]
+    FP   FocalPlane Vpt=[  -0.432   -0.098    0.871]
+
+[2] bias-point correction ladder (waves RMS @ 1 um):
+    [2a] as found:         raw   1.754 | -tilt   1.753 | -focus   0.316 | -astig   0.012
+[Warning: a field's chief ray does not reach the detector in the design as it
+stands: the image is NOT held in this solve.] 
+[> In macos.design/Telescope/hold_image_ (line 3298)
+In macos.design/Telescope/optimize (line 1348)
+In tma_centered_foldfp (line 84)
+In run (line 100)
+In export_d5_template (line 25)] 
+    [2b] conics at bias:   raw   0.007 | -tilt   0.007 | -focus   0.007 | -astig   0.007
+[Warning: a field's chief ray does not reach the detector in the design as it
+stands: the image is NOT held in this solve.] 
+[> In macos.design/Telescope/hold_image_ (line 3298)
+In macos.design/Telescope/optimize_freeform (line 1685)
+In tma_centered_foldfp (line 109)
+In run (line 100)
+In export_d5_template (line 25)] 
+    [2c] + freeform M1:    raw   0.006 | -tilt   0.005 | -focus   0.005 | -astig   0.005
+[2d] true FP from 5x5 field foci (+center): tilt 7.364 deg wrt chief,
+     defocus removed +0.077 mm; field-curvature sag -1.0 to +1.0 um (rms 0.6 um);
+     best-focus blur RMS 7.02e-07 m at the field center
+[Warning: Graphics acceleration hardware is unavailable. Graphics quality and
+performance might be diminished. See MATLAB System Requirements.] 
+[> In print (line 6)
+In saveas (line 140)
+In tma_centered_foldfp (line 141)
+In run (line 100)
+In export_d5_template (line 25)] 
+     field map: tma_centered_foldfp_fpmap.png
+    bias point at j18's own 2.3 um yardstick: 0.002 waves -> DIFFRACTION-LIMITED
+
+[3] FOV ladder (worst on ring, waves RMS @ 1 um):
+         ring       raw     -tilt -tilt @2.3um
+        0.25'     0.007     0.007        0.003  <- DL @2.3um
+        0.50'     0.006     0.006        0.003  <- DL @2.3um
+        1.00'     0.020     0.019        0.008  <- DL @2.3um
+        2.50'     0.138     0.137        0.060  <- DL @2.3um
+check_clipping  (family=tma, 5 elements)
+  name       kind            ap_r    foot_r    margin  clearnce obstruct  status
+  M1         Reflector      3.633     3.302    0.3309        --        0  OK
+  M2         Reflector      3.303     0.321     2.981   -0.2894       20  ** CLIP
+  FM         Reflector     0.2064     0.131   0.07545    0.0871        0  OK
+  M3         Reflector      3.303    0.2324      3.07    0.9387        0  OK
+  FP         FocalPlane    0.2463 2.989e-06    0.2463     1.831        0  OK
+  => layout has CONFLICTS: margin<0 = own beam overfills aperture; clearance<0 = body cuts a foreign beam
+
+[4] M2's central obscuration is the centered family's accepted
+    price; every OTHER body is CLEAR of every beam.
+
+aoi_report  (limit 15 deg, 1 field(s))
+  mirror   chief(deg)        min        max  SPREAD(deg)   ok
+  M1             0.13       0.13      11.81        11.68   yes
+  M2             0.71       0.16      14.05        13.89   yes
+  FM            45.00      41.88      48.16         6.28   yes
+  M3             3.86       2.71       5.03         2.33   yes
+
+packaging_report  (axis at y=0.000 m; D=6.605 m)
+  element     r_body(m)    r_beam(m)
+  M1              3.270        3.270
+  M2              0.361        0.361
+  FM              0.358        0.358
+  M3              1.933        1.933
+  FP              0.443        0.443
+  shroud radius 3.270 m (diameter 0.99 x D), train length 8.30 m
+    fold AOI 45.0 deg (spread 6.3); shroud 0.99 x D
+
+[5] saved: <HERE>/tma_centered_foldfp.in
+           + <HERE>/tma_centered_foldfp.mat
+    figures: tma_centered_foldfp_layout.png (bench detail)
+             tma_centered_foldfp_xy_retrace.png (pupil retrace)
+
+[6] design report:
+
+aoi_report  (limit 15 deg, 1 field(s))
+  mirror   chief(deg)        min        max  SPREAD(deg)   ok
+  M1             0.13       0.13      11.81        11.68   yes
+  M2             0.71       0.16      14.05        13.89   yes
+  FM            45.00      41.88      48.16         6.28   yes
+  M3             3.86       2.71       5.03         2.33   yes
+==================== DESIGN REPORT ====================
+ family TMA | D = 6.605 m | lambda = 1 um | 7 elements
+   M1         R =   15.8800 m  K =  -0.97929  Vpt=[  0.000   0.000   0.000]
+   M2         R =    1.7785 m  K =  -1.40603  Vpt=[  0.000   0.000  -7.169]
+   FM         Reflector  (flat)        Vpt=[  0.000   0.000   0.871]
+   M3         R =    3.0131 m  K =  -0.54732  Vpt=[  1.926   0.000   0.871]
+   FP_return  Return     (flat)        Vpt=[ -0.432  -0.099   0.871]
+   ExitPupil  R =    0.6129 m  K =  +0.00000  Vpt=[  0.173  -0.000   0.871]
+   FP         FocalPlane (flat)        Vpt=[ -0.432  -0.099   0.871]
+ -- first order --
+   plate-scale EFL at the field point 34.13 m (system EFL 33.69 m) | f/# at M1 1.20 | f/# at FP 5.17
+   plate scale 165.5 um/arcsec | lambda/D 31.23 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +10.0' |    field       raw        PV     -tilt        PV  -tilt @2.3um    Strehl
+          center     0.007     0.032     0.007     0.038      0.003  <- DL     0.998
+      0.25' ring     0.007     0.033     0.007     0.039      0.003  <- DL     0.998
+      0.50' ring     0.006     0.030     0.006     0.039      0.003  <- DL     0.999
+      1.00' ring     0.020     0.079     0.019     0.091      0.008  <- DL     0.986
+      2.50' ring     0.138     0.510     0.137     0.499      0.060  <- DL     0.449
+   (waves; the wavefront on the exit pupil's reference sphere, centered on each
+    field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+    peak to valley over the same rays as the rms to its left.  A ring's row is
+    its worst point by that rms.)
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 7.346 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed +0.077 mm; field-curvature
+   sag -1.0 to +1.0 um (rms 0.6 um); best-focus blur 7.02e-07 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   0.613 m from the image, at [  0.173  -0.000   0.871] (elt 6)
+ -- packaging / clearance --
+   shroud 0.99 x D | train length 8.30 m
+   clearance: body-in-beam at M2 (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   0.1 deg (spread 11.7 deg across the beam)
+   M2         AOI   0.7 deg (spread 13.9 deg across the beam)
+   FM         AOI  45.0 deg (spread 6.3 deg across the beam)
+   M3         AOI   3.9 deg (spread 2.3 deg across the beam)
+=======================================================
+    report: tma_centered_foldfp_report.txt

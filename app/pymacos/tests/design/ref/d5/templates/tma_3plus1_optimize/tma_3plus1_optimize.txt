@@ -1,0 +1,64 @@
+====================================================================
+ polarization-safe 3+1 | D=6.61 m f/20 | primary f/2.0 (t1=11.83 m)
+====================================================================
+
+[1] TMA: axial 0.0023 waves; K=[-0.9928 -1.5539 -0.6417]; M3->focus 5.986 m
+[2] 3+1 coaxial, conics carried: 0.0012 waves at FP2
+[Warning: all does not clear by 0.0661 m even at decenter 9.91 m; using the max.] 
+[> In macos.design/Telescope/clearance_solve_ (line 3599)
+In macos.design/Telescope/set_offaxis (line 651)
+In tma_3plus1_optimize (line 71)
+In run (line 100)
+In export_d5_template (line 25)] 
+[Warning: optimize: the held image points moved apart or together by 0.62 % (the
+plate scale).  Give 'beam_wt' a larger weight to hold them harder.] 
+[> In macos.design/Telescope/image_moved_ (line 3391)
+In macos.design/Telescope/optimize (line 1457)
+In tma_3plus1_optimize (line 76)
+In run (line 100)
+In export_d5_template (line 25)] 
+[3] compact section (1.50 D) + refigure: 0.7680 waves
+[4] 30"-dia patch balance: worst 0.0156 waves
+check_clipping  (family=tma, 5 elements)
+  name       kind            ap_r    foot_r    margin  clearnce obstruct  status
+  M1         Reflector      3.633     3.302    0.3309     6.514        0  OK
+  M2         Reflector      3.303     0.353     2.949     5.238        0  OK
+  M3         Reflector      3.303     0.151     3.152        --        0  OK
+  M4         Reflector      3.303   0.02993     3.273   0.01428        0  OK
+  FP2        FocalPlane     1.982 4.855e-06     1.981   0.01968        0  OK
+  => layout is CLEAR (no body-in-beam, beams fit apertures)
+[5] clearance: 5/5 clear -> UNOBSCURED
+exit-pupil surface @ elt 6  vertex [0.000 0.054 -2.305] m  diam 32.6 mm
+  defocus -0.067  astig [+0.142 -0.000]  coma [-0.000 +0.002]  sph +0.000  (mm)
+  sag 2.183 mm RMS (5.292 P-V)  fit resid 0.000 mm  chief-vs-FEX 1.6e-03 m
+[6] relayed pupil: dia 32.6 mm, defocus -0.067 mm, astig 0.142 mm
+
+packaging_report  (axis at y=9.908 m; D=6.605 m)
+  element     r_body(m)    r_beam(m)
+  M1              3.433        3.270
+  M2              9.232        9.213
+  M3             10.535       10.516
+  M4              9.853        9.837
+  FP_return        9.909        9.909
+  ExitPupil        9.870        9.870
+  FP2             9.926        9.909
+  shroud radius 10.535 m (diameter 3.19 x D), train length 16.09 m
+[6b] shroud: 3.19 x D diameter, 16.1 m long (launch-shroud metric)
+
+aoi_report  (limit 15 deg, 11 field(s))
+  mirror   chief(deg)        min        max  SPREAD(deg)   ok
+  M1            20.64      14.11      26.55        12.44   yes
+  M2            23.33      15.90      30.12        14.22   yes
+  M3             0.46       0.22       0.69         0.47   yes
+  M4             0.78       0.16       1.39         1.24   yes
+[7] worst AOI spread 14.2 deg -> MEETS the preference (limit 15)
+[8] saved: <HERE>/tma_3plus1_polsafe.in
+           + <HERE>/tma_3plus1_polsafe.mat
+[Warning: Graphics acceleration hardware is unavailable. Graphics quality and
+performance might be diminished. See MATLAB System Requirements.] 
+[> In print (line 6)
+In saveas (line 140)
+In tma_3plus1_optimize (line 119)
+In run (line 100)
+In export_d5_template (line 25)] 
+    layout: tma_3plus1_polsafe_layout.png

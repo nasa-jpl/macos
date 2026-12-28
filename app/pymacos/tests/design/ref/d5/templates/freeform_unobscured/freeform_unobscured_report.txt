@@ -1,0 +1,37 @@
+==================== DESIGN REPORT ====================
+ family TMA | D = 8.000 m | lambda = 0.5 um | 6 elements
+   M1         R =   51.5340 m  K =  +0.00000  Vpt=[  0.000   0.000   0.000]
+   M2         R =    8.8710 m  K =  +0.00000  Vpt=[  0.000  -5.471 -21.309]
+   M3         R =    3.0000 m  K =  +0.00000  Vpt=[  0.000  -5.334   6.691]
+   FP_return  Return     (flat)        Vpt=[  0.000  -5.766   3.728]
+   ExitPupil  R =    1.4181 m  K =  +0.00000  Vpt=[  0.000  -5.576   5.133]
+   FP         FocalPlane (flat)        Vpt=[  0.000  -5.766   3.728]
+ -- first order --
+   plate-scale EFL at the field point 170.36 m (system EFL 170.34 m) | f/# at M1 3.22 | f/# at FP 21.29
+   plate scale 825.9 um/arcsec | lambda/D 12.89 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +0.0' |    field       raw        PV     -tilt        PV    Strehl
+          center     0.043     0.151     0.043     0.151     0.928
+      0.25' ring     0.043     0.152     0.043     0.151     0.931
+      0.50' ring     0.041     0.151     0.041     0.148     0.937
+      1.00' ring     0.059     0.271     0.059     0.270     0.873
+      1.40' ring     0.128     0.608     0.127     0.584     0.525
+   (waves; the wavefront on the exit pupil's reference sphere, centered on each
+    field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+    peak to valley over the same rays as the rms to its left.  A ring's row is
+    its worst point by that rms.)
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 0.588 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed +0.032 mm; field-curvature
+   sag -267.1 to +260.5 um (rms 154.1 um); best-focus blur 2.06e-07 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   1.418 m from the image, at [  0.000  -5.576   5.133] (elt 5)
+ -- packaging / clearance --
+   shroud 1.51 x D | train length 28.10 m
+   clearance: every body CLEAR of every beam (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   7.2 deg (spread 8.8 deg across the beam)
+   M2         AOI   7.1 deg (spread 10.1 deg across the beam)
+   M3         AOI   3.7 deg (spread 0.0 deg across the beam)
+=======================================================

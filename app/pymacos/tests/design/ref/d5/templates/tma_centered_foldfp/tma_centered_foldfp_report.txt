@@ -1,0 +1,39 @@
+==================== DESIGN REPORT ====================
+ family TMA | D = 6.605 m | lambda = 1 um | 7 elements
+   M1         R =   15.8800 m  K =  -0.97929  Vpt=[  0.000   0.000   0.000]
+   M2         R =    1.7785 m  K =  -1.40603  Vpt=[  0.000   0.000  -7.169]
+   FM         Reflector  (flat)        Vpt=[  0.000   0.000   0.871]
+   M3         R =    3.0131 m  K =  -0.54732  Vpt=[  1.926   0.000   0.871]
+   FP_return  Return     (flat)        Vpt=[ -0.432  -0.099   0.871]
+   ExitPupil  R =    0.6129 m  K =  +0.00000  Vpt=[  0.173  -0.000   0.871]
+   FP         FocalPlane (flat)        Vpt=[ -0.432  -0.099   0.871]
+ -- first order --
+   plate-scale EFL at the field point 34.13 m (system EFL 33.69 m) | f/# at M1 1.20 | f/# at FP 5.17
+   plate scale 165.5 um/arcsec | lambda/D 31.23 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +10.0' |    field       raw        PV     -tilt        PV  -tilt @2.3um    Strehl
+          center     0.007     0.032     0.007     0.038      0.003  <- DL     0.998
+      0.25' ring     0.007     0.033     0.007     0.039      0.003  <- DL     0.998
+      0.50' ring     0.006     0.030     0.006     0.039      0.003  <- DL     0.999
+      1.00' ring     0.020     0.079     0.019     0.091      0.008  <- DL     0.986
+      2.50' ring     0.138     0.510     0.137     0.499      0.060  <- DL     0.449
+   (waves; the wavefront on the exit pupil's reference sphere, centered on each
+    field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+    peak to valley over the same rays as the rms to its left.  A ring's row is
+    its worst point by that rms.)
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 7.346 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed +0.077 mm; field-curvature
+   sag -1.0 to +1.0 um (rms 0.6 um); best-focus blur 7.02e-07 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   0.613 m from the image, at [  0.173  -0.000   0.871] (elt 6)
+ -- packaging / clearance --
+   shroud 0.99 x D | train length 8.30 m
+   clearance: body-in-beam at M2 (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   0.1 deg (spread 11.7 deg across the beam)
+   M2         AOI   0.7 deg (spread 13.9 deg across the beam)
+   FM         AOI  45.0 deg (spread 6.3 deg across the beam)
+   M3         AOI   3.9 deg (spread 2.3 deg across the beam)
+=======================================================

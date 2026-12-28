@@ -1,0 +1,16 @@
+====================================================================
+ Unobscured visible TMA finder | D=6.61 m | 500 nm | system f/20
+====================================================================
+
+ slower M1 -> gentler section AOI + smaller clearing decenter
+ (M2 stays close to the source->M1 beam), but a longer tube.
+
+  f/1 | t1 (m)  dy (m)    dy/D | AOIspread shroud*D  len (m) | verdict
+  1.5 |   8.72   4.553   0.689 |     20.7*     1.55    12.84 | clear, AOI high
+  2.0 |  11.15   4.899   0.742 |     16.5*     1.66    15.27 | clear, AOI high
+  2.5 |  13.38   5.244   0.794 |     13.9      1.77    17.49 | MEETS
+  3.0 |  15.43   5.589   0.846 |     12.1      1.89    19.55 | MEETS
+
+ chosen: f/2.5 primary (design point, AOI spread 13.9 deg < 15), decenter 5.244 m
+ (0.79 x D); shroud 1.77 x D -- the AOI-safe section's honest packaging price.
+ saved -> <HERE>/tma_unobscured_geometry.mat

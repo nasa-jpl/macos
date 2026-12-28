@@ -1,0 +1,110 @@
+====================================================================
+ Sphere+Zernike unobscured TMA | D=8.0 m | lambda=1 um | e5mono-derived
+====================================================================
+
+[1] M2's fold for no astigmatism linear in field:
+    M2 fold    7.0600 deg: astigmatism linear in field   +0.0123 waves at 2 arcmin
+    M2 fold    7.5600 deg: astigmatism linear in field   -1.3420 waves at 2 arcmin
+    M2 fold    7.0645 deg: astigmatism linear in field   +0.0000 waves at 2 arcmin
+    -> fold tilts [-7.20  7.0645  -4.00] deg (3 confocal starts)
+
+[2] all-sphere baseline (Kc=0, no Zernikes): RMS WFE = 980 waves (uncorrected)
+    each mirror figured alone for a sharp axial image:
+    M1 alone:    1461.5 -> 0.00003 waves (floor, 30 iterations); beam radius 4.0265 m, zone 4.0269 m, largest coefficient 1.37 mm
+    M2 alone:     189.0 -> 0.00004 waves (floor, 14 iterations); beam radius 0.5890 m, zone 0.6067 m, largest coefficient 0.181 mm
+    M3 alone:       3.2 -> 0.00004 waves (floor, 18 iterations); beam radius 0.1406 m, zone 0.3090 m, largest coefficient 0.0214 mm
+    astigmatism linear in field at 2 arcmin: -0.000 waves (x field), +0.000 waves (y field)
+    confocal start: 0.00004 waves on axis; linear astigmatism +0.000 waves at 2'
+
+[3] field polish (waves RMS @ 1 um), three mirrors, 11 fields:
+    +-2': worst 0.6387 -> 0.0353, area-wtd 0.0264 waves -> DIFFRACTION-LIMITED
+    image held at weight 5.04e-05: plate scale +0.040 %, chief ray turned 0.375 deg
+    M1 departure: largest coefficient 1.3639 mm on a radius of 4.2283 m
+    M2 departure: largest coefficient 0.6507 mm on a radius of 0.6370 m
+    M3 departure: largest coefficient 0.9191 mm on a radius of 0.3245 m
+[Warning: foci are near-collinear (sv2/sv3 = 3.8e+02); the fitted tilt is poorly
+determined.] 
+[> In macos.design/Telescope/align_focal_plane (line 492)
+In sz_tma (line 148)
+In run (line 100)
+In export_d5_template (line 25)] 
+
+[4] detector fitted to 5x5 field foci (+center): tilt 0.374 deg to the chief ray,
+    defocus removed +0.039 mm, field-curvature sag -323.3 to +315.2 um
+
+[5] wavefront on the exit pupil's sphere, piston and tilt fitted out (waves @ 1 um):
+      field (arcmin)      RMS      PV
+     (+0.00, +0.00)    0.026   0.091
+     (+1.00, +0.00)    0.021   0.084
+     (+0.00, +1.00)    0.021   0.087
+     (+0.00, -1.00)    0.021   0.084
+     (+2.00, +0.00)    0.035   0.161
+     (+0.00, +2.00)    0.035   0.162
+     (+0.00, -2.00)    0.035   0.160
+     (+2.00, +2.00)    0.031   0.131
+     (+2.00, -2.00)    0.031   0.130
+
+[6] field scan over +-2' -> WFE map + apertures
+    clearance: 4/4 optics clear -> UNOBSCURED
+[Warning: Graphics acceleration hardware is unavailable. Graphics quality and
+performance might be diminished. See MATLAB System Requirements.] 
+[> In alternatePrintPath
+In print (line 56)
+In saveas (line 140)
+In sz_tma (line 174)
+In run (line 100)
+In export_d5_template (line 25)] 
+
+[7] orthographic layout: <HERE>/sz_tma_layout.png
+
+[8] saved: <HERE>/sz_tma.in
+           + <HERE>/sz_tma.mat
+    standalone reload: 6 elts, 1185/1185 rays pass -> VERIFIED
+
+[9] WFE field map: <HERE>/sz_tma_wfe.png
+
+[10] design report:
+
+aoi_report  (limit 15 deg, 1 field(s))
+  mirror   chief(deg)        min        max  SPREAD(deg)   ok
+  M1             7.26       2.78      11.57         8.80   yes
+  M2             7.16       2.00      12.12        10.12   yes
+  M3             3.84       3.83       3.84         0.01   yes
+==================== DESIGN REPORT ====================
+ family TMA | D = 8.000 m | lambda = 1 um | 6 elements
+   M1         R =   51.5340 m  K =  +0.00000  Vpt=[  0.000   0.000   0.000]
+   M2         R =    8.8710 m  K =  +0.00000  Vpt=[  0.000  -5.471 -21.309]
+   M3         R =    6.0000 m  K =  +0.00000  Vpt=[  0.000  -5.325   9.691]
+   FP_return  Return     (flat)        Vpt=[ -0.000  -6.187   3.759]
+   ExitPupil  R =    2.7022 m  K =  +0.00000  Vpt=[ -0.000  -5.816   6.436]
+   FP         FocalPlane (flat)        Vpt=[ -0.000  -6.187   3.759]
+ -- first order --
+   plate-scale EFL at the field point 170.71 m (system EFL 170.70 m) | f/# at M1 3.22 | f/# at FP 21.34
+   plate scale 827.6 um/arcsec | lambda/D 25.78 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +0.0' |    field       raw        PV     -tilt        PV    Strehl
+          center     0.026     0.091     0.026     0.091     0.973
+      0.50' ring     0.026     0.092     0.026     0.091     0.974
+      1.00' ring     0.024     0.092     0.024     0.089     0.977
+      2.00' ring     0.035     0.162     0.035     0.162     0.953
+      2.80' ring     0.073     0.309     0.073     0.322     0.812
+   (waves; the wavefront on the exit pupil's reference sphere, centered on each
+    field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+    peak to valley over the same rays as the rms to its left.  A ring's row is
+    its worst point by that rms.)
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 0.374 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed +0.039 mm; field-curvature
+   sag -323.3 to +315.2 um (rms 186.0 um); best-focus blur 2.46e-07 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   2.702 m from the image, at [ -0.000  -5.816   6.436] (elt 5)
+ -- packaging / clearance --
+   shroud 1.57 x D | train length 31.10 m
+   clearance: every body CLEAR of every beam (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   7.3 deg (spread 8.8 deg across the beam)
+   M2         AOI   7.2 deg (spread 10.1 deg across the beam)
+   M3         AOI   3.8 deg (spread 0.0 deg across the beam)
+=======================================================
+    report: sz_tma_report.txt

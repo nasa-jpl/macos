@@ -268,6 +268,9 @@ pytest -k Grating               # one selection
 pytest proper_compare/          # PROPER physical-optics comparison only
 ```
 
+The design-layer tests are in `tests/design/` and take about an hour;
+`python -m pytest --ignore=design` runs the binding's own tests alone.
+
 Two test families:
 
 - **CodeV cross-validation** (`test_api_rx_grating.py`, `test_masks.py`):

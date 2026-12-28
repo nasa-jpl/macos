@@ -1,0 +1,35 @@
+=== built design ===
+macos.design.Telescope  (family=cassegrain)
+  inputs [user]:  D=1 m  system f/8  primary f/2  BFD=0.25 m
+  derived(layout): EFL=8 m  f1=2 m  m=4  beta=0.125
+  quantity          value          units   [provenance]
+  R1                    4              m   [derived(cassegrain)]
+  R2                  1.2              m   [derived(cassegrain)]
+  M1_M2_sep           1.55              m   [derived(cassegrain)]
+  BFD                0.25              m   [derived(cassegrain)]
+  K1                   -1                  [derived(cassegrain)]
+  K2           -2.7777778                  [derived(cassegrain)]
+  k_ratio           0.225                  [derived(cassegrain)]
+  p_ratio             0.3                  [derived(cassegrain)]
+  3 elements:
+    1  M1         Reflector  Vpt=[ 0  0  0]  [derived(cassegrain)]
+    2  M2         Reflector  Vpt=[ 0  0 -1.55]  [derived(cassegrain)]
+    3  FP         FocalPlane Vpt=[ 0  0  0.25]  [derived(cassegrain)]
+
+  emitted + loaded: <TMP>.in
+
+  WFE aligned baseline   : 2.726247e-15 m
+  WFE +0.5 mm M2 despace : 4.582896e-06 m  (1681027638x worse)
+
+  optimize() from the 0.5 mm disturbance:
+   merit0 (start)        : 4.582896e-06 m
+   merit_opt (end)       : 1.412949e-11 m
+   recovered despace     :  1.5470e-06 mm   (target ~0)
+   exitflag              : 2
+
+=== export the design ===
+  exit pupil @ z = -1.9826 m,  reference radius = 2.2326 m
+  saved: <HERE>/cass_1m_f8.in
+         <HERE>/cass_1m_f8.mat
+
+  done.  (design + exit pupil on disk; MATLAB stays open)

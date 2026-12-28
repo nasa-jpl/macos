@@ -1,0 +1,38 @@
+--- a/app/mmacos/templates/10_telescopes/offset_imager/oi_solve.m	2026-12-24 14:00:04.221111673 -0800
++++ b/instrumented/oi_solve.m	2026-12-26 03:13:22.629794308 -0800
+@@ -72,13 +72,13 @@
+     V = varspec_(stage, X, P, h, lam);
+ 
+     % ---- residual function --------------------------------------------------
+-    rfun = @(u) residual_(u, V, X, P, opts.offset, F, opts.walls, 0, opts.clear);
++    rfun = @(u) logres_(u, V, X, P, opts.offset, F, opts.walls, 0, opts.clear);
+ 
+     % ---- Levenberg-damped GN -------------------------------------------------
+     u = zeros(numel(V),1);                 % scaled deltas about the incoming X
+     [r, Xbest, rq] = rfun(u);
+     len0 = numel(r);
+-    rfun = @(u) residual_(u, V, X, P, opts.offset, F, opts.walls, len0, opts.clear);
++    rfun = @(u) logres_(u, V, X, P, opts.offset, F, opts.walls, len0, opts.clear);
+     rms0 = rq;  rmsb = rms0;
+     lamLM = 1e-3;  du_fd = 1e-2;
+     hist = struct('rms0',rms0,'iters',0,'accepted',0, ...
+@@ -224,6 +224,19 @@
+     if ~isfinite(rq), rq = 1e9; end
+ end
+ 
++function [r, Xc, rq] = logres_(varargin)
++%LOGRES_  INSTRUMENTED COPY (export_d2_replay): residual_ with a record of each call.
++    global OI_RES_LOG OI_ANCHOR_LOG %#ok<GVMIS>
++    [r, Xc, rq] = residual_(varargin{:});
++    k = numel(OI_RES_LOG) + 1;
++    OI_RES_LOG(k).u = varargin{1};
++    OI_RES_LOG(k).rq = rq;
++    OI_RES_LOG(k).nr = numel(r);
++    OI_RES_LOG(k).norm_r = norm(r);
++    OI_RES_LOG(k).n_anchor = size(OI_ANCHOR_LOG, 2);
++    if k == 1, OI_RES_LOG(k).r = r; else, OI_RES_LOG(k).r = []; end
++end
++
+ function X = apply_(u, V, X)
+     for j = 1:numel(V)
+         v = V(j);
