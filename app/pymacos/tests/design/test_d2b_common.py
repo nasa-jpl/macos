@@ -7,7 +7,8 @@ import pytest
 import scipy.io as sio
 
 from pymacos.design.oi.state import _conv
-from test_d2a_common import REFDIR, RUNS, STAGES, deck_in, stored  # noqa: F401
+from test_d2a_common import (REFDIR, RUNS, STAGES, bad_entries, below, deck_in, maxabs, maxrel, passes, stored,  # noqa: F401
+                             tol)
 
 _REF = {}
 
@@ -34,31 +35,15 @@ def offset_of(run, stage):
     return float(parts(run, stage)["offset_deg"])
 
 
-def rel_diff(a, b):
-    """Largest |a - b| / |b| over the elements; NaN positions must agree (else inf)."""
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
-    if a.shape != b.shape:
-        return np.inf
-    if not np.array_equal(np.isnan(a), np.isnan(b)):
-        return np.inf
-    k = ~np.isnan(b)
-    if not np.any(k):
-        return 0.0
-    return float(np.max(np.abs(a[k] - b[k]) / np.abs(b[k])))
+def rel_diff(a, b, label=None, kind=None, bound=None):
+    """Largest |a - b| / |b| over the elements; inf for a shape or NaN-place mismatch.  With a `label` the comparison is
+    recorded by `measure` (PYDESIGN_MEASURE); without one it is not (a comparison of two Python numbers)."""
+    return maxrel(label, a, b, kind, bound, record=label is not None)
 
 
-def abs_diff(a, b):
-    a = np.asarray(a, float)
-    b = np.asarray(b, float)
-    if a.shape != b.shape:
-        return np.inf
-    if not np.array_equal(np.isnan(a), np.isnan(b)):
-        return np.inf
-    k = ~np.isnan(b)
-    if not np.any(k):
-        return 0.0
-    return float(np.max(np.abs(a[k] - b[k])))
+def abs_diff(a, b, label=None, kind=None, bound=None):
+    """Largest |a - b|; inf for a shape or NaN-place mismatch; recorded by `measure` when a `label` is given."""
+    return maxabs(label, a, b, kind, bound, record=label is not None)
 
 
 # ---- the fast tier (FIXES_D2b item 11): these cases run always; the cases beyond them are marked slow --------------------------------------
@@ -75,7 +60,12 @@ _FAST = {"t1": {("d2c", "s1"), ("d2c", "s3"), ("d2a", "s4")},
 # 6.1e-8, three to four such units (the last-place differences of numpy's and MATLAB's dot and norm).  The rays the
 # engine traces are bit-identical to MATLAB's, and with the shared anchor the agreement is 1e-13 to 8e-10.
 # Repeatable with a study's own script, not in this repository.  The lead's ruling: 2e-7.
-PERFIELD_TOL = 2e-7
+PERFIELD_TOL = 2e-7           # the strict machine's; `perfield_tol()` is the one a test holds
+
+
+def perfield_tol():
+    """The per-field anchor's bound on this machine (the strict bound: this comparison passed on the other machine)."""
+    return tol(PERFIELD_TOL)
 
 
 def cases(key):

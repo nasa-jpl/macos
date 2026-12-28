@@ -6,11 +6,14 @@ import os
 import numpy as np
 import pytest
 
+from d5_cases import measure, strict
+
 from pymacos.design import session
 from pymacos.design.oi import clear as clear_mod
 from pymacos.design.oi.clear import oi_clear
 from pymacos.design.oi.gates import oi_gates
-from test_d2b_common import PERFIELD_TOL, RUNS, STAGES, abs_diff, cases, map_call, offset_of, parts, rel_diff, stored
+from test_d2b_common import (PERFIELD_TOL, RUNS, STAGES, abs_diff, cases, map_call, offset_of, parts, passes,
+                             perfield_tol, rel_diff, stored, tol)
 
 pytestmark = pytest.mark.needs_macos
 
@@ -31,12 +34,30 @@ def test_map_numbers(run, stage):
     st = S.map
     for k in ("W", "XG", "YG"):
         assert mp[k].shape == np.asarray(st[k]).shape, k
-    assert rel_diff(mp["W"], st["W"]) <= PERFIELD_TOL, rel_diff(mp["W"], st["W"])
-    assert abs_diff(mp["XG"], st["XG"]) <= 1e-12 * np.max(np.abs(st["XG"]))
-    assert abs_diff(mp["YG"], st["YG"]) <= 1e-12 * np.max(np.abs(st["YG"]))
+    dw = rel_diff(mp["W"], st["W"], "map.W", "other", perfield_tol())
+    assert passes(dw, perfield_tol()), dw
+    for k in ("XG", "YG"):                                  # the grid of field angles: no ray in them
+        b = 1e-12 * np.max(np.abs(st[k]))
+        assert passes(abs_diff(mp[k], st[k], "map." + k, "deg", b), b)
     for k in ("max_nm", "avg_nm", "std_nm", "min_nm"):
-        assert rel_diff(mp[k], st[k]) <= PERFIELD_TOL, (k, mp[k], st[k])
-    assert np.array_equal(mp["max_at"], np.asarray(st["max_at"], float))
+        assert passes(rel_diff(mp[k], st[k], "map." + k, "other", perfield_tol()), perfield_tol()), (k, mp[k], st[k])
+    # the field of the worst value: a point of the grid, equal on the strict machine.  Recorded (the point itself, and
+    # python's map at python's worst point against python's map at the stored point: 0 where the worst is the same
+    # or a tie).  The structure is asserted in every mode; only the size of the difference of the two values is let
+    # through when measuring.
+    ma = np.asarray(st["max_at"], float)
+    measure("map.max_at", mp["max_at"], ma, "deg", 0.0)
+    pw = lambda p: mp["W"][np.unravel_index(np.argmin(np.abs(mp["XG"] - p[0]) + np.abs(mp["YG"] - p[1])), mp["W"].shape)]
+    measure("map.max_at_W_difference", [pw(mp["max_at"])], [pw(ma)], "other", None)
+    if not np.array_equal(mp["max_at"], ma):
+        # a TIE: the map is symmetric in x, its worst field is found at x = +5 where the record has x = -5.  Only a machine
+        # whose rays are not MATLAB's may take the mirror point, and only where the map's two values differ by less than
+        # the ray noise (the Mac of 2026-12-28: 1.6e-8 of the largest value; 10 times that, rounded up: 2e-7).
+        assert not strict(), ("the worst field differs from the record's on a machine whose rays are MATLAB's",
+                              mp["max_at"], ma)
+        assert mp["max_at"][0] == -ma[0] and mp["max_at"][1] == ma[1], (mp["max_at"], ma)
+        wmax = float(np.nanmax(np.abs(mp["W"])))
+        assert passes(abs(pw(mp["max_at"]) - pw(ma)) / wmax, 2e-7), (pw(mp["max_at"]), pw(ma))
     assert mp["n_fields"] == st["n_fields"] and mp["n_failed"] == st["n_failed"]
     assert bool(mp["valid"]) == bool(st["valid"])
 
@@ -51,8 +72,9 @@ def test_clearances_disk(run, stage):
     S = stored(run, stage)
     dmin, d = oi_clear(S.X, S.G, S.P, offset_of(run, stage))
     assert len(d) == 9
-    assert abs_diff(d, clear_table_m(S)) <= 1e-7, (d, clear_table_m(S))
-    assert abs(dmin - S.gates["clear_min_m"]) <= 1e-7
+    b = tol(1e-7)
+    assert passes(abs_diff(d, clear_table_m(S), "clear_disk.table_m", "m", b), b), (d, clear_table_m(S))
+    assert passes(abs_diff(dmin, S.gates["clear_min_m"], "clear_disk.min_m", "m", b), b)
 
 
 @pytest.mark.parametrize("run,stage", cases("t6"))
@@ -71,8 +93,10 @@ def test_clearances_hull(run, stage, monkeypatch):
     dmin, d = oi_clear(S.X, S.G, P, offset_of(run, stage))
     r = parts(run, stage)["clear_hull"]
     dd = np.abs(d - np.asarray(r["d"], float))
-    assert np.max(dd) <= 1e-7, (np.argmax(dd), d[np.argmax(dd)], r["d"][np.argmax(dd)])
-    assert abs(dmin - r["dmin"]) <= 1e-7
+    b = tol(1e-7)
+    assert passes(abs_diff(d, np.asarray(r["d"], float), "clear_hull.d_m", "m", b), b), (
+        np.argmax(dd), d[np.argmax(dd)], r["d"][np.argmax(dd)])
+    assert passes(abs_diff(dmin, r["dmin"], "clear_hull.dmin_m", "m", b), b)
     assert len(seen) > 0 and all(v is not None and v >= 3 for v in seen), seen
     print("hull vs disk %s %s: largest |hull - disk| of the nine stored values %.3e m" % (
         run, stage, np.max(np.abs(np.asarray(r["d"], float) - clear_table_m(S)))))
@@ -118,14 +142,18 @@ def test_gates(run, stage):
     S = stored(run, stage)
     g = oi_gates(S.X, S.G, S.P, offset_of(run, stage))
     st = S.gates
-    assert abs_diff(g["exit_dir"], st["exit_dir"]) <= 1e-9
-    assert abs_diff([g["exit_ang_deg"]], [st["exit_ang_deg"]]) <= 1e-7
-    assert abs_diff([g["exit_err_deg"]], [st["exit_err_deg"]]) <= 1e-7      # NaN where MATLAB stored NaN (d2a)
+    assert passes(abs_diff(g["exit_dir"], st["exit_dir"], "gates.exit_dir", "other", tol(1e-9)), tol(1e-9))
+    assert passes(abs_diff([g["exit_ang_deg"]], [st["exit_ang_deg"]], "gates.exit_ang_deg", "deg", tol(1e-7)), tol(1e-7))
+    # exit_err_deg is an angle from the arccosine of a number next to 1: another machine's ray noise (1e-16) is 1e-6 degrees
+    # there (Apple-silicon Mac, 2026-12-28: 1.7e-6; 10 times that, rounded up to one digit: 2e-5)
+    assert passes(abs_diff([g["exit_err_deg"]], [st["exit_err_deg"]], "gates.exit_err_deg", "deg", tol(1e-7, 2e-5)),
+                  tol(1e-7, 2e-5))                                              # NaN where MATLAB stored NaN (d2a)
     if run == "d2a":
         assert np.isnan(g["exit_err_deg"])
     assert bool(g["exit_pass"]) == bool(st["exit_pass"])
     assert bool(g["clear_pass"]) == bool(st["clear_pass"])
     assert bool(g["clear_warn"]) == bool(st["clear_warn"])
     assert [t["leg"] for t in g["clear_table"]] == [t["leg"] for t in st["clear_table"]]
-    assert abs_diff([t["min_m"] for t in g["clear_table"]], clear_table_m(S)) <= 1e-7
-    assert abs(g["clear_min_m"] - st["clear_min_m"]) <= 1e-7
+    assert passes(abs_diff([t["min_m"] for t in g["clear_table"]], clear_table_m(S), "gates.clear_table_m", "m",
+                           tol(1e-7)), tol(1e-7))
+    assert passes(abs_diff(g["clear_min_m"], st["clear_min_m"], "gates.clear_min_m", "m", tol(1e-7)), tol(1e-7))

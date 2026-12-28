@@ -4,7 +4,7 @@ import pytest
 
 from pymacos.design.errors import DesignError
 from pymacos.design.oi.params import params
-from test_d2a_common import OVER, RUNS, STAGES, stored
+from test_d2a_common import OVER, RUNS, STAGES, close_rel, stored
 
 X_FIELDS = {"R", "K", "asph", "zern", "yde", "ade", "z_m1", "spacings", "stopC", "fpa", "fpa_refit", "EPD_m", "WL_m",
             "sampling", "name", "eliminate"}
@@ -55,7 +55,7 @@ def test_params_equal_stored_P(run):
             a = np.asarray(a, float)
             b = np.asarray(b, float)
             assert a.shape == b.shape, (k, a.shape, b.shape)
-            assert np.all(np.abs(a - b) <= 1e-12 * np.abs(b)), (k, a, b)
+            assert close_rel("params." + k, a, b, 1e-12), (k, a, b)
 
 
 def test_derived_efl_is_product_after_overrides():

@@ -6,7 +6,7 @@ import pytest
 from pymacos.design import session
 from pymacos.design.oi.firstorder import oi_close, oi_paraxial, oi_seed
 from pymacos.design.oi.params import params
-from test_d2a_common import OVER, RUNS, STAGES, stored
+from test_d2a_common import OVER, RUNS, STAGES, close_rel, stored
 
 
 @pytest.mark.parametrize("run", RUNS)
@@ -18,10 +18,9 @@ def test_paraxial_equals_stored_fo(run, stage):
     sp = S.X["spacings"]
     o = oi_paraxial(S.X["R"], [sp[0] + sp[1], sp[2]])
     for k in ("EFL_m", "BFD_m"):
-        assert abs(o[k] - S.fo[k]) <= 1e-12 * abs(S.fo[k]), (k, o[k], S.fo[k])
-    assert np.all(np.abs(o["R"] - S.fo["R"]) <= 1e-12 * np.abs(S.fo["R"]))
-    pz = S.fo["petzval"]
-    assert abs(o["petzval"] - pz) <= (1e-12 * abs(pz) if pz != 0 else 1e-12)
+        assert close_rel("paraxial." + k, o[k], S.fo[k], 1e-12), (k, o[k], S.fo[k])
+    assert close_rel("paraxial.R", o["R"], S.fo["R"], 1e-12)
+    assert close_rel("paraxial.petzval", o["petzval"], S.fo["petzval"], 1e-12, atol_zero=1e-12)
 
 
 def test_paraxial_is_not_vacuous():

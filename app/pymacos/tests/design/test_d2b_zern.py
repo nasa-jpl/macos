@@ -5,7 +5,8 @@ import pytest
 
 from pymacos.design import session
 from pymacos.design.oi.zern import oi_zern_seed
-from test_d2b_common import RUNS, ref, stored
+from d5_cases import measure
+from test_d2b_common import RUNS, passes, ref, stored, tol
 
 pytestmark = pytest.mark.needs_macos
 
@@ -15,16 +16,22 @@ def engine():
     return session.macos(256)
 
 
-def zern_diffs(X, R):
+def zern_diffs(X, R, record=True):
     """Per mirror: modes equal (as a flag), lMon relative, coef relative to the largest stored coefficient of that
-    mirror; asph all zero.  Returns a list of (mirror, what, difference, tolerance)."""
+    mirror; asph all zero.  Returns a list of (mirror, what, difference, tolerance).  `record` False for the deliberate
+    break."""
     out = []
     for m in range(3):
         z, r = X["zern"][m], R["zern"][m]
         out.append((m, "modes", 0.0 if np.array_equal(z["modes"], np.asarray(r["modes"], float)) else np.inf, 0.0))
-        out.append((m, "lMon", abs(z["lMon"] - r["lMon"]) / abs(r["lMon"]), 1e-9))
+        if record:
+            measure("zern_seed.mirror%d.lMon" % m, z["lMon"], r["lMon"], "other", tol(1e-9))
+        out.append((m, "lMon", abs(z["lMon"] - r["lMon"]) / abs(r["lMon"]), tol(1e-9)))
         c = np.asarray(r["coef"], float)
-        out.append((m, "coef", float(np.max(np.abs(z["coef"] - c))) / float(np.max(np.abs(c))), 1e-9))
+        if record:
+            measure("zern_seed.mirror%d.coef" % m, z["coef"], c, "other", tol(1e-9))
+        dc = float("inf") if np.shape(z["coef"]) != np.shape(c) else float(np.max(np.abs(z["coef"] - c))) / float(np.max(np.abs(c)))
+        out.append((m, "coef", dc, tol(1e-9)))
     out.append((-1, "asph", float(np.max(np.abs(X["asph"]))), 0.0))
     return out
 
@@ -33,7 +40,7 @@ def zern_diffs(X, R):
 def test_zern_seed_default_modes(run):
     S = stored(run, "s4")
     X = oi_zern_seed(S.X, S.P)
-    bad = [d for d in zern_diffs(X, ref()[run]["zseed"]) if not d[2] <= d[3]]
+    bad = [d for d in zern_diffs(X, ref()[run]["zseed"]) if not passes(d[2], d[3])]
     assert not bad, bad
     assert np.any(np.asarray(ref()[run]["zseed"]["zern"][0]["coef"]) != 0)     # the seed has something to fit
 
@@ -42,7 +49,7 @@ def test_zern_seed_default_modes(run):
 def test_zern_seed_given_modes(run):
     S = stored(run, "s4")
     X = oi_zern_seed(S.X, S.P, modes=[4, 13, 25])
-    bad = [d for d in zern_diffs(X, ref()[run]["zseed_modes"]) if not d[2] <= d[3]]
+    bad = [d for d in zern_diffs(X, ref()[run]["zseed_modes"]) if not passes(d[2], d[3])]
     assert not bad, bad
     assert not np.array_equal(X["zern"][0]["modes"], np.asarray(S.P["zern_modes"], float))
 
@@ -66,7 +73,7 @@ def test_zern_test_catches_a_lost_sign_change(run):
     ns = {"__name__": "pymacos.design.oi._scratch_zern", "__package__": "pymacos.design.oi", "__file__": mod.__file__}
     exec(compile(src.replace(old, "coef[modes == ksym[i]] = c[2 + i]"), "scratch_zern.py", "exec"), ns)
     X = ns["oi_zern_seed"](S.X, S.P)
-    bad = [d for d in zern_diffs(X, ref()[run]["zseed"]) if not d[2] <= d[3]]
+    bad = [d for d in zern_diffs(X, ref()[run]["zseed"], record=False) if not d[2] <= d[3]]
     assert any(d[1] == "coef" for d in bad), bad
 
 

@@ -11,7 +11,7 @@ import pytest
 from pymacos.design import session
 from pymacos.design.oi.deck import deck_text, fill
 from pymacos.design.oi.firstorder import emit_src_, oi_close, seed_pos_, tancomp_
-from test_d2a_common import RUNS, STAGES, closure_diffs, deck_in, driver_state, failures, stored
+from test_d2a_common import RUNS, STAGES, below, closure_diffs, deck_in, driver_state, failures, maxabs, passes, stored, tol, within
 
 pytestmark = pytest.mark.needs_macos
 
@@ -29,7 +29,7 @@ def test_closure_returns_stored_state(run, stage):
     S = stored(run, stage)
     X, off = driver_state(S, stage)
     d = closure_diffs(S, X, off)
-    assert not failures(d), failures(d)
+    assert within(d), failures(d)
 
 
 @pytest.mark.parametrize("run", RUNS)
@@ -39,7 +39,7 @@ def test_closure_test_catches_a_changed_spacing(run, stage):
     X, off = driver_state(S, stage)
     X["spacings"] = np.array(X["spacings"], float)
     X["spacings"][2] += 1e-6
-    f = failures(closure_diffs(S, X, off))
+    f = failures(closure_diffs(S, X, off, record=False))
     assert f, "a spacing changed by 1e-6 m was not reported"
 
 
@@ -48,7 +48,7 @@ def test_closure_test_catches_a_changed_spacing(run, stage):
 def test_closure_test_catches_a_reversed_offset(run, stage):
     S = stored(run, stage)
     X, off = driver_state(S, stage)
-    f = failures(closure_diffs(S, X, -off))
+    f = failures(closure_diffs(S, X, -off, record=False))
     assert f and "X.fpa.Vpt" in f, f
 
 
@@ -67,9 +67,10 @@ def pose_at_offset(run):
 def test_stop_pose_at_the_offset_equals_stage2(run):
     (Xc, G, fo), S1 = pose_at_offset(run)
     st = stored(run, "s2").X["stopC"]
-    assert np.max(np.abs(Xc["stopC"] - st)) <= 1e-9, (Xc["stopC"], st)
+    assert passes(maxabs("stop_pose.stopC_m", Xc["stopC"], st, bound=tol(1e-9)), tol(1e-9)), (Xc["stopC"], st)
     assert "EP" in fo
-    assert abs(Xc["stopC"][2] - (S1.X["z_m1"] + S1.X["spacings"][0])) < 1e-15
+    z = S1.X["z_m1"] + S1.X["spacings"][0]
+    assert below(maxabs("stop_pose.stopC_z_m", Xc["stopC"][2], z, bound=tol(1e-15)), tol(1e-15))
 
 
 def exit_chief_angle_deg(Xc, P, offset):
@@ -149,7 +150,8 @@ def test_python_deck_loads_and_chief_lands_on_stored_fpa(run, stage):
     assert int(n) == 5
     assert bool(ok[0]) and bool(ps[0])
     miss = float(np.linalg.norm(pos[:, 0] - S.X["fpa"]["Vpt"]))
-    assert miss < LAND_TOL_M, miss
+    maxabs("landing.fpa_Vpt_m", pos[:, 0], S.X["fpa"]["Vpt"], bound=tol(LAND_TOL_M))
+    assert below(miss, tol(LAND_TOL_M)), miss
 
 
 def test_landing_test_sees_a_moved_focal_plane():

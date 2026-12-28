@@ -11,7 +11,7 @@ from pymacos.design.oi import firstorder as fo_mod
 from pymacos.design.oi.firstorder import (efl_err_, fex_cross_, oi_close, oi_paraxial, secant_, seed_pos_, standoff_,
                                     stop_for_exit_, stop_semi_, tancomp_)
 from pymacos.design.oi.geometry import mround, oi_fieldset, oi_standoff
-from test_d2a_common import RUNS, driver_state, stored
+from test_d2a_common import RUNS, below, close_rel, driver_state, maxabs, passes, stored, tol
 
 
 # ---- oi_fieldset --------------------------------------------------------------------------------------------------
@@ -22,7 +22,7 @@ def test_fieldset_equals_stored_map_fields(run, stage):
     off = 0.0 if stage == "s1" else S.P["offset_deg"]
     F = oi_fieldset(S.P, off, int(S.P["map_n"]))
     assert F.shape == S.map["fields"].shape
-    assert np.max(np.abs(F - S.map["fields"])) <= 1e-12
+    assert passes(maxabs("fieldset.fields", F, S.map["fields"], bound=1e-12), 1e-12)
 
 
 def test_fieldset_n1_and_strip():
@@ -73,7 +73,8 @@ def test_paraxial_with_requested_bfd():
     req = {"EFL_m": 0.5, "BFD_m": S.fo["BFD_m"]}
     o = oi_paraxial(15.0, t, req)
     back = oi_paraxial(o["R"], t)
-    assert abs(back["EFL_m"] - 0.5) < 1e-9 and abs(back["BFD_m"] - S.fo["BFD_m"]) < 1e-9
+    assert abs(back["EFL_m"] - 0.5) < 1e-9
+    assert below(maxabs("paraxial_bfd.BFD_m", back["BFD_m"], S.fo["BFD_m"], bound=1e-9), 1e-9)
     assert abs(back["petzval"]) < 1e-9
 
 
@@ -153,7 +154,7 @@ def test_no_eliminate_is_R3(engine):
     a, Ga, fa = oi_close(X, S.P, offset_deg=off)
     b, Gb, fb = oi_close(X2, S.P, offset_deg=off)
     assert np.array_equal(a["R"], b["R"]) and np.array_equal(a["fpa"]["Vpt"], b["fpa"]["Vpt"])
-    assert abs(a["R"][2] - S.X["R"][2]) <= 1e-9 * abs(S.X["R"][2])
+    assert close_rel("no_eliminate.R3", a["R"][2], S.X["R"][2], tol(1e-9))
 
 
 @pytest.mark.needs_macos
