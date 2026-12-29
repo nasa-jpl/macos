@@ -312,6 +312,15 @@ dw/dz Jacobians of an output wavefront vector vs. degree-of-freedom
 perturbations on the loaded prescription, packaged for MATLAB-side
 control-matrix work.
 
+The drivers (`channels.py`, `jacobian.py`, `dw_dx.py`, `dw_dz_zernike.py`,
+`dw_dx_multi.py`, `dw_dz_zernike_multi.py`) now live in the package, in
+`src/pymacos/design/runners/drivers/`; the files of the same names in
+`tests/sensitivities/` import them and still run as scripts, so the commands
+below, `run_dw_dx.sh`, `run_dw_dz_zernike.sh` and
+`from sensitivities import channels` work as before.
+`pymacos.design.runners.run_sensitivities` runs the two multi-field drivers
+with MATLAB's `run_sensitivities` defaults (see `src/pymacos/design/runners/README.md`).
+
 - **Channel architecture.** `channels.py` defines `SensitivityChannel`
   (one DOF) and `ZernikeCoefChannel` covering the three Zernike-form
   coefficient arrays in macos:
