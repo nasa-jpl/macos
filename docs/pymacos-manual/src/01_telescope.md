@@ -43,7 +43,7 @@ The knobs are one file, `e2e_params.py`. Its telescope block, as the run read it
 
 <!-- transcript: ch01_d_params -->
 
-The aperture is %pin:ch01_d_D_m% m, the primary %pin:ch01_d_fno1%, the whole telescope f/%pin:ch01_d_fnosys%, and the
+The aperture is %pin:ch01_d_D_m% m, the primary f/%pin:ch01_d_fno1%, the whole telescope f/%pin:ch01_d_fnosys%, and the
 bar for diffraction-limited is %pin:ch01_d_dl% waves rms (Maréchal). Then the stage script, unchanged, from the
 root of the repository (the output folder must be new or empty):
 
