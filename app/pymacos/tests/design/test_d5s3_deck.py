@@ -1,5 +1,5 @@
 """Step D5, slice 3: the deck writer (emit_, surf_frame_, build, save) against MATLAB's stored decks
-(ref/d5/d5_emit.mat, d5_layout.mat, decks/NAME.in).  Tests 1 to 4 of specs/SPEC_D5_S3."""
+(ref/d5/d5_emit.mat, d5_layout.mat, decks/NAME.in).  Tests 1 to 4 of SPEC_D5_S3."""
 import copy
 import os
 

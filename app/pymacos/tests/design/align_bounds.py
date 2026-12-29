@@ -1,4 +1,4 @@
-"""The bounds of every number measured AFTER `Telescope.align_focal_plane`, in one place (the lead's ruling; the tests
+"""The bounds of every number measured AFTER `Telescope.align_focal_plane`, in one place (a ruling of this port; the tests
 of the class, of the helpers and of the templates import them).
 
 `align_focal_plane` puts the detector on the plane fitted to the fields' best foci.  Since 2026-12-27 its arithmetic is
@@ -73,7 +73,7 @@ def atol_after_align(name, kind=None):
 # the fits' relative bounds of d6_cases).  Nothing here changes what a test holds on the strict machine.  The cause numbers
 # are those of SPEC_B38b section 1: 1 ray noise (a number made directly from the rays of a given design), 2 the exit pupil
 # (two nearly parallel chief rays), 3 a tie (two fields of nearly equal rms swap places), 4 a step of a label's leader, 5 a
-# solve's path.  "Measured" is the largest difference seen on one Apple-silicon Mac, 2026-12-27 (the lead's probes).
+# solve's path.  "Measured" is the largest difference seen on one Apple-silicon Mac, 2026-12-27 (the probes).
 Tol = d5_cases.Tol
 
 ATOL_RMS_WAVES = Tol(2e-8, strict=None)       # cause 1.  Every rms of a wavefront of a given design (`wfe_raw`, `wfe_tilt`, `rms_*`
@@ -106,7 +106,7 @@ RTOL_RECIPE_STATE = Tol(3e-3, strict=None)    # cause 5.  Every number of the st
 #                                               absolute on an array of 4e-4 m.
 RTOL_CONFOCAL_STATE = Tol(3e-5, strict=None)  # cause 5.  The confocal start's zone radii (`info["zone"]`), `lmon` / `lMon` and `ZernCoef` of the
 ATOL_CONFOCAL_COEF_M = 1e-11                  # with it for a deck line of ZernCoef: a line of coefficients of 2e-9 m differed by
-                                              # 6.6e-13 m (3e-4 of the line, 6e-8 of the surface's largest coefficient): the lead's ruling
+                                              # 6.6e-13 m (3e-4 of the line, 6e-8 of the surface's largest coefficient): a ruling of this port
 #                                               returned state: relative to |MATLAB's value|.  Measured, one Apple-silicon Mac, 2026-12-27:
 #                                               ZernCoef 6.6e-6, lmon 3.1e-9, zone 3.4e-11.  (The zone radii of `field_zone_lmon` on a GIVEN
 #                                               design keep RTOL_RAY_LENGTH.)

@@ -191,7 +191,7 @@ def test_unwritable_path_is_refused_before_the_engine():     # not yet compared 
     assert ei.value.identifier == PFX + "write"
 
 
-def test_build_puts_the_engine_at_the_telescopes_size(m):     # the sizes' effect measured by the lead, 2026-12-26
+def test_build_puts_the_engine_at_the_telescopes_size(m):     # the sizes' effect measured 2026-12-26
     """MATLAB's build calls macos.init(model_size).  The drawn fans say which size the engine is at: 65 rays at
     128, 101 at 256.  A build without `init` leaves the size alone."""
     t = ALL_CASES["tma_fp"]()
@@ -257,7 +257,7 @@ def test_no_engine_in_a_new_process():                        # not yet compared
 def test_a_load_replaces_the_stop(m, init):                   # not yet compared with MATLAB
     """A stop set before `build` is gone after it, with `init` true or false: the new deck's own object-space stop
     replaces it, and `stop()` then raises.  No difference between the two was found: the binding's `init` at the
-    session's own size leaves the loaded deck, the stop and the modes as they were (see the report)."""
+    session's own size leaves the loaded deck, the stop and the modes as they were."""
     t = ALL_CASES["tma_fp"]()
     t.build()
     with session.quiet():
@@ -282,7 +282,7 @@ def test_restart_keeps_or_sets_the_session_size(m):
     assert n > 0
 
 
-# ---- the number of loads (the lead's, after the review: a dropped load changes no ray, so nothing else sees it)
+# ---- the number of loads (added after the review: a dropped load changes no ray, so nothing else sees it)
 def _count_builds(t, call):
     n = {"k": 0}
     real = t.build
@@ -316,7 +316,7 @@ def test_number_of_builds_is_matlabs(m):                      # counted by readi
 @pytest.mark.needs_macos
 @pytest.mark.parametrize("name", ["tma_fp", "cass_bias"])
 def test_image_points_puts_a_set_field_back(m, name):
-    """The lead's, after a deliberate break survived (a saved `trace_field` not put back, TEL 3215 to 3217).
+    """Added after a deliberate break survived (a saved `trace_field` not put back, TEL 3215 to 3217).
     The telescope is first left at a field by `trace_at_field(fxy)`; `image_points(F)` must return MATLAB's
     stored points and hand the design back AT THAT FIELD: the same `trace_field`, and a trace of the loaded deck
     gives the rays MATLAB stored after its own `trace_at_field(fxy)`.  The stored numbers are MATLAB's; MATLAB
@@ -340,7 +340,7 @@ def test_image_points_puts_a_set_field_back(m, name):
     assert "trace_field" not in t.spec
 
 
-# ---- the lead's, after two more deliberate breaks survived ------------------------------------------------------
+# ---- added after two more deliberate breaks survived ------------------------------------------------------
 @pytest.mark.needs_macos
 def test_trace_at_field_refuses_one_number_and_four(m):       # not yet compared with MATLAB
     t = ALL_CASES["tma_fp"]()

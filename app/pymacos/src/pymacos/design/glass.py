@@ -19,7 +19,7 @@ reproduces what that call did with the six stored cases of ref/d8/d8_ref.mat (`g
   * a word in a number position that is not a number (a comment line `% a comment`) STOPS the reading there: the
     rows after it are not read (the stored table that begins with a comment line holds no glass at all);
   * NaN and Inf are numbers (the row is read and then dropped as not finite); a D exponent (1.2D0) is read as E.
-What the six cases do not show is listed in the report of step D8a as NOT PINNED (the case of `d`/`D`, a stop at a
+What the six cases do not show is NOT PINNED by any test (the case of `d`/`D`, a stop at a
 short row whose last word is not a number, other spellings of Inf).
 """
 import math

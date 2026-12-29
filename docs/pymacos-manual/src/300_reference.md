@@ -4894,7 +4894,7 @@ guard\.  The variables are normalised to \[0, 1\] from their bounds.
 DIFFERENCES FROM MATLAB: MATLAB calls `fmincon` ('sqp'); this calls `scipy.optimize.minimize(method=
 'SLSQP')`, another algorithm, so its path and last digits are not MATLAB's.  SLSQP's `ftol` is an ABSOLUTE
 change of the objective, MATLAB's tolerances are relative: the objective is divided by `scale` = the
-start's merit if that is positive and finite, else 1 (the lead's ruling), which makes the 1e-6 relative.
+start's merit if that is positive and finite, else 1 (a ruling of this port), which makes the 1e-6 relative.
 `algorithm` other than 'sqp' raises `pydesign:System:algorithm`, `UseParallel=True` raises
 `pydesign:System:parallel` (both Python-only errors).
 Result: `x_opt` (physical), `merit_opt` (the UNSCALED penalised merit at the solution), `merit0`, `x0`,
@@ -5342,7 +5342,7 @@ Conventions (Bench.m, header):
     axis; `aprad` is metadata only (ApType stays None).
   * The local frames of an element: xObs = `perp(psi)`, GridData maps use pData = vertex, zData = psi.
   * Every prescription ends with the nOutCord=5 / Tout block.
-Faults of the MATLAB code are reproduced as they are; see the report of step D9a.
+Faults of the MATLAB code are reproduced as they are, on purpose.
 ```
 
 #### Bench
@@ -5714,7 +5714,7 @@ Returns a dict: `out` (as given), `nElt`, `ix` (element name -> its 1-based numb
 name -> radius, and `ExitPupil`), `station` (the 1-based numbers of the original stations in the output deck),
 `chk` (a dict of ten fields, or None when `verify` is false).
 
-MATLAB behaviour reproduced that is a fault or a quirk, listed in the report of the slice: `regexprep` replaces
+MATLAB behaviour reproduced that is a fault or a quirk: `regexprep` replaces
 EVERY match (the text of `sub_` and `write_deck_` says "one" nowhere); the focus at station 1 or an image at
 station 1 raise MATLAB's subscript error; a failed intensity read in `verify_` leaves the PSF fields as the MATLAB
 leaves them (its `catch` is empty) and the closing `fprintf` of `verify_` then fails on the field `psf_centre`:
@@ -5798,7 +5798,7 @@ MATLAB's axes: the source sits on the +x chief; the splitter turns the chief tow
 in the x-y plane; the PSRI's legs run along +x, -y, +x.  MATLAB also accepts option names in any letter case or
 abbreviated; Python takes the exact name.
 
-Faults of the MATLAB code are reproduced as they are; see the report of step D9c.
+Faults of the MATLAB code are reproduced as they are, on purpose.
 ```
 
 #### psri\_bench

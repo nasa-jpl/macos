@@ -256,7 +256,7 @@ def _is_empty_struct(v):
     return _is_struct(v) and list(v._fieldnames) == ["xx_empty_struct"]
 
 
-# The lead's ruling, 2026-12-26, from the pilot's measurement (rc_onaxis).  A number that MATLAB and numpy sum
+# A ruling, 2026-12-26, from the pilot's measurement (rc_onaxis).  A number that MATLAB and numpy sum
 # over many pupil samples or rays in another order agrees to rounding only, even on the machine that made the
 # answers: the rms in realize_apertures' scan (`wfe`, waves) and check_clipping's footprint numbers (m) differed
 # by 6.9e-18 to 5.6e-17 on values of 0.04 to 0.5, one or two last bits.  Slices S8 and S9 hold the same numbers
@@ -265,7 +265,7 @@ RTOL_ROUND = 1e-13
 ATOL_ROUND = 1e-15
 ROUND_SEEN = {}                                # label -> the largest difference seen (for the test's printout)
 
-# What follows `align_focal_plane` is held to the bounds of tests/align_bounds.py (the lead's ruling, with the table of
+# What follows `align_focal_plane` is held to the bounds of tests/align_bounds.py (a ruling, with the table of
 # measurements and the cause; two sets of values: the machine whose engine gives MATLAB's rays, and any other):
 # RTOL_AFTER_ALIGN relative to the larger magnitude of the two values plus an absolute bound in the variable's own unit,
 # `atol_after_align(label)` (a wavefront rms, a peak to valley and the detector's tilt have their own).  A variable NOT
@@ -323,7 +323,7 @@ def solve_rounding(*names):
 
 
 
-# T8 (the lead's ruling, 2026-12-27).  What may be held to rounding is a number made by a least-squares FIT over the
+# T8 (a ruling, 2026-12-27).  What may be held to rounding is a number made by a least-squares FIT over the
 # rays or samples of a wavefront (MATLAB's backslash of a tall matrix, `pinv`: not reproduced to the last bit, see
 # ref/mlab/README.md) and the angles already ruled (an arccosine).  Each test lists, for its template, every `ws` name
 # of that kind, with a comment naming the call that makes it.  These are the fields of the three families, to be

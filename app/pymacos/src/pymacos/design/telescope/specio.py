@@ -1,6 +1,6 @@
 """The two file forms of a Telescope's `spec`, and the reader of MATLAB's struct.
 
-The spec is a dict with MATLAB's field names (rule 2 of specs/SPEC_D5_S1): struct = dict; struct array (`elt`,
+The spec is a dict with MATLAB's field names: struct = dict; struct array (`elt`,
 `mirrors`, `folds`, `holes`) = list of dicts; an absent field = an absent key; `[]` in an element's `pole`, `nrm`,
 `ap`, `ap_rect`, `asph`, `freeform` = None; number = float (int for `model_size`, `sampling`, `derived['N']`);
 logical = bool; row vector = float array of shape (n,); `field_points` shape (N, 2); text = str; cell of text =

@@ -82,7 +82,7 @@ def _run():
 
 
 # ---- H4: the secant steps of `confocal_fold` -------------------------------------------------------------------------
-# The lead's ruling (2026-12-27, from the two recorded secant searches).  A reading `linear_astig_m` is a coefficient of
+# A ruling (2026-12-27, from the two recorded secant searches).  A reading `linear_astig_m` is a coefficient of
 # a least-squares fit over thousands of samples (MATLAB's backslash of a tall matrix: not reproduced, one last bit),
 # so it is compared at RTOL_LIN of the largest reading (measured here: 2.1e-22 m on 1.9e-6 m, 1.1e-16 of it; the bound
 # is the smallest 1, 2, 5 x 10^k at least ten times that).  The first two tilts are given (the layout's own and the first step) and are EQUAL; a later tilt is the
@@ -191,7 +191,7 @@ def test_design_report_afocal():
     """No focal plane: the focal length is the seed's (Inf here), the system EFL is SYSPROP at the LAST element
     (MATLAB's `first_order_properties` of an empty `srf`), the field is restored, the tilt is NaN; text and every field."""
     r = _run()["dr_afocal"]
-    # The lead's ruling (2026-12-27): on an afocal design the wavefront is read on the exit pupil that `exit_pupil`
+    # A ruling (2026-12-27): on an afocal design the wavefront is read on the exit pupil that `exit_pupil`
     # finds with a pseudo-inverse of two nearly parallel chief lines (an SVD, not reproduced; the pupil's place
     # differs by 2e-14 m), so the two fitted wavefront numbers differ by 1.3e-12 relative (measured): 2e-11.
     soft = soft_dr()

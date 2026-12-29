@@ -19,7 +19,7 @@ setstopy_, setasph_, setzern_, fpa_get_, fpa_set_, fill_ (is `deck.fill`, import
 scratch folder is removed on leaving its `with` block instead).
 
 Two differences of `lm.py` from MATLAB, which this solver inherits and which change nothing in these runs: the normal
-equations are solved by LU (`numpy.linalg.solve`, as the spec asked) where MATLAB's backslash uses Cholesky on this
+equations are solved by LU (`numpy.linalg.solve`) where MATLAB's backslash uses Cholesky on this
 symmetric positive-definite matrix; and a step from a singular matrix is not evaluated by `lm.py` (a rejected try),
 where MATLAB evaluates the NaN step and rejects it."""
 import copy

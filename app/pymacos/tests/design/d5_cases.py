@@ -981,7 +981,7 @@ def deck_walk(py_txt, ref_txt, label, s=None, rule=None):
 import copy  # noqa: E402
 import re  # noqa: E402
 
-# The lead's ruling of 2026-12-26, from a run of these tests on an Apple-silicon Mac (engine rays within 2.3e-13 m
+# A ruling of 2026-12-26, from a run of these tests on an Apple-silicon Mac (engine rays within 2.3e-13 m
 # of MATLAB's): the largest differences there were 1.6e-11 m in an exit pupil's place (found from the crossing of
 # two chief rays 3e-4 rad apart, which amplifies the rays' last bits) and 6.9e-11 m in an afocal exit pupil's
 # (two nearly parallel lines).  On a machine whose engine is MATLAB's bit for bit (`strict()`) both are 1e-11.
@@ -1287,7 +1287,7 @@ def ap_state_equal(snp, S, label):
 
 # --- helpers of slice S8 (clipping, off-axis sections, focal-plane alignment) ----------------------------------------
 ATOL_OFFAXIS = Tol(1e-11, strict=0.0)       # every number of ref/d5/d5_offaxis.mat that the engine or a fit made (S4's ATOL)
-# The lead's ruling on align_focal_plane's fitted plane (2026-12-26; the strict values measured again 2026-12-27, with
+# A ruling on align_focal_plane's fitted plane (2026-12-26; the strict values measured again 2026-12-27, with
 # both long products of the method MATLAB's to the last bit and every floor at 0).  The plane's normal is the third
 # singular vector of the foci about their centre (`svd`: not reproduced).  On the machine that made the answers the
 # foci are MATLAB's (but one last bit in 2 of 15 alignments) and the normal differs by 5.9e-15 at most, mostly by one
@@ -1351,7 +1351,7 @@ from pymacos.design.errors import DesignWarning  # noqa: E402
 # Every number that comes out of a solve (the solved conics, radii, positions, asphere terms, wfe_after, the chief_*,
 # fnum_after, plate_scale_change, and what follows from them in `after`, `w`, `T`) is compared as
 #     abs(a - b) <= RTOL_SOLVE * scale + ATOL_SOLVE,   scale = the largest |b| of the quantity.
-# The lead's ruling of 2026-12-26, from the tables of differences on two machines:
+# A ruling of 2026-12-26, from the tables of differences on two machines:
 # - Where the engine is MATLAB's bit for bit (`strict()`; the Linux machine that made the answers): both 0.  Every
 #   solved number of the twenty stored solves came out EQUAL to MATLAB's there, the counts of iterations and the
 #   stop reasons too.

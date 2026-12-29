@@ -4,7 +4,7 @@ the engine's own optimizer (CALIB) and the sixteen refused calls of REF.errors.
 Each run is made ONCE (d5_cases.run_optimize: the telescope, `prep`, the stored `args`, the call, then the states of
 the export) and the tests compare its parts: the state before, the result, the warning, the deck written for the
 solve, the state after, the wavefront and the image points after the solve.  Numbers that come out of the solve go
-through `d5_cases.solve_near` (RTOL_SOLVE, ATOL_SOLVE: both 0 until the lead sets them from the table printed by
+through `d5_cases.solve_near` (RTOL_SOLVE, ATOL_SOLVE: both 0 until they are set from the table printed by
 `test_zz_table_of_differences`, run with -s); the others keep the tolerances of slices S4 and S5."""
 import numpy as np
 import pytest

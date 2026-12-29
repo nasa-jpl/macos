@@ -3,7 +3,7 @@ function export_d9d(outdir)
 %   bench deck into a diffraction deck (it runs the engine throughout: a chief-ray trace, the exit pupil of each
 %   focus, a check of the result).
 %   export_d9d(OUTDIR) writes OUTDIR/d9d_ref.mat (one variable REF, format v7).  The path must already hold the
-%   library (mmacos_setup).  Run once by the lead.  No machine path is stored (a deck is named by its base name).
+%   library (mmacos_setup).  Run once.  No machine path is stored (a deck is named by its base name).
 %   The fixture is the bench of tests/tPropLayout.m: four off-axis parabolas, an apodizer, a focal-plane mask,
 %   a Lyot plane and a science detector, in metres at 500 nm.
 %

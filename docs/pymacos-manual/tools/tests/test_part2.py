@@ -583,7 +583,7 @@ def _banned():
 
 def test_40_no_leak_in_what_the_tools_wrote():
     """Every file the generator and the p2_ drivers write: no fix-list tag, no machine path.  More words to refuse
-    (the banned words of the house) come in the environment variable PMMAN_BANNED, a regular expression."""
+    (words that must not appear in the manual) come in the environment variable PMMAN_BANNED, a regular expression."""
     man = TOOLS.parent
     banned = _banned()
     written = (list((man / "src").glob("2[0-9][0-9]_*.md")) + list((man / "src" / "transcripts").glob("p2_*.md"))
@@ -698,7 +698,7 @@ def test_38_two_step_template_zeros_and_no_knobs(world):
     assert p.returncode != 0 and "stub2_search.py is not in <pydesign>" in p.stdout and files(man) == before
 
 
-# ------------------------------------------------------------------------------------ second-set review (items 5b, 8-12)
+# ------------------------------------------------------------------------------------ second-set review
 def _two_step(world, search_text=PRE, main_text=MAIN2, spec_edit=None):
     man, pkg, _ = world
     d = pkg / "templates" / "10_stubs" / "stub2"

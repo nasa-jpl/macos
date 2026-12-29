@@ -242,7 +242,7 @@ def test_realize_apertures_prints_and_quiet_does_not(capsys):
 
 
 def test_an_element_with_no_beam_gets_no_aperture(monkeypatch):   # not yet compared with MATLAB
-    """TEL 2675 (the lead's, after a deliberate break survived: every element of the stored runs has a beam): an
+    """TEL 2675 (added after a deliberate break survived: every element of the stored runs has a beam): an
     element whose measured radius is 0, or whose centre is not finite, is left without an aperture."""
     session.macos(256)
     t = resolve(_tma_fp())

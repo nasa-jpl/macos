@@ -2,7 +2,7 @@ function export_d9c(outdir)
 %EXPORT_D9C  Known answers for step D9 of the design port: the interferometer builders
 %   macos.design.twyman_green and macos.design.psri_bench (both lay out two benches and call no engine).
 %   export_d9c(OUTDIR) writes OUTDIR/d9c_ref.mat (one variable REF, format v7).  The path must already hold the
-%   library (mmacos_setup).  Run once by the lead; the Python tests read the file and never start MATLAB.
+%   library (mmacos_setup).  Run once; the Python tests read the file and never start MATLAB.
 %   Lengths in mm, angles in degrees, retardance in waves.  No machine path is stored.
 %
 %   REF.tg     a cell: .tag .args (name-value) and, where the call is accepted, .G with

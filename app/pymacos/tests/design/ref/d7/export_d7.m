@@ -6,7 +6,7 @@ function export_d7(outdir, rxdir, d5dir, part)
 %   export_d7(OUTDIR, RXDIR, D5DIR, 'tel') is the second part, to be run in a NEW MATLAB process after the
 %   first: it adds REF.tel to the file (the telescope has its own engine model size, and a change of model
 %   size inside one process is avoided).
-%   The path must already hold the library (mmacos_setup).  Run once by the lead; the Python tests read the
+%   The path must already hold the library (mmacos_setup).  Run once; the Python tests read the
 %   files and never start MATLAB.  No machine path is stored: rx_path is kept as a base name.
 %
 %   REF.cass   Rx_Cass_FarField.in at model size 128 (the fixture of tDesignSystem and tDesignVary):

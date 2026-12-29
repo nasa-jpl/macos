@@ -10,8 +10,8 @@ HOW A ROW MEAN WAS FOUND TO MATTER (2026-12-26).  MATLAB's `mean(P, 2)` of a 3 x
 takes of the pooled ray positions, adds each row in BLOCKS OF 1,024 COLUMNS once N reaches 2,048.  The port added the
 row left to right: the zone of mirror 2 over eight edge fields (2,493 columns) was 4.7e-15 m different, the last bits
 of a number that goes INTO the next solve, and the solves parted (iteration counts 34 and 17 in MATLAB, 28 and 27 in
-Python).  The builder of this part found the block size by trying every one from 2 to 2,600; the lead then measured
-the rule in MATLAB (`ref/mlab/mlab_rows.mat`), put it in `pymacos.design.mlab.rowsum`, and `fieldzone.py` uses it.
+Python).  The block size was found by trying every one from 2 to 2,600; the rule was then measured
+in MATLAB (`ref/mlab/mlab_rows.mat`), put in `pymacos.design.mlab.rowsum`, and `fieldzone.py` uses it.
 
 Every number is compared at 0 on this machine (`strict()`; a solved number through `d5_cases.solve_near`, which is 0 here
 and a sanity bound on another machine) EXCEPT `linear_astig_m`, which is made by the least-squares fit of

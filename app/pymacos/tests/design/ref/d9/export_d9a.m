@@ -1,7 +1,7 @@
 function export_d9a(outdir)
 %EXPORT_D9A  Known answers for step D9 of the design port: the class macos.design.Bench.
 %   export_d9a(OUTDIR) writes OUTDIR/d9a_ref.mat (one variable REF, format v7).  The path must already hold the
-%   library (mmacos_setup).  Run once by the lead; the Python tests read the file and never start MATLAB.
+%   library (mmacos_setup).  Run once; the Python tests read the file and never start MATLAB.
 %   No machine path is stored.  Lengths in the bench's unit (mm unless a script says otherwise).
 %
 %   A SCRIPT is a bench built step by step.  REF.scripts is a cell, in order; tokens that a step returns (a

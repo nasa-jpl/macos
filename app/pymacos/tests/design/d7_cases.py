@@ -28,8 +28,8 @@ CASS = os.path.join(DECKS, "Rx_Cass_FarField.in")
 E5 = os.path.join(DECKS, "e5hex1.in")
 TEL = os.path.join(DECKS, "tel_cass.in")
 
-# The placeholder of the specification (the lead measures it on a Mac): relative, and 0 where strict().
-# The other machine's values are the lead's rulings of 2026-12-27 from one Apple-silicon Mac (rays within 2.3e-13 m of
+# The placeholder of the specification (to be measured on a Mac): relative, and 0 where strict().
+# The other machine's values are rulings of 2026-12-27 from one Apple-silicon Mac (rays within 2.3e-13 m of
 # MATLAB's): a merit (the engine's rms wavefront error) differed by 4.9e-9 relative, and a merit at the trace floor
 # (1.9e-15) by 8.6e-17 absolute; the nominal wavefront by 1.0e-10 in the deck's units (millimetres).
 TOL = Tol(1e-7, strict=0.0)             # relative, a number the engine made
@@ -149,7 +149,7 @@ def e5_vars7(s):
 
 # ---- step D7b: the sensitivity Jacobians ------------------------------------------------------------------------------
 # On the strict machine a Jacobian equals MATLAB's (==); on another it is compared per column, relative to the
-# column's largest magnitude (a placeholder the lead will measure).
+# column's largest magnitude (a placeholder to be measured).
 # A finite-difference Jacobian on the other machine (fix list A54): an element is (w_plus - w_minus) / (2 * step), and
 # the two wavefronts each differ from MATLAB's by about what the nominal one does, so the element differs by about that
 # over twice the step, the step counted in the unit of the column (radians; the deck's length unit for a translation

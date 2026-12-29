@@ -1,4 +1,4 @@
-"""Step D5, slice 6: the engine calls `optimize` makes, in order (the lead's, after deliberate breaks survived).
+"""Step D5, slice 6: the engine calls `optimize` makes, in order (added after deliberate breaks survived).
 
 Six breaks of `optimize.py` changed no stored result: the stop not set before the solve (the deck's own stop is
 already in force), the single position target taken from another field (the table of per-field targets covers every

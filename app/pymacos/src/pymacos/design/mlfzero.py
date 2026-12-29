@@ -40,7 +40,7 @@ whole sequence of points and values with `==`.  Not shown, because no stored run
 `intervaliter` (the record lists its name only), a NaN or -Inf value in the search message (only Inf and a complex
 value occur), a zero meeting the sign test inside the search (the strict `> 0` form is kept), the exit when a
 non-finite value or an overflow arises inside Brent's loop, and any option other than the defaults.  Two equalities
-of the loop are the published method's and are not told apart by the record (the lead's breaks, 2026-12-27: all
+of the loop are the published method's and are not told apart by the record (deliberate breaks, 2026-12-27: all
 115 runs still agree with either form): `|f(a)| <= |f(b)|` against `<` in the choice of bisection, and `|d| > toler`
 against `>=` in the choice of the minimal step.
 """

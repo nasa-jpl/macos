@@ -54,7 +54,7 @@ MATLAB's axes: the source sits on the +x chief; the splitter turns the chief tow
 in the x-y plane; the PSRI's legs run along +x, -y, +x.  MATLAB also accepts option names in any letter case or
 abbreviated; Python takes the exact name.
 
-Faults of the MATLAB code are reproduced as they are; see the report of step D9c.
+Faults of the MATLAB code are reproduced as they are, on purpose.
 """
 import math
 

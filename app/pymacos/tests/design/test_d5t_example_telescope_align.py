@@ -4,7 +4,7 @@
 Steps 3 to 5 use the System class.  Exact against MATLAB's record: the printed lines of the baseline and the
 disturbed merit, `m_nom`, `m_off`, `res.merit0`, `res.x0`, `res.vars`.  `optimize` is scipy's SLSQP here and
 `fmincon` in MATLAB: its printed lines are compared with their numbers masked, and `res.x_opt`, `res.merit_opt`,
-`res.exitflag` meet the lead's four inequalities (`system_stage_ws`).  `s` is checked for its class only."""
+`res.exitflag` meet the four inequalities (`system_stage_ws`).  `s` is checked for its class only."""
 import os
 import re
 import subprocess
@@ -61,7 +61,7 @@ def system_stage_ws(py_ws, ref_ws, label, nom, off, n_elt):
     """The System stages' variables against MATLAB's record.  Exact (`ws_same`): the baseline and the disturbed
     merit (`nom`, `off`), `res.merit0`, `res.x0`, `res.vars`.  `res.x_opt`, `res.merit_opt`, `res.exitflag` and
     `res.output` come from `optimize` (scipy's SLSQP here, `fmincon` in MATLAB), another algorithm, so they are
-    not MATLAB's numbers: the lead's four inequalities hold instead.  `s` is a `System` here and an object MATLAB
+    not MATLAB's numbers: the four inequalities hold instead.  `s` is a `System` here and an object MATLAB
     cannot store as data: it is checked for its class and its element count `n_elt`, and left out of the comparison."""
     res, rres = py_ws["res"], ref_ws.res
     sub = {n: py_ws[n] for n in (nom, off)}

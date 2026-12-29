@@ -603,7 +603,7 @@ PATH_LEAVES = ("n_iter", "stop", "stop_reason", "converged", "rtn_flag", "n_reje
 PATH_LISTS = ("rounds",)
 # ... but only where the count of rounds IS the path: the camera's rounds stop early when one loses rays
 # (small_camera.py, the loop of stage 4).  The triplet always makes 2 x N_CYCLES rounds: its count is the input's, and
-# a run with another count is wrong on every machine (the reviewer of D8d, 2026-12-27).
+# a run with another count is wrong on every machine (a review of step D8d, 2026-12-27).
 PATH_LENGTH_TAGS = ("small_camera",)
 # PATH LINES of a printed text or a report.  A stage line (one per round, a stage label then the path) is compared by
 # its label only, and the lists of them up to the shorter; in any other line the part that reports a count of iterations

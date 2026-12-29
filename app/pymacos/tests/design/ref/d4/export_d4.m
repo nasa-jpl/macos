@@ -3,7 +3,7 @@ function export_d4(outdir, mmroot, part)
 %   export_d4(OUTDIR, MMROOT) runs the MATLAB library's first-order tools on fixed cases and writes
 %   OUTDIR/d4_ref.mat (one variable REF, format v7) and OUTDIR/decks/*.in (the input decks and the
 %   decks MATLAB wrote).  MMROOT is the library's folder (app/mmacos of a macos checkout); the path
-%   must already hold the library (mmacos_setup).  Run once by the lead; the Python tests read the
+%   must already hold the library (mmacos_setup).  Run once; the Python tests read the
 %   files and never start MATLAB.  No machine path is stored: file names are base names.
 %
 %   export_d4(OUTDIR, MMROOT, 'fop256') is the second part, to be run in a NEW MATLAB process after the

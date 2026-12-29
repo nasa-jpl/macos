@@ -5,7 +5,7 @@ function export_d2(outdir, mmroot, do_run)
 %   export_d2(OUTDIR, MMROOT) runs both cases into OUTDIR/d2a and OUTDIR/d2c and then rewrites each
 %   NAME_run.mat without machine paths (format v7).  MMROOT is the library's folder (app/mmacos of a macos
 %   checkout).  export_d2(OUTDIR, MMROOT, false) skips the runs and only rewrites the two .mat files that
-%   are already there.  Run once by the lead; the Python tests read the files and never start MATLAB.
+%   are already there.  Run once; the Python tests read the files and never start MATLAB.
 %
 %   Both cases are the small instance of the MATLAB test tests/tOffsetImager.m (aperture 0.2 m, F/2.5,
 %   a 10 x 10 degree box 12 degrees off axis, spacings [-0.10 0 1.10] m), run through stages 1 to 5:

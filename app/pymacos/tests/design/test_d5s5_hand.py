@@ -406,7 +406,7 @@ def test_refsphere_rms_on_a_live_map_equals_the_focus_fit():
     assert t.refsphere_rms_(W, M) == rms and rms > 0
 
 
-# ---- the lead's, after a deliberate break survived (the stored `miss_m` values are rounding, about 1e-13 m, so a
+# ---- added after a deliberate break survived (the stored `miss_m` values are rounding, about 1e-13 m, so a
 # ---- factor of two in the formula passed the comparison with MATLAB)
 def test_exit_pupil_crossing_of_two_skew_lines(monkeypatch):  # not yet compared with MATLAB
     """TEL 973 to 987 on two chief lines whose closest approach is known: line 1 through (0, 0, 0) along z, line 2
@@ -430,7 +430,7 @@ def test_exit_pupil_crossing_of_two_skew_lines(monkeypatch):  # not yet compared
     assert res["offset_m"] == pytest.approx(float(np.dot(np.array([0.0, 0.5, 0.0]) - V, [0.0, 0.0, 1.0])), rel=1e-13, abs=1e-15)
 
 
-# ---- the lead's, after two more deliberate breaks survived ------------------------------------------------------
+# ---- added after two more deliberate breaks survived ------------------------------------------------------
 def test_the_detectors_distance_comes_back_after_a_read():   # not yet compared with MATLAB
     """TEL 3449 to 3451: the transient pupil sets the detector's `zElt` to 1e20; `pupil_off_` puts back what it
     was.  Every stored case has 1e20 there to begin with, so the detector is given another value here."""

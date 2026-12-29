@@ -2,7 +2,7 @@ function export_d8(outdir)
 %EXPORT_D8  Known answers for step D8 of the design port: the lens and camera functions of macos.design
 %   (glass, lens_catalog, Lens, lens_pupils, lens_emit, lens_eval, cass_camera, camera_emit).
 %   export_d8(OUTDIR) writes OUTDIR/d8_ref.mat (one variable REF, format v7).  The path must already hold the
-%   library (mmacos_setup).  Run once by the lead; the Python tests read the file and never start MATLAB.
+%   library (mmacos_setup).  Run once; the Python tests read the file and never start MATLAB.
 %   Emitted prescriptions are kept as text inside the record; no machine path is stored (a path in a message
 %   or a field is cut to its base name).  Engine model size 128 throughout.
 %

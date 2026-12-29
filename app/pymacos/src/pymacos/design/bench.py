@@ -35,7 +35,7 @@ Conventions (Bench.m, header):
     axis; `aprad` is metadata only (ApType stays None).
   * The local frames of an element: xObs = `perp(psi)`, GridData maps use pData = vertex, zData = psi.
   * Every prescription ends with the nOutCord=5 / Tout block.
-Faults of the MATLAB code are reproduced as they are; see the report of step D9a.
+Faults of the MATLAB code are reproduced as they are, on purpose.
 """
 import math
 import sys

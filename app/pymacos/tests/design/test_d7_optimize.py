@@ -3,7 +3,7 @@
 The method is compared by what it achieves, not bit for bit: MATLAB's own test inequalities (tDesignOptimize and
 the telescope's test), and `merit_opt <= merit0` for the four recorded runs.  What is MATLAB's EXACTLY is compared
 exactly: merit0, x0, vars, and `evaluate` before and after.  The table of the four runs against MATLAB's is only
-PRINTED (run with -s), never asserted on: the lead sets any bound against it afterwards."""
+PRINTED (run with -s), never asserted on: any bound is set against it afterwards."""
 import numpy as np
 import pytest
 
@@ -78,7 +78,7 @@ def test_opt1_matlabs_own_inequalities(runs):
     assert abs(r["x_opt"][0]) < 0.10
 
 
-# The lead's ruling of 2026-12-27, from the first table of these runs: scipy's SLSQP ended at a merit no larger
+# A ruling of 2026-12-27, from the first table of these runs: scipy's SLSQP ended at a merit no larger
 # than MATLAB's fmincon in all five recorded runs (four here, the telescope below; the largest ratio was 1.0000, at
 # a bound, and 0.006 where MATLAB stopped at its iteration cap).  Held: not worse than MATLAB's by more than 1 %.
 RTOL_MERIT_VS_MATLAB = 0.01

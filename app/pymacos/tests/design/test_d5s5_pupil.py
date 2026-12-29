@@ -266,7 +266,7 @@ def test_zz_table_of_differences():
         by[q] = (max(x[0], a), max(x[1], r))
     for q in sorted(by):
         print("DIFF %-34s abs %.3g  rel %.3g" % (q, by[q][0], by[q][1]))
-    assert ATOL_PUPIL == 1e-9 and ATOL_XP == 1e-8      # the lead's, from the Mac's run (d5_cases.py)
+    assert ATOL_PUPIL == 1e-9 and ATOL_XP == 1e-8      # from the Mac's run (d5_cases.py)
     assert ATOL_PUPIL.strict == 0.0 and ATOL_XP.strict == 0.0     # equal where the engine is MATLAB's (floors: d5_cases)
     from d5_cases import STRICT_FLOORS
     assert all(f >= 10 * m and f <= 1e-9 for _r, f, m, _c in STRICT_FLOORS)       # a margin of ten; none above today's

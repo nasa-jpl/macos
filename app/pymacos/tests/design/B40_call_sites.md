@@ -1,13 +1,13 @@
-# B40: the platform arithmetic calls of oi/*.py, strict.py, lm.py, drawframe.py (working file; the lead decides if it is kept)
+# B40: the platform arithmetic calls of oi/*.py, strict.py, lm.py, drawframe.py (working file; to be decided if it is kept)
 
 The measurement of the other machine's numbers is now `PYDESIGN_MEASURE=file.csv` with `measure_spread.py`.
 
-Line numbers are those of the files BEFORE the change (copies in the builder's scratch folder). "ML" = the MATLAB line the
+Line numbers are those of the files BEFORE the change (copies in a scratch folder). "ML" = the MATLAB line the
 call ports. `math.sqrt` of a scalar and `np.sqrt` are correctly rounded on every machine: every `np.sqrt` and `math.sqrt`
 is LEFT ALONE (strict.py:28, 30, score.py:79 and 98 keep `np.sqrt`; `mlab.mstd` and the new `math.sqrt(mmean(..))` use `math.sqrt`).
 A square written `x * x` equals MATLAB's `x^2` and `x.^2`.
 
-Status: R = replaced; C = left on numpy for cost (lead's ruling); F = formatting / figure / index / ordering only, "not arithmetic that is compared", left alone;
+Status: R = replaced; C = left on numpy for cost (a ruling of this port); F = formatting / figure / index / ordering only, "not arithmetic that is compared", left alone;
 = = left alone because it already is the reproducing rule; N = "no reproducing function", left.
 
 `norm` of a vector of 2 numbers (and of 2 to 276 numbers) is written `mlinalg.normv` (added in the fix round): `math.hypot(*v)` for 2 to 276 finite numbers, numpy's norm otherwise (a vector with a
@@ -90,13 +90,13 @@ NaN or an Inf, where `math.hypot(inf, nan)` is Inf).
 | 218 | `np.vstack([xa, ya]) @ v` | oi_clear.m:188 `[dk.xa.'; dk.ya.'] * v` | none (as 132) | N |
 | 222 | `np.linalg.norm(v - n*(n @ v), axis=0)` | oi_clear.m:192 `vecnorm(v - dk.n*(dk.n.'*v), 2, 1)` | `rowtimes3`, `norm3` per column | R |
 | 230 | `np.linalg.norm(B - A, axis=0)` | oi_clear.m:201 (`ns = min(4001, max(51, ceil(max(vecnorm(B - A, 2, 1)) / ds)));`) | `norm3` per column | R |
-| 237 | `np.einsum("i,sin->sn", n, v)` | oi_clear.m:205 `h = dk.n.'*v` | `rowtimes3` per sample exists | C: cost; lead's ruling 2026-12-28, stays on numpy |
+| 237 | `np.einsum("i,sin->sn", n, v)` | oi_clear.m:205 `h = dk.n.'*v` | `rowtimes3` per sample exists | C: cost; ruling of 2026-12-28, stays on numpy |
 | 239 | `np.einsum("ji,sin->jsn", [xa; ya], v)` | oi_clear.m:207 `[dk.xa.'; dk.ya.'] * v` | none (as 132) | N |
-| 246 | `np.linalg.norm(Pp, axis=1)` | oi_clear.m:211 `vecnorm(Pp, 2, 1)` | `norm3` per column exists | C: cost; lead's ruling, stays on numpy |
-| 248 | `np.hypot(ro, abs(h))` | oi_clear.m:214 `hypot(ro, abs(h))` | `mlmath.hypot` exists | C: cost; lead's ruling, stays on numpy |
+| 246 | `np.linalg.norm(Pp, axis=1)` | oi_clear.m:211 `vecnorm(Pp, 2, 1)` | `norm3` per column exists | C: cost; by ruling, stays on numpy |
+| 248 | `np.hypot(ro, abs(h))` | oi_clear.m:214 `hypot(ro, abs(h))` | `mlmath.hypot` exists | C: cost; by ruling, stays on numpy |
 | 261 | `np.sum(V2[0] * Vn[1] - ..)` | oi_clear.m:227 `sum(V2(1,:).*Vn(2,:) - ...)` | `mlab.msum` | R |
-| 272 | `ab[:,0] @ ap`, `ab[:,0] @ ab[:,0]` | oi_clear.m:235 `(ab.'*ap) / max(ab.'*ab, eps)` | `mlab.mtimes` exists | C: cost; lead's ruling, stays on numpy |
-| 274 | `np.linalg.norm(U2 - E, axis=0)` | oi_clear.m:237 `vecnorm(U2 - E, 2, 1)` (2-vectors) | `normv` per column exists | C: cost; lead's ruling, stays on numpy |
+| 272 | `ab[:,0] @ ap`, `ab[:,0] @ ab[:,0]` | oi_clear.m:235 `(ab.'*ap) / max(ab.'*ab, eps)` | `mlab.mtimes` exists | C: cost; by ruling, stays on numpy |
+| 274 | `np.linalg.norm(U2 - E, axis=0)` | oi_clear.m:237 `vecnorm(U2 - E, 2, 1)` (2-vectors) | `normv` per column exists | C: cost; by ruling, stays on numpy |
 
 ## strict.py
 | 15 | `np.std(w, ddof=1)` | strict_refs.m:83, strict_rungs.m:91, 102 `std(.)` | `mlab.mstd` for a real vector; a COMPLEX vector (a ray that missed the sphere) keeps `np.std` | R / N (complex) |
@@ -128,7 +128,7 @@ NaN or an Inf, where `math.hypot(inf, nan)` is Inf).
 | 43-45 | `u[0]*want[0] + u[1]*want[1] + u[2]*want[2]` | `dot(v/norm(v), want)` (:75) | (a hand sum, not a platform call; `dot3` is `(a2 b2 + a3 b3) + a1 b1`) | = |
 | 49 | `math.degrees(math.acos(..))` | :84 `acosd(..)` in an error message's `%.2f deg off` | - | F |
 
-## C: left for cost, lead's ruling 2026-12-28; the clearance is compared with MATLAB's at 1e-7 m (clear.py 237, 246, 248, 272, 274)
+## C: left for cost, by ruling of 2026-12-28; the clearance is compared with MATLAB's at 1e-7 m (clear.py 237, 246, 248, 272, 274)
 These five lines run on the proximity samples: `ns` (51 to 4001) samples times the N rays of a leg, in `poly_bdist_` the
 samples times N columns at once. The reproducing functions exist but are Python loops: measured 2026-12-28 on this
 machine, per element, `mlmath.hypot` 2.6 us, `norm3` per column 0.85 us, `rowtimes3` per column 0.59 us, against 0.06 us for

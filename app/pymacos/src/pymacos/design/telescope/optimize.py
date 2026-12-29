@@ -134,7 +134,7 @@ def _set_beam_pos_fov(m, P):
     """MATLAB `macos.calib_set_beam_pos_fov(P)` (`P` 3 x n, or None to clear).  The binding's function of this name
     passes `n` to a compiled wrapper that hides it (`TypeError`: takes at most 1 argument), so on that error the
     wrapper is called as it declares itself, `lib.api.calib_set_beam_pos_fov(P)` with `n` taken from the shape
-    (a 3 x 0 array clears).  A workaround for a fault of the binding, which this file must not edit: on the day
+    (a 3 x 0 array clears).  A workaround for a fault of the binding, which is not changed here: on the day
     the binding is fixed the first call succeeds and the fall-back is never reached."""
     pos = [] if P is None else P
     try:

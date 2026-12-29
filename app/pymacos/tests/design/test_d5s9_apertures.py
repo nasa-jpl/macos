@@ -284,7 +284,7 @@ def test_realize_apertures_refsphere_and_fields(name):
 
 
 def test_known_features_of_the_file():
-    """What the lead read from the file: the folded telescope loses rays to its realized apertures, the afocal
+    """What was read from the file: the folded telescope loses rays to its realized apertures, the afocal
     one has two circles and no rectangle, the pupil's Returns get no aperture, a one-field detector square is
     almost a point (half-width 4e-7 m, 4e-15 m with the hole; the wavefront is still read)."""
     M = run("p04_fold")["real"]["w"]["M"]
@@ -310,7 +310,7 @@ def test_zz_table_of_differences():
     for q in sorted(by):
         if q.startswith(("aff", "apply", "real", "cleared", "idem")) or "ap" in q or "deck" in q:
             print("DIFF %-34s abs %.3g  rel %.3g" % (q, by[q][0], by[q][1]))
-    assert ATOL_AP == 1e-11 and ATOL_PUPIL == 1e-9      # the lead's rulings (d5_cases.py)
+    assert ATOL_AP == 1e-11 and ATOL_PUPIL == 1e-9      # rulings (d5_cases.py)
     assert ATOL_AP.strict == 0.0 and ATOL_PUPIL.strict == 0.0
     if not near.seen:
         pytest.skip("nothing was recorded: the tests that compare did not run in this process")

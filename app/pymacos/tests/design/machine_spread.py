@@ -55,8 +55,8 @@ MACHINE_SPREAD = {       # template name -> the largest relative difference from
     "triplet": 9.24e-3,
     "small_camera": 0.0161,
     "small_camera_off": 0.0251,
-    "doublet": 5.25e-3,    # measured 1.75e-3 on the Mac Mini, 2026-12-27 (the rms of the CALIB design at d)
-    "doublet_novendor": 5.25e-3,    # measured 1.75e-3 on the Mac Mini, 2026-12-27 (the rms of the CALIB design at d)
+    "doublet": 5.25e-3,    # measured 1.75e-3 on an Apple-silicon Mac, 2026-12-27 (the rms of the CALIB design at d)
+    "doublet_novendor": 5.25e-3,    # measured 1.75e-3 on an Apple-silicon Mac, 2026-12-27 (the rms of the CALIB design at d)
 }
 FLOOR = 1e-3             # a leaf smaller than this (metres, degrees, waves) is compared as if it were this large
 WFE_WORSE = 0.5          # a wavefront number may be worse than MATLAB's by at most this fraction (plus FLOOR)

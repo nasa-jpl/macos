@@ -17,7 +17,7 @@ from pymacos.design.telescope import Telescope, specio
 
 REF1 = load_ref()
 REF2 = load_ref_layout()
-TOL = 0.0                                     # every stored number is reproduced bit for bit (the lead's ruling
+TOL = 0.0                                     # every stored number is reproduced bit for bit (a ruling
                                               # of 2026-12-26, from a measurement: see pymacos/design/telescope/mlinalg.py)
 NOT_BY_CALLS = tuple(PARTIAL)                 # cases whose last calls belong to a later slice
 LAYOUT_NAMES = [n for n in ALL_CASES if n not in TWO_MIRROR and n not in NOT_BY_CALLS]

@@ -96,7 +96,7 @@ def test_result_numbers_from_the_solve(name):
 def test_result_angles_of_the_image_moved(name):
     """The two angles of `image_moved_` (slice S6), MATLAB's acosd of a dot product: kept apart so that a last-bit
     difference of that arithmetic does not hide the other numbers.  Three runs differ from MATLAB's in the last bit
-    (relative 1.4e-16 to 1.8e-16); by the lead's ruling the two angles are compared to two units in the last
+    (relative 1.4e-16 to 1.8e-16); by a ruling the two angles are compared to two units in the last
     place where the engine is MATLAB's bit for bit (d5_cases.SolveNear)."""
     r, S = run_freeform(name)["res"], getattr(REF, name).res
     for k in ("chief_turn_deg", "chief_off_normal_deg"):

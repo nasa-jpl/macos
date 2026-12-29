@@ -17,7 +17,7 @@ REF_D6 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ref", "d6", "
 # other's in the last bit or two (the MATLAB library is MKL; numpy is not).  Measured 2026-12-26 on the Linux
 # machine that made the answers: see the table `test_zz_table_of_differences` prints (run with -s).  Such a number
 # is compared at relative FIT_RTOL (of itself, or of the largest coefficient where the number is a coefficient
-# that may be a rounding residue), the lead's ruling of 2026-12-26 in SPEC_D6_H section 3 rule 6.
+# that may be a rounding residue), a ruling of 2026-12-26 in SPEC_D6_H section 3 rule 6.
 FIT_RTOL = 1e-14      # measured largest 8.2e-16 (relative to the largest coefficient): the least-squares fit
 
 _CACHE = {}

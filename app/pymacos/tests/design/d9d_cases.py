@@ -24,7 +24,7 @@ TAGS = [c.tag for c in CASES]
 KINDS = [str(q) for q in np.atleast_1d(REF.fixture.kinds)]
 MODEL = int(REF.fixture.model)
 
-# Off the strict machine (the lead's ruling from a measurement on an Apple-silicon Mac, 2026-12-27, all six accepted
+# Off the strict machine (a ruling from a measurement on an Apple-silicon Mac, 2026-12-27, all six accepted
 # cases): the exit-pupil radii differ from MATLAB's by 5.0e-12 m at most (2.6e-11 relative; the pupil is found from two
 # nearly parallel chief rays, which amplifies the rays' rounding), the deck's numbers by the same, the PSF peak by 3e-11
 # relative, and the chief-ray agreement (itself rounding residue of 5e-16 m) by 2.7e-16.  The relative bound is about

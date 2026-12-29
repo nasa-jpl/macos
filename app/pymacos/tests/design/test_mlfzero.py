@@ -8,7 +8,7 @@ The 16 functions are written by hand as the export writes them (the same product
 `exp` are the MATLAB-exact ones of pymacos.design.mlmath, with ONE stand-in: MATLAB's exp(1) is 2.718281828459045 and
 `mlmath.exp(1.0)` is 2.7182818284590455, the one argument of 8,628 recorded for which no rule was found
 (tests/test_mlab_edge.py, `test_exp_equals_matlabs_but_for_exp_of_1`).  Four runs of exp(x) - 3x evaluate x = 1, so
-the test's function returns MATLAB's value there (the lead's ruling, 2026-12-27; of the 100 distinct arguments the
+the test's function returns MATLAB's value there (a ruling, 2026-12-27; of the 100 distinct arguments the
 record holds for that function, x = 1 is the only one where `mlmath` differs).  A division by zero gives Inf as
 MATLAB's does."""
 import cmath

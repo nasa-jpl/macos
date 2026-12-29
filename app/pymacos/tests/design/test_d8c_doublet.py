@@ -48,7 +48,7 @@ def runs(tmp_path_factory):
 
 
 def _need_measured(tag):
-    """Off the strict machine a run whose table entry is None has no rule yet (the lead measures it): skip, unless
+    """Off the strict machine a run whose table entry is None has no rule yet (to be measured): skip, unless
     this run IS the measurement (PYDESIGN_MEASURE)."""
     if not d5_cases.strict() and not d5_cases.measuring() and machine_spread.MACHINE_SPREAD.get(tag) is None:
         pytest.skip("%s: no other-machine spread measured yet (machine_spread.py)" % tag)

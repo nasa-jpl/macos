@@ -2,7 +2,7 @@ function export_d9b(outdir)
 %EXPORT_D9B  Known answers for step D9 of the design port, the small functions that need no engine:
 %   macos.design.thinfilm_rt, pbs_macneille, ideal_lens, ideal_lens_emit.
 %   export_d9b(OUTDIR) writes OUTDIR/d9b_ref.mat (one variable REF, format v7).  The path must already hold the
-%   library (mmacos_setup).  Run once by the lead; the Python tests read the file and never start MATLAB.
+%   library (mmacos_setup).  Run once; the Python tests read the file and never start MATLAB.
 %   Lengths in the prescription's unit (mm in every case here), angles in degrees, a layer's index N = n - 1i*k.
 %
 %   REF.thinfilm  a cell: .layers (L x 2, complex) .n_inc .n_sub .aoi .lambda .out (the function's struct) or .err

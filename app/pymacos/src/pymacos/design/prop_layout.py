@@ -27,7 +27,7 @@ Returns a dict: `out` (as given), `nElt`, `ix` (element name -> its 1-based numb
 name -> radius, and `ExitPupil`), `station` (the 1-based numbers of the original stations in the output deck),
 `chk` (a dict of ten fields, or None when `verify` is false).
 
-MATLAB behaviour reproduced that is a fault or a quirk, listed in the report of the slice: `regexprep` replaces
+MATLAB behaviour reproduced that is a fault or a quirk: `regexprep` replaces
 EVERY match (the text of `sub_` and `write_deck_` says "one" nowhere); the focus at station 1 or an image at
 station 1 raise MATLAB's subscript error; a failed intensity read in `verify_` leaves the PSF fields as the MATLAB
 leaves them (its `catch` is empty) and the closing `fprintf` of `verify_` then fails on the field `psf_centre`:

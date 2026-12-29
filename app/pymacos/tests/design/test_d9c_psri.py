@@ -12,7 +12,7 @@ LOADS = [x for x in L(REF.load) if txt(x.kind) == "psri"]
 FIELDS = ["T", "R", "bs2", "bs3", "det_leg", "balance", "frame", "P"]
 
 
-# MATLAB accepts an option name in any letter case or abbreviated; Python takes the exact name (the lead's ruling).
+# MATLAB accepts an option name in any letter case or abbreviated; Python takes the exact name (a ruling of this port).
 INEXACT = {"name_case": ("ngridPts", "ngridpts")}
 
 

@@ -17,7 +17,7 @@ PBS_FIELDS = ["n_glass", "n_glass_mn", "layers", "thk", "theta", "theta_H", "the
               "nperiod", "qw_total", "lambda", "aoi", "rt"]
 
 
-# MATLAB accepts these names in any letter case or abbreviated; Python takes the exact name (the lead's ruling):
+# MATLAB accepts these names in any letter case or abbreviated; Python takes the exact name (a ruling of this port):
 # the recorded call's inexact name -> the exact one.
 INEXACT = {"name_case": ("NGRIDPTS", "ngridpts"), "name_partial": ("ngrid", "ngridpts")}
 

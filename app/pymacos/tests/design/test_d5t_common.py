@@ -761,7 +761,7 @@ def test_every_rounding_name_is_in_matlabs_record_and_of_an_allowed_kind(module,
             "%s: %r is not a number a least-squares fit or an arccosine makes" % (module, name)
 
 
-# --- the second review of round 2 (the lead, 2026-12-27) --------------------------------------------------------------
+# --- the second review of round 2 (2026-12-27) --------------------------------------------------------------
 def test_ws_same_flags_an_exact_entry_that_names_nothing():
     ref = _S(rep=np.array([_S(n="M1", f=1.0), _S(n="FP", f=2.0)], dtype=object), other=np.array([1.0]))
     py = {"rep": [{"n": "M1", "f": 1.0}, {"n": "FP", "f": 2.0}], "other": np.array([1.0])}

@@ -288,7 +288,7 @@ class System:
         DIFFERENCES FROM MATLAB: MATLAB calls `fmincon` ('sqp'); this calls `scipy.optimize.minimize(method=
         'SLSQP')`, another algorithm, so its path and last digits are not MATLAB's.  SLSQP's `ftol` is an ABSOLUTE
         change of the objective, MATLAB's tolerances are relative: the objective is divided by `scale` = the
-        start's merit if that is positive and finite, else 1 (the lead's ruling), which makes the 1e-6 relative.
+        start's merit if that is positive and finite, else 1 (a ruling of this port), which makes the 1e-6 relative.
         `algorithm` other than 'sqp' raises `pydesign:System:algorithm`, `UseParallel=True` raises
         `pydesign:System:parallel` (both Python-only errors).
         Result: `x_opt` (physical), `merit_opt` (the UNSCALED penalised merit at the solution), `merit0`, `x0`,

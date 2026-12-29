@@ -11,7 +11,7 @@ Tolerances.  Everything is compared at 0 on this machine (`d5_cases.strict()`) E
   `d6_cases_h3`);
 - what follows `align_focal_plane` (`.dr_align`, `.pack_real`, and every call after them): ONLY the numbers the detector's
   place enters, at `d6_cases.RTOL_AFTER_ALIGN` (relative to the larger of the two) plus `ATOL_AFTER_ALIGN` (in the
-  number's own unit), the lead's ruling of 2026-12-26: `d6_cases_h3.DETECTOR_FIELDS` and the last mirror's angles of
+  number's own unit), a ruling of 2026-12-26: `d6_cases_h3.DETECTOR_FIELDS` and the last mirror's angles of
   incidence (the reasons are written beside them), the detector's body and beam in `packaging_report`, the lines of
   the report's text that print them (`align_rules`).  Every other number and every other line is compared as before the
   alignment.  The log of the differences is keyed by telescope, call and field (the last test prints it with -s).

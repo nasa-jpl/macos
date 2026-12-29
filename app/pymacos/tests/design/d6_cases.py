@@ -243,7 +243,7 @@ def soft_aoi():
 def ring_pv(a, b, label, py, ref):
     """`wfe_pv_raw`, `wfe_pv_tilt` of `design_report` on another machine, row by row (`rings_arcmin` says the ring of
     each): a row of ring 0 (the field's own) within ATOL_PV_WAVES, as the rows of `wfe_field_diag`; a row of a ring
-    passes if it is within RTOL_PV_RING of MATLAB's value OR within ATOL_PV_WAVES absolute (lead's ruling 2026-12-27: a
+    passes if it is within RTOL_PV_RING of MATLAB's value OR within ATOL_PV_WAVES absolute (ruling of 2026-12-27: a
     peak to valley that differs by less than the ray-noise bound is not a failure, whatever its ratio).  The peak to valley of a ring is the one of the field of the largest rms, and two fields of rms equal
     to 5e-11 relative swap places (cause 3 of align_bounds.py): their peak to valley differ, whatever the rays are."""
     a = np.asarray(a, dtype=float)

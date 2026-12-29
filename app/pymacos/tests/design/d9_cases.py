@@ -84,7 +84,7 @@ def near_complex(a, b, what=""):
     agree: a value MATLAB stores complex (non-zero imaginary part) must not be real in Python, and a value MATLAB
     stores real must have an imaginary part of exactly zero in Python.
 
-    The bound is the lead's ruling, 2026-12-27, measured again the same day over the 46 accepted cases of the record:
+    The bound is a ruling of 2026-12-27, measured again the same day over the 46 accepted cases of the record:
     the largest absolute difference is 1.2e-15 (`tp` of a lossy quarter-wave stack at 45 degrees, where |tp| is
     0.99); by field `tp` 1.2e-15, `Rp` 4.4e-16, `Ts` 3.3e-16, `Tp` 3.3e-16, `rs` 2.5e-16, `rp` 2.2e-16, `Rs`
     2.2e-16, `ts` 3.1e-17.  The bound is about three times the largest.  Measured on the Linux machine only.

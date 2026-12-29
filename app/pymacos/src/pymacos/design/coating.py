@@ -9,8 +9,8 @@ listed OUTERMOST FIRST (the layer the light meets first).
 
 Real arithmetic is MATLAB's, in MATLAB's order, with `mlmath`'s degree functions, `x^2` as `x*x` and `sum` as
 `mlab.msum`.  The complex arithmetic is plain Python `complex` and `cmath` in MATLAB's order, one Python operation
-for each MATLAB operation: the package has no MATLAB-exact complex functions yet (the slice's measurement table is
-the evidence of how close this comes).  Two MATLAB type rules are reproduced: a complex value whose imaginary part is
+for each MATLAB operation: the package has no MATLAB-exact complex functions yet (the tests'
+bound says how close this comes).  Two MATLAB type rules are reproduced: a complex value whose imaginary part is
 exactly zero is stored real (`_n`), and `sqrt` of a negative real number is a complex number.
 """
 import cmath
