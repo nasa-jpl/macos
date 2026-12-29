@@ -4218,7 +4218,7 @@ Engine: traces (see :func:`std_scene`); leaves the ray history off.
 
 ### The design layer (pymacos.design)
 
-This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 61 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
+This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 64 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
 
 ### Design layer: the Telescope class
 
@@ -6209,6 +6209,18 @@ spec's pupil dict, or None), `shroud_over_D`, `train_length_m`, `clear_ok` (bool
 names), `aoi` (list of dicts: the rows of `aoi_report`), `text`.
 ```
 
+#### find\_grid\_elts
+
+```python
+pymacos.design.runners.grid.find_grid_elts(m)
+```
+
+app/mmacos/src/+macos/find\_grid\_elts.m: the elements with a grid (grid size \> 0), ascending.
+
+```text
+`m` is the binding.  Returns a list of int element numbers.
+```
+
 #### fold\_station\_report
 
 ```python
@@ -6268,6 +6280,22 @@ Beams come from the two DRAW meridian fans (data-only); bodies from the realized
 (`Telescope.aperture_center`) when present, else the element's beam footprint: run `realize_apertures` first
 for honest body sizes.  Keyword-only: `quiet` (default False).
 ```
+
+#### segment\_grid\_basis
+
+```python
+pymacos.design.runners.grid.segment_grid_basis(m, rx_path, pm_ref_elt=1, modes=(4, 5, 6, 7, 8, 9), orthogonalize=True, remove_rigid_body=True, seg_elts=None, center_elts=None)
+```
+
+app/mmacos/src/+macos/segment\_grid\_basis.m (all of it, the \'ansi\' modes; zern\_type \'noll\' is not ported): per grid-bearing
+segment a bespoke aperture mask and \`modes\` as N x N maps in the segment\'s own clocked (xData, yData) frame, unit RMS
+over the mask.  Loads rx\_path in the engine (the grid-augmented deck).  Footprint rays: this port handles the
+pm\_ref\_elt that IS a Segment (ray-position history at each ray\'s own segment, app/mmacos/src/+macos/segment\_grid\_basis.m:96-106, the e2e
+case); a Reference as target (the other branch, :107-110) raises NotImplementedError.
+Returns {\"N\", \"gdx\", \"modes\", \"seg\_elts\", \"center\_elts\", \"seg\": \[ {iElt, name, mask, B, pMon, xData, yData, mask\_px,
+n\_rays, R\_seg} \]} (arrays in MATLAB\'s layout, first index = first grid axis).
+\`orthogonalize\`: Gram-Schmidt the modes over the aperture; \`remove\_rigid\_body\`: with it, take the lead modes
+1 to 3 (piston, tip, tilt) out first.
 
 #### Module pymacos.design.strict
 
@@ -6344,6 +6372,15 @@ scaling, default `t.spec['wavelength']`; `quiet` suppresses the printed table.  
 exit pupil's reference sphere, centred by FEX on each field's chief ray (`Telescope.wavefront`); the nominal
 field is restored after every read.  A field with fewer than 6 lit samples gives NaN in every number.
 ```
+
+#### write\_grid\_file
+
+```python
+pymacos.design.runners.grid.write_grid_file(path, M)
+```
+
+app/mmacos/src/+macos/write\_grid\_file.m: N values per line, \'%16.8E\' each, line j = column j of M (MATLAB\'s fprintf walks M
+column-major), so M.T is written row by row.  \`path\` is the file to write; M is square.
 
 #### zern\_jacobian\_solve
 

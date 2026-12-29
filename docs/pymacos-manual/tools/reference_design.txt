@@ -49,13 +49,16 @@ Reports and helpers | rxtext.py | append_rx
 Reports and helpers | drawframe.py | assert_draw_frame_global
 Reports and helpers | beam.py | beam_focus
 Reports and helpers | reports.py | design_report
+Reports and helpers | runners/grid.py | find_grid_elts
 Reports and helpers | reports.py | fold_station_report
 Reports and helpers | offner.py | offner_layout
 Reports and helpers | reports.py | packaging_report
+Reports and helpers | runners/grid.py | segment_grid_basis
 Reports and helpers | strict.py | strict_refs
 Reports and helpers | strict.py | strict_rungs
 Reports and helpers | strict.py | strict_sphere_opl
 Reports and helpers | reports.py | wfe_field_diag
+Reports and helpers | runners/grid.py | write_grid_file
 Reports and helpers | zernsolve.py | zern_jacobian_solve
 The offset imager | oi/run.py | offset_imager
 The offset imager | oi/geometry.py | oi_apply_fpa

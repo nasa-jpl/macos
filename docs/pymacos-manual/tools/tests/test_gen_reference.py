@@ -825,3 +825,16 @@ def test_module_text_entry_only_for_a_docstring_that_refers_to_it(made_up):
     assert "the text of 1 modules" in out
     audit = gr.render_audit({"macos": None, "toolbox": None, "view": None}, d)
     assert "refer to a module text the module does not have" in audit and "- o.py" in audit
+
+
+def test_package_scan_leaves_out_runners_drivers(tmp_path):
+    """A module under runners/drivers/ does not enter the design list; one directly under runners/ does."""
+    for rel, name in (("runners/drivers/dw_dx.py", "drv_only"), ("runners/grid.py", "grid_only"),
+                      ("sens.py", "drv_only")):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"def {name}():\n    '''x'''\n")
+    pkg = gr.read_design_package(tmp_path)
+    assert sorted(pkg) == ["runners/grid.py", "sens.py"]
+    listed, _ = gr.design_rule(pkg, ["drv_only", "grid_only"])      # no "defined in 2 files" error
+    assert sorted((rel, n) for _g, rel, n in listed) == [("runners/grid.py", "grid_only"), ("sens.py", "drv_only")]

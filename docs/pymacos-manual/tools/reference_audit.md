@@ -21,7 +21,7 @@ Functions listed: 155. Functions with at least one finding: 5. Findings per rule
 
 ## The design layer (pymacos.design)
 
-Functions and methods listed: 163. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
+Functions and methods listed: 166. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
 
 | file | function | line | rules | detail |
 |---|---|---|---|---|
@@ -246,5 +246,8 @@ Functions and methods listed: 163. With at least one finding: 104. Findings per 
 These went to the group Reports and helpers by default.
 
 - `beam_focus` (beam.py)
+- `find_grid_elts` (runners/grid.py)
 - `offner_layout` (offner.py)
+- `segment_grid_basis` (runners/grid.py)
+- `write_grid_file` (runners/grid.py)
 - `zern_jacobian_solve` (zernsolve.py)

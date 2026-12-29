@@ -468,8 +468,11 @@ def _read(path):
 def read_design_package(directory=DESIGN):
     """{path relative to the package, with / : source text} of every .py file below it."""
     d = Path(directory)
+    # runners/drivers/ is left out: the drivers are command-line modules whose documentation is
+    # app/pymacos/README.md, and two of their function names (dwdx_for_current_source,
+    # dwdz_for_current_source) are also names in sens.py, which would make the list ambiguous.
     return {p.relative_to(d).as_posix(): _read(p) for p in sorted(d.rglob("*.py"))
-            if "__pycache__" not in p.parts}
+            if "__pycache__" not in p.parts and p.relative_to(d).parts[:2] != ("runners", "drivers")}
 
 
 def matlab_public_names(sources=MATLAB_SOURCES, audited_only=False):

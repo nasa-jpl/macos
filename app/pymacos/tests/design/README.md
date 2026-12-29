@@ -93,6 +93,16 @@ keeps the default of its file (100 times its strict bound, or 1e-6 relative for 
 | `test_e2e_s1_telescope`: the wavefront numbers in meters (`wi`, `wc`, `wfe_before` and `wfe_after` of `r3`, `r4`, `r4b`, `sv.rmsWFE`) | the engine's own rays, amplified by the conic solve | 2.1e-7 to 1.3e-4 relative | 3e-6 to 2e-3, each its own (`IN_METERS` in the test); at most 1.5 times MATLAB's | yes |
 | `test_e2e_s1_telescope`: `r4b.chief_turn_deg` | 2^-26 rad, the arc cosine of the first double below 1; MATLAB has 0 | 8.5e-7 degrees, absolute | 9e-6 degrees | yes |
 | `test_e2e_s1_telescope`: every other number, replay and free-running | the engine's own rays, amplified by the conic solve (free run, absolute differences: `K` 4.3e-6, `rpt.wfe_raw` 1.9e-6 waves, `rpt.wfe_pv_raw` 2.0e-5 waves) | 8.3e-4 of max(scale, 1e-3) (`dmap.pv_astig`) | `machine_spread.MACHINE_SPREAD["s1_telescope"]` = 2.50e-3; path records not compared, printed text by words | weak: structure, the wavefront rule in waves, and the bounds above |
+| `test_runners_sensitivities.py`: `dwdx.J` (whole run) | the engine's rays differ from MATLAB's in the last bits; a step of 1e-8 divides that rounding | 2.31e-6 of the largest element | 3e-5 (strict: equal) | yes |
+| same: `dwdx.J` of a subset run (first two centre columns; the rest) | as above | 2.15e-6; 2.52e-6 | 3e-5 (strict: equal; 2e-5) | yes |
+| same: `dwdz.J` | as above, step 1e-6 | 5.03e-9 | 6e-8 (strict: equal) | yes |
+| same, and `test_grid_harvest_with_the_records_basis`: `dwdgrid.J` | as above, step 1e-6 | 6.63e-9 | 7e-8 (strict: 2e-8 with the basis built here, equal with the record's) | yes |
+| same: the nominal wavefronts `*.w0` | rounding of the wavefront itself (6.0e-14 m on 9.4e-8 m) | 6.46e-7 | 7e-6 (strict: equal) | yes |
+| same: `rms.Elt1Rx`, `rms.Elt1Tx` | as the subset run | 7.3e-8; 1.59e-6 | 8e-7; 2e-5 (strict: equal; 2e-6) | yes |
+| same: the fingerprint of the whole run (`s4_jacobians.fp.json`): Frobenius norm and column norms | the sums are in another order than MATLAB's; off strict, the Jacobian's own bound | not measured on the Mac | the Jacobian's bound (strict 2e-15 to 3e-12 of the norm) | yes |
+| `test_runners_grid.py`, `test_runners_sensitivities.py`: the influence basis `B` | last bits of the Gram-Schmidt sums | 4.88e-15 (absolute, unit RMS) | 5e-14 (the strict bound too) | yes |
+| `test_runners_grid.py`: the basis frame vectors and `gdx` of the basis | none: the same printed text | 0 | 0 (both machines) | yes |
+| `test_runners_grid.py`: `gdx` of the deck writer against the record's | the record prints 8 decimals | 3.49e-9 absolute (both machines) | 5e-9, half a unit of the last printed digit (both machines) | yes |
 
 `test_score_test1_catches_the_per_field_anchor`: MATLAB's own two anchors differ by about 2e-6 in the chief-ray
 wavefront figure and less in the centroid one. On a strict machine test 1 (bound 1e-8) is caught by `wfe_cen_nm`, more
