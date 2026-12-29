@@ -144,21 +144,34 @@ Facts that shape the work:
   configuration axis, per-element pages and figures, the movie and the PSF panel of the simulator, and several
   options of the budget.
 
-**State, 2026-12-29, 01:00:**
+**State, 2026-12-29, 05:00** (branch head `dd9e5b11`, local; nothing is pushed):
 - Slice 1 is done: `templates/80_end_to_end/e2e/s1_telescope.py` and `e2e_params.py`, held to MATLAB's record by a
   replay of the fitted focal-plane normal and, free-running, by measured bounds (15 tests, 24 minutes). The
   manual's Section 1 has not yet gained its design half.
-- Slice 2 is done but for `view_rx_demo`: `beam_focus` (`design/beam.py`), MATLAB's `fminbnd` followed point for
-  point (`design/mlfminbnd.py`), the two bench examples (`templates/40_benches`; the layout example's text and
-  decks byte-equal to MATLAB's), and, found on the way, MATLAB's complex arithmetic for ordinary values
-  (`mlmath.cmul`, `cdiv`, `cabs`, `cangle`, `csum`, `cmean`).
+- Slice 2 is done: `beam_focus` (`design/beam.py`), MATLAB's `fminbnd` followed point for point
+  (`design/mlfminbnd.py`), the two bench examples (`templates/40_benches`; the layout example's text and decks
+  byte-equal to MATLAB's), MATLAB's complex arithmetic for ordinary values (`mlmath.cmul`, `cdiv`, `cabs`,
+  `cangle`, `csum`, `cmean`), and the viewer demo (`templates/60_visualization/view_rx_demo`, five pictures, its
+  metrology deck byte-equal to the one MATLAB's demo wrote). Their manual pages are not written yet.
 - Slice 3 is half done: `offner_layout` (`design/offner.py`, equal to MATLAB in every recorded case) and
-  `zern_jacobian_solve` (`design/zernsolve.py`, within 6e-7 after a solve). MATLAB's record of the stage is made:
-  the stage took MATLAB 70 minutes and holds five singular-value solves of up to 29,200 by 75, so its Python
-  twin cannot be held to MATLAB's last bit and one test run of it will take over an hour on Linux. The stage
-  script itself (577 lines) is not ported yet.
-- Each piece was built from a written spec, read by a reviewer against the MATLAB source, and broken on purpose
-  to see its tests fail. What they found is in the fix list (147 items; A71 to A73 and B56 to B60 are new).
+  `zern_jacobian_solve` (`design/zernsolve.py`, within 6e-7 after a solve). MATLAB's record of the stage is made
+  (70 minutes; about twenty singular-value solves of up to 29,200 by 90, and decisions taken from them: a rank, a
+  step scale, whether a second field-center pass runs). The stage script (577 lines) is being ported; if the
+  Python run leaves MATLAB's path at one of those decisions, the port stops there and reports the line.
+- The second row on another machine: an Apple-silicon Mac failed 40 of the 440 new tests at first, every one a
+  machine difference (the stage-1 conics 3e-6 from MATLAB's, 21 iterations against 29). The five files now hold
+  bounds measured there, and the Mac passes 440 of 440. A review found that the suite's machine spread does not
+  check a number far below 1e-3 in its unit (fix list B61); stage 1's wavefront numbers in meters have bounds of
+  their own.
+- Pull request 134 (surface searches on a list of elements wrote outside their array) is merged into this branch
+  locally, after its own checks on both compilers.
+- Gates on the merged head, Linux, 2026-12-29: the binding's tests 7171 passed; the design suite 51, 420, 126,
+  2874 (3 skipped) and 1375 passed with 1 failed: one line of `beam.py` broke the package's own rule against a
+  power operator; it was changed to a product, and that test and the beam and bench tests then passed (204). The
+  MATLAB fast group: 885 pass, 0 fail.
+- Each piece was built from a written spec, read by a reviewer against the MATLAB source or the measurement, and
+  broken on purpose to see its tests fail. What they found is in the fix list (148 items; A71 to A73 and B56 to
+  B61 are new).
 
 Questions for Dave:
 1. **The runners' import name.** Recommended: `pymacos.design.runners` (`from pymacos.design.runners import
