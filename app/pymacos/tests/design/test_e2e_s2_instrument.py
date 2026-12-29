@@ -809,6 +809,9 @@ def _free_ws(run):
 
 
 def _text_pair(a, b, label):
+    """A printed text held to MATLAB's by the text rule (`_close`: the words, and each number within its last printed
+    digit).  Returns Python's text TWICE, on purpose: the comparison of every variable that follows compares strings
+    exactly, and this text has just been judged by the rule that fits it."""
     la, lb = a.split("\n"), b.split("\n")
     _close(la, lb, "s2_instrument " + label)
     return "\n".join(la), "\n".join(la)
