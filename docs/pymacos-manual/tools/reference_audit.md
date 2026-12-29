@@ -21,7 +21,7 @@ Functions listed: 155. Functions with at least one finding: 5. Findings per rule
 
 ## The design layer (pymacos.design)
 
-Functions and methods listed: 174. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
+Functions and methods listed: 176. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
 
 | file | function | line | rules | detail |
 |---|---|---|---|---|
@@ -132,7 +132,7 @@ Functions and methods listed: 174. With at least one finding: 104. Findings per 
 
 ### MATLAB public names with no same-named Python definition
 
-92 of the 155 MATLAB public names of the design folders and the offset imager folder have no function or class of the same name in `pymacos.design` (for `offset_imager_params`, the name looked for is `params` in `oi/params.py`). A function may be ported under another name, for example `oi_deck.m` as `deck_text` of `oi/deck.py`, so this list is where to start looking, not a statement of what is missing. The reference does not list these names.
+90 of the 155 MATLAB public names of the design folders and the offset imager folder have no function or class of the same name in `pymacos.design` (for `offset_imager_params`, the name looked for is `params` in `oi/params.py`). A function may be ported under another name, for example `oi_deck.m` as `deck_text` of `oi/deck.py`, so this list is where to start looking, not a statement of what is missing. The reference does not list these names.
 
 - `afocal_first_order`
 - `afocal_ladder_deck`
@@ -153,7 +153,6 @@ Functions and methods listed: 174. With at least one finding: 104. Findings per 
 - `ctb_stop_image`
 - `ctb_template_params`
 - `deck_clearance`
-- `dmet_dfig`
 - `drop_channels`
 - `dyson_layout`
 - `dyson_scaling`
@@ -225,7 +224,6 @@ Functions and methods listed: 174. With at least one finding: 104. Findings per 
 - `tms_firstorder`
 - `tms_geom`
 - `tms_paraxial`
-- `zern_seg_eval`
 
 ### Listed names with no docstring
 
@@ -240,6 +238,7 @@ These went to the group Reports and helpers by default.
 - `add_met` (runners/met_layout.py)
 - `beam_focus` (beam.py)
 - `dldx_analytic` (runners/met_layout.py)
+- `dmet_dfig` (runners/compare.py)
 - `dmet_dx` (runners/met.py)
 - `edge_sensors` (runners/met_layout.py)
 - `find_grid_elts` (runners/grid.py)
@@ -251,3 +250,4 @@ These went to the group Reports and helpers by default.
 - `segment_grid_basis` (runners/grid.py)
 - `write_grid_file` (runners/grid.py)
 - `zern_jacobian_solve` (zernsolve.py)
+- `zern_seg_eval` (runners/compare.py)
