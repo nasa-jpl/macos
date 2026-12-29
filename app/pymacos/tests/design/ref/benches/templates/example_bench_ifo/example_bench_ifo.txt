@@ -1,0 +1,54 @@
+--- test arm ---
+ifo_test: 16 elements, chief path 1908.065 mm
+   1  Baffle       Obscuration s=  250.000  vpt=[  250.000     0.000     0.000]
+   2  L1flat       Refractor   s=  496.193  vpt=[  496.193     0.000     0.000]
+   3  L1pow        Refractor   s=  500.000  vpt=[  500.000     0.000     0.000]
+   4  BSrefl       Reflector   s=  650.000  vpt=[  650.000     0.000     0.000]
+   5  Comptxfd     Refractor   s=  747.879  vpt=[  650.000   -97.879     0.000]
+   6  Comptxbd     Refractor   s=  749.580  vpt=[  649.506   -99.506     0.000]
+   7  TestOptic    Reflector   s=  898.080  vpt=[  649.506  -248.006     0.000]
+   8  Comptxfu     Refractor   s= 1046.580  vpt=[  649.506   -99.506     0.000]
+   9  Comptxbu     Refractor   s= 1048.280  vpt=[  650.000   -97.879     0.000]
+  10  BStxfo       Refractor   s= 1146.159  vpt=[  650.000    -0.000     0.000]
+  11  BStxbo       Refractor   s= 1147.860  vpt=[  650.494     1.628     0.000]
+  12  Recomb       Reference   s= 1152.860  vpt=[  650.494     6.628     0.000]
+  13  L2pow        Refractor   s= 1352.860  vpt=[  650.494   206.628     0.000]
+  14  L2flat       Refractor   s= 1358.397  vpt=[  650.494   212.165     0.000]
+  15  FocalMask    Reference   s= 1602.860  vpt=[  650.494   456.628     0.000]
+  16  Detector     FocalPlane  s= 1908.065  vpt=[  650.494   761.833     0.000]
+--- ref arm ----
+ifo_ref: 14 elements, chief path 1915.308 mm
+   1  Baffle       Obscuration s=  250.000  vpt=[  250.000     0.000     0.000]
+   2  L1flat       Refractor   s=  496.193  vpt=[  496.193     0.000     0.000]
+   3  L1pow        Refractor   s=  500.000  vpt=[  500.000     0.000     0.000]
+   4  BStxff       Refractor   s=  650.000  vpt=[  650.000     0.000     0.000]
+   5  BStxbf       Refractor   s=  651.701  vpt=[  651.628     0.494     0.000]
+   6  PZT          Reflector   s=  901.701  vpt=[  901.628     0.494     0.000]
+   7  BSbinr       Refractor   s= 1151.701  vpt=[  651.628     0.494     0.000]
+   8  BScrefr      Reflector   s= 1153.402  vpt=[  650.000    -0.000     0.000]
+   9  BSboutr      Refractor   s= 1155.103  vpt=[  650.494     1.628     0.000]
+  10  Recomb       Reference   s= 1160.103  vpt=[  650.494     6.628     0.000]
+  11  L2pow        Refractor   s= 1360.103  vpt=[  650.494   206.628     0.000]
+  12  L2flat       Refractor   s= 1365.640  vpt=[  650.494   212.165     0.000]
+  13  FocalMask    Reference   s= 1610.103  vpt=[  650.494   456.628     0.000]
+  14  Detector     FocalPlane  s= 1915.308  vpt=[  650.494   761.833     0.000]
+glass path: test 14.4465 mm, ref 14.4465 mm (diff 0)
+[Warning: Graphics acceleration hardware is unavailable. Graphics quality and
+performance might be diminished. See MATLAB System Requirements.] 
+[> In alternatePrintPath
+In print (line 56)
+In example_bench_ifo (line 131)
+In run (line 100)
+In export_d5_template (line 25)] 
+beam radius at test optic: 22.47 mm
+realized PZT phase steps (want |step| = pi/2 = 1.571): [1.571 1.571 1.571 1.571 1.571 1.571] rad
+recomb-plane injection ACTIVE: complex add at the BS, then propagate
+fringe visibility (median in pupil): 0.833
+deGroot-7 vs Hariharan-5 agreement: 2.82e-10 rad rms (in pupil)
+
+=== recovered test-optic figure (deGroot-7) ===
+  sphere radius: |R_hat| = 2e+07 mm   (truth |R| = 2e+07; 0.00% error)
+  tilt term: 2.283e-16 rad   (injected 0 -- null check, expect ~0)
+  post-fit residual: 0.0014 nm rms surface (2.21e-06 waves)
+
+DONE.  Interferometer example artifacts in <HERE>
