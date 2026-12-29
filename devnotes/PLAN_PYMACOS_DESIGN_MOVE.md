@@ -88,7 +88,7 @@ records. Its parts, sizes measured 2026-12-27:
   could not be followed (fix-list A1 and A69, with the numbers). Proven: the MATLAB fast group (885 pass), the
   five test classes that pass through the crossing, the offset imager's Python tests on Linux and on an
   Apple-silicon Mac (333 passed on each), and a deliberate return to the old form (40 tests fail).
-- **Found on the way and written in the fix list** (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, 139 items): the
+- **Found on the way and written in the fix list** (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, 147 items since 2026-12-29): the
   directions the offset imager's Jacobian cannot resolve (A70); what is left of the load time (C12); a
   journal that fails under a long repository path (C13); MATLAB hanging with a long `TMPDIR` (C14).
 
@@ -143,6 +143,22 @@ Facts that shape the work:
 - What the chain does not do yet, by its own README: the surface channel, element groups and source channels, the
   configuration axis, per-element pages and figures, the movie and the PSF panel of the simulator, and several
   options of the budget.
+
+**State, 2026-12-29, 01:00:**
+- Slice 1 is done: `templates/80_end_to_end/e2e/s1_telescope.py` and `e2e_params.py`, held to MATLAB's record by a
+  replay of the fitted focal-plane normal and, free-running, by measured bounds (15 tests, 24 minutes). The
+  manual's Section 1 has not yet gained its design half.
+- Slice 2 is done but for `view_rx_demo`: `beam_focus` (`design/beam.py`), MATLAB's `fminbnd` followed point for
+  point (`design/mlfminbnd.py`), the two bench examples (`templates/40_benches`; the layout example's text and
+  decks byte-equal to MATLAB's), and, found on the way, MATLAB's complex arithmetic for ordinary values
+  (`mlmath.cmul`, `cdiv`, `cabs`, `cangle`, `csum`, `cmean`).
+- Slice 3 is half done: `offner_layout` (`design/offner.py`, equal to MATLAB in every recorded case) and
+  `zern_jacobian_solve` (`design/zernsolve.py`, within 6e-7 after a solve). MATLAB's record of the stage is made:
+  the stage took MATLAB 70 minutes and holds five singular-value solves of up to 29,200 by 75, so its Python
+  twin cannot be held to MATLAB's last bit and one test run of it will take over an hour on Linux. The stage
+  script itself (577 lines) is not ported yet.
+- Each piece was built from a written spec, read by a reviewer against the MATLAB source, and broken on purpose
+  to see its tests fail. What they found is in the fix list (147 items; A71 to A73 and B56 to B60 are new).
 
 Questions for Dave:
 1. **The runners' import name.** Recommended: `pymacos.design.runners` (`from pymacos.design.runners import
