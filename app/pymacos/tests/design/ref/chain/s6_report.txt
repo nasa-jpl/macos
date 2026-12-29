@@ -1,0 +1,205 @@
+==== run_compare: <HERE>/e2e_pie.in ====
+[0] 9 bodies (7 segments), channels [x z grid]; met Rx <HERE>/e2e_pie_metopt.in
+    jac: center field 666 x 54 x-cols; dedx 72x54; dldx 48x54
+  UNITS ---------------------------------------------------------------
+    deck                 BaseUnits = m (1 m), WaveUnits = m (1 m)
+    wavefront (OPD)      m, printed as nm (SI on any deck)
+    rotations            rad
+    translations         m
+    poke sizes           poke_rot rad, poke_trans m
+    The sensitivities file holds the OPD in the deck's BaseUnits; it is converted on load.
+  ---------------------------------------------------------------------
+    baseline: 666 OPD pixels (jac mask mismatch 0 px), 48 met beams, 72 edge rows
+    OPD reference: chief (the harvest's), piston removed on both sides
+    exit pupil: placed by the finder, as in the harvest; engine baseline less the harvest's nominal map:
+    0 nm rms, 0 nm PV (mean removed, 666 rays)
+
+[2] x: rigid-body pokes (100 nrad rot / 100 nm trans), 9 bodies x 6 DOFs:
+    Seg 1 Rx +100 nrad     w     22.5 nm rms (rel 2.64e-05) | l     63.1 nm (rel 6.19e-08) | e     74.4 nm (rel 4.36e-08)
+    Seg 1 Ry +100 nrad     w     23.8 nm rms (rel 2.29e-05) | l     66.1 nm (rel 3.49e-08) | e     66.7 nm (rel 5.03e-08)
+    Seg 1 Rz +100 nrad     w 9.47e-06 nm rms (rel     null) | l     2.35 nm (rel 4.91e-07) | e     66.7 nm (rel 5.13e-08)
+    Seg 1 Tx +100 nm       w      1.7 nm rms (rel 1.51e-05) | l     12.4 nm (rel 6.60e-07) | e     99.9 nm (rel 2.65e-16)
+    Seg 1 Ty +100 nm       w      1.6 nm rms (rel 1.66e-05) | l     10.1 nm (rel 7.06e-07) | e      100 nm (rel 1.32e-16)
+    Seg 1 Tz +100 nm       w     64.2 nm rms (rel 3.21e-07) | l     99.6 nm (rel 8.92e-09) | e     99.9 nm (rel 1.33e-16)
+    Seg 2 Rx +100 nrad     w     31.6 nm rms (rel 1.90e-05) | l     91.2 nm (rel 9.35e-08) | e     74.4 nm (rel 4.42e-08)
+    Seg 2 Ry +100 nrad     w     27.4 nm rms (rel 2.57e-05) | l     65.7 nm (rel 1.23e-07) | e     66.8 nm (rel 5.02e-08)
+    Seg 2 Rz +100 nrad     w  0.00953 nm rms (rel 2.98e-03) | l       11 nm (rel 3.96e-07) | e     66.8 nm (rel 5.60e-08)
+    Seg 2 Tx +100 nm       w     1.92 nm rms (rel 1.46e-05) | l     22.5 nm (rel 3.62e-07) | e     99.9 nm (rel 1.32e-16)
+    Seg 2 Ty +100 nm       w     2.24 nm rms (rel 1.25e-05) | l     14.5 nm (rel 5.57e-07) | e      100 nm (rel 2.65e-16)
+    Seg 2 Tz +100 nm       w     70.4 nm rms (rel 4.22e-07) | l      100 nm (rel 4.44e-09) | e     99.9 nm (rel 2.65e-16)
+    Seg 3 Rx +100 nrad     w     31.6 nm rms (rel 1.86e-05) | l     91.2 nm (rel 8.67e-08) | e     74.4 nm (rel 4.33e-08)
+    Seg 3 Ry +100 nrad     w     27.4 nm rms (rel 2.58e-05) | l     65.7 nm (rel 1.16e-07) | e     66.8 nm (rel 5.02e-08)
+    Seg 3 Rz +100 nrad     w  0.00953 nm rms (rel 2.92e-03) | l       11 nm (rel 4.28e-07) | e     66.8 nm (rel 5.07e-08)
+    Seg 3 Tx +100 nm       w     1.92 nm rms (rel 1.43e-05) | l     22.5 nm (rel 3.39e-07) | e     99.9 nm (rel 1.32e-16)
+    Seg 3 Ty +100 nm       w     2.24 nm rms (rel 1.28e-05) | l     14.5 nm (rel 5.87e-07) | e      100 nm (rel 2.65e-16)
+    Seg 3 Tz +100 nm       w     70.4 nm rms (rel 3.78e-07) | l      100 nm (rel 4.44e-09) | e     99.9 nm (rel 2.65e-16)
+    Seg 4 Rx +100 nrad     w     33.9 nm rms (rel 3.58e-05) | l     91.2 nm (rel 9.15e-08) | e     74.4 nm (rel 4.38e-08)
+    Seg 4 Ry +100 nrad     w     25.7 nm rms (rel 5.04e-05) | l     65.7 nm (rel 1.16e-07) | e     66.8 nm (rel 4.99e-08)
+    Seg 4 Rz +100 nrad     w   0.0105 nm rms (rel 2.88e-03) | l       11 nm (rel 4.03e-07) | e     66.8 nm (rel 5.64e-08)
+    Seg 4 Tx +100 nm       w      1.8 nm rms (rel 1.46e-05) | l     22.6 nm (rel 3.23e-07) | e     99.9 nm (rel 2.65e-16)
+    Seg 4 Ty +100 nm       w      2.4 nm rms (rel 1.25e-05) | l     14.5 nm (rel 4.89e-07) | e      100 nm (rel 1.32e-16)
+    Seg 4 Tz +100 nm       w     70.4 nm rms (rel 3.49e-07) | l      100 nm (rel 7.11e-09) | e     99.9 nm (rel 2.65e-16)
+    Seg 5 Rx +100 nrad     w     31.6 nm rms (rel 2.24e-05) | l     91.2 nm (rel 8.67e-08) | e     74.4 nm (rel 4.42e-08)
+    Seg 5 Ry +100 nrad     w     27.4 nm rms (rel 1.80e-05) | l     65.7 nm (rel 1.19e-07) | e     66.8 nm (rel 5.02e-08)
+    Seg 5 Rz +100 nrad     w  0.00965 nm rms (rel 2.84e-03) | l       11 nm (rel 3.94e-07) | e     66.8 nm (rel 5.74e-08)
+    Seg 5 Tx +100 nm       w     1.92 nm rms (rel 1.42e-05) | l     22.6 nm (rel 3.26e-07) | e     99.9 nm (rel 2.65e-16)
+    Seg 5 Ty +100 nm       w     2.24 nm rms (rel 1.10e-05) | l     14.5 nm (rel 5.14e-07) | e      100 nm (rel 2.23e-16)
+    Seg 5 Tz +100 nm       w     70.4 nm rms (rel 4.07e-07) | l      100 nm (rel 8.00e-09) | e     99.9 nm (rel 1.33e-16)
+    Seg 6 Rx +100 nrad     w     31.6 nm rms (rel 2.23e-05) | l     91.2 nm (rel 8.96e-08) | e     74.4 nm (rel 4.33e-08)
+    Seg 6 Ry +100 nrad     w     27.4 nm rms (rel 1.80e-05) | l     65.7 nm (rel 1.23e-07) | e     66.8 nm (rel 5.02e-08)
+    Seg 6 Rz +100 nrad     w  0.00965 nm rms (rel 2.96e-03) | l       11 nm (rel 4.43e-07) | e     66.8 nm (rel 5.10e-08)
+    Seg 6 Tx +100 nm       w     1.92 nm rms (rel 1.52e-05) | l     22.6 nm (rel 3.66e-07) | e     99.9 nm (rel 2.65e-16)
+    Seg 6 Ty +100 nm       w     2.24 nm rms (rel 1.20e-05) | l     14.5 nm (rel 5.87e-07) | e      100 nm (rel 2.23e-16)
+    Seg 6 Tz +100 nm       w     70.4 nm rms (rel 4.14e-07) | l      100 nm (rel 1.33e-08) | e     99.9 nm (rel 1.33e-16)
+    Seg 7 Rx +100 nrad     w     33.9 nm rms (rel 3.63e-05) | l     91.2 nm (rel 9.15e-08) | e     74.4 nm (rel 4.39e-08)
+    Seg 7 Ry +100 nrad     w     25.7 nm rms (rel 5.05e-05) | l     65.7 nm (rel 1.28e-07) | e     66.8 nm (rel 4.99e-08)
+    Seg 7 Rz +100 nrad     w   0.0105 nm rms (rel 2.76e-03) | l       11 nm (rel 4.19e-07) | e     66.8 nm (rel 5.63e-08)
+    Seg 7 Tx +100 nm       w      1.8 nm rms (rel 1.61e-05) | l     22.6 nm (rel 3.74e-07) | e     99.9 nm (rel 2.65e-16)
+    Seg 7 Ty +100 nm       w      2.4 nm rms (rel 1.14e-05) | l     14.5 nm (rel 5.99e-07) | e      100 nm (rel 1.32e-16)
+    Seg 7 Tz +100 nm       w     70.4 nm rms (rel 3.68e-07) | l      100 nm (rel 9.77e-09) | e     99.9 nm (rel 2.65e-16)
+    hub e8 Rx +100 nrad    w     20.4 nm rms (rel 2.59e-06) | l     20.1 nm (rel 1.68e-07) | e        0 nm (rel     null)
+    hub e8 Ry +100 nrad    w     20.9 nm rms (rel 2.62e-06) | l     23.2 nm (rel 1.80e-07) | e        0 nm (rel     null)
+    hub e8 Rz +100 nrad    w   0.0824 nm rms (rel 6.62e-04) | l     3.36 nm (rel 1.06e-06) | e        0 nm (rel     null)
+    hub e8 Tx +100 nm      w     12.5 nm rms (rel 4.48e-06) | l     31.6 nm (rel 2.47e-07) | e        0 nm (rel     null)
+    hub e8 Ty +100 nm      w     12.3 nm rms (rel 4.78e-06) | l     33.1 nm (rel 2.47e-07) | e        0 nm (rel     null)
+    hub e8 Tz +100 nm      w     1.17 nm rms (rel 4.81e-05) | l     99.9 nm (rel 1.33e-08) | e        0 nm (rel     null)
+    aft e9 Rx +100 nrad    w 5.79e-06 nm rms (rel     null) | l       15 nm (rel 4.75e-07) | e        0 nm (rel     null)
+    aft e9 Ry +100 nrad    w     2.96 nm rms (rel 1.33e-05) | l     17.1 nm (rel 4.83e-07) | e        0 nm (rel     null)
+    aft e9 Rz +100 nrad    w     2.02 nm rms (rel 1.96e-05) | l     14.9 nm (rel 3.58e-08) | e        0 nm (rel     null)
+    aft e9 Tx +100 nm      w     2.58 nm rms (rel 1.54e-05) | l       74 nm (rel 5.16e-08) | e        0 nm (rel     null)
+    aft e9 Ty +100 nm      w 5.42e-06 nm rms (rel     null) | l     6.17 nm (rel 1.18e-06) | e        0 nm (rel     null)
+    aft e9 Tz +100 nm      w 5.56e-06 nm rms (rel     null) | l     73.9 nm (rel 6.01e-08) | e        0 nm (rel     null)
+
+[2z] z: segment MonZernike pokes (100 nm figure), 56 modes;
+     linear l/e = dmdz (dmet_dfig at the mount points) -- the
+     engine METcalc/Hx are RIGID, their bars read zero
+    Seg 1 Z4 +100 nm       w     21.7 nm rms (rel 1.18e-04) | l mdl     73.8 nm | e_pist mdl     86.1 nm
+    Seg 1 Z5 +100 nm       w     33.8 nm rms (rel 3.09e-04) | l mdl       51 nm | e_pist mdl     87.4 nm
+    Seg 1 Z6 +100 nm       w     21.4 nm rms (rel 1.21e-04) | l mdl     70.8 nm | e_pist mdl     92.9 nm
+    Seg 1 Z7 +100 nm       w     18.9 nm rms (rel 1.98e-04) | l mdl     32.7 nm | e_pist mdl     89.2 nm
+    Seg 1 Z8 +100 nm       w     21.9 nm rms (rel 2.71e-04) | l mdl     21.8 nm | e_pist mdl     78.4 nm
+    Seg 1 Z9 +100 nm       w     22.2 nm rms (rel 4.62e-04) | l mdl     22.9 nm | e_pist mdl     70.3 nm
+    Seg 1 Z10 +100 nm      w     13.8 nm rms (rel 2.73e-04) | l mdl     56.7 nm | e_pist mdl     16.2 nm
+    Seg 1 Z11 +100 nm      w     13.5 nm rms (rel 3.17e-04) | l mdl       56 nm | e_pist mdl     84.3 nm
+    Seg 2 Z4 +100 nm       w     35.4 nm rms (rel 1.32e-04) | l mdl      135 nm | e_pist mdl     86.2 nm
+    Seg 2 Z5 +100 nm       w       52 nm rms (rel 3.64e-04) | l mdl      256 nm | e_pist mdl     87.9 nm
+    Seg 2 Z6 +100 nm       w     30.3 nm rms (rel 1.51e-04) | l mdl      115 nm | e_pist mdl       93 nm
+    Seg 2 Z7 +100 nm       w     26.7 nm rms (rel 4.17e-04) | l mdl     63.4 nm | e_pist mdl     89.5 nm
+    Seg 2 Z8 +100 nm       w     47.2 nm rms (rel 8.67e-04) | l mdl      409 nm | e_pist mdl     78.3 nm
+    Seg 2 Z9 +100 nm       w     32.2 nm rms (rel 6.63e-04) | l mdl      190 nm | e_pist mdl     71.1 nm
+    Seg 2 Z10 +100 nm      w     34.9 nm rms (rel 3.16e-04) | l mdl      230 nm | e_pist mdl     16.5 nm
+    Seg 2 Z11 +100 nm      w     35.9 nm rms (rel 4.82e-04) | l mdl      316 nm | e_pist mdl     84.8 nm
+    Seg 3 Z4 +100 nm       w     35.4 nm rms (rel 1.32e-04) | l mdl      135 nm | e_pist mdl     86.2 nm
+    Seg 3 Z5 +100 nm       w       52 nm rms (rel 3.64e-04) | l mdl      256 nm | e_pist mdl     87.9 nm
+    Seg 3 Z6 +100 nm       w     30.3 nm rms (rel 1.51e-04) | l mdl      115 nm | e_pist mdl       93 nm
+    Seg 3 Z7 +100 nm       w     26.7 nm rms (rel 4.10e-04) | l mdl     63.4 nm | e_pist mdl     89.5 nm
+    Seg 3 Z8 +100 nm       w     47.3 nm rms (rel 9.20e-04) | l mdl      409 nm | e_pist mdl     78.3 nm
+    Seg 3 Z9 +100 nm       w     32.2 nm rms (rel 6.63e-04) | l mdl      190 nm | e_pist mdl     71.1 nm
+    Seg 3 Z10 +100 nm      w     34.9 nm rms (rel 3.16e-04) | l mdl      230 nm | e_pist mdl     16.5 nm
+    Seg 3 Z11 +100 nm      w     35.9 nm rms (rel 4.59e-04) | l mdl      316 nm | e_pist mdl     84.8 nm
+    Seg 4 Z4 +100 nm       w     36.7 nm rms (rel 1.12e-04) | l mdl      135 nm | e_pist mdl     86.2 nm
+    Seg 4 Z5 +100 nm       w     57.5 nm rms (rel 2.67e-04) | l mdl      256 nm | e_pist mdl     87.9 nm
+    Seg 4 Z6 +100 nm       w     32.6 nm rms (rel 1.19e-04) | l mdl      114 nm | e_pist mdl       93 nm
+    Seg 4 Z7 +100 nm       w     27.3 nm rms (rel 2.84e-04) | l mdl     63.4 nm | e_pist mdl     89.5 nm
+    Seg 4 Z8 +100 nm       w       62 nm rms (rel 9.36e-04) | l mdl      409 nm | e_pist mdl     78.4 nm
+    Seg 4 Z9 +100 nm       w     35.3 nm rms (rel 2.69e-04) | l mdl      190 nm | e_pist mdl     71.1 nm
+    Seg 4 Z10 +100 nm      w     40.9 nm rms (rel 1.84e-04) | l mdl      230 nm | e_pist mdl     16.5 nm
+    Seg 4 Z11 +100 nm      w       46 nm rms (rel 5.46e-04) | l mdl      316 nm | e_pist mdl     84.8 nm
+    Seg 5 Z4 +100 nm       w     35.4 nm rms (rel 9.25e-05) | l mdl      135 nm | e_pist mdl     86.2 nm
+    Seg 5 Z5 +100 nm       w       52 nm rms (rel 2.95e-04) | l mdl      256 nm | e_pist mdl     87.9 nm
+    Seg 5 Z6 +100 nm       w     30.3 nm rms (rel 1.14e-04) | l mdl      114 nm | e_pist mdl       93 nm
+    Seg 5 Z7 +100 nm       w     26.7 nm rms (rel 3.03e-04) | l mdl     63.4 nm | e_pist mdl     89.5 nm
+    Seg 5 Z8 +100 nm       w     47.2 nm rms (rel 8.84e-04) | l mdl      409 nm | e_pist mdl     78.3 nm
+    Seg 5 Z9 +100 nm       w     32.2 nm rms (rel 5.25e-04) | l mdl      190 nm | e_pist mdl       71 nm
+    Seg 5 Z10 +100 nm      w     34.9 nm rms (rel 2.51e-04) | l mdl      230 nm | e_pist mdl     16.5 nm
+    Seg 5 Z11 +100 nm      w     35.9 nm rms (rel 4.10e-04) | l mdl      316 nm | e_pist mdl     84.8 nm
+    Seg 6 Z4 +100 nm       w     35.4 nm rms (rel 9.29e-05) | l mdl      135 nm | e_pist mdl     86.2 nm
+    Seg 6 Z5 +100 nm       w       52 nm rms (rel 2.95e-04) | l mdl      256 nm | e_pist mdl     87.9 nm
+    Seg 6 Z6 +100 nm       w     30.3 nm rms (rel 1.14e-04) | l mdl      114 nm | e_pist mdl       93 nm
+    Seg 6 Z7 +100 nm       w     26.7 nm rms (rel 3.08e-04) | l mdl     63.4 nm | e_pist mdl     89.5 nm
+    Seg 6 Z8 +100 nm       w     47.3 nm rms (rel 8.01e-04) | l mdl      409 nm | e_pist mdl     78.3 nm
+    Seg 6 Z9 +100 nm       w     32.2 nm rms (rel 5.25e-04) | l mdl      190 nm | e_pist mdl       71 nm
+    Seg 6 Z10 +100 nm      w     34.9 nm rms (rel 2.51e-04) | l mdl      230 nm | e_pist mdl     16.5 nm
+    Seg 6 Z11 +100 nm      w     35.9 nm rms (rel 4.54e-04) | l mdl      316 nm | e_pist mdl     84.8 nm
+    Seg 7 Z4 +100 nm       w     36.7 nm rms (rel 1.08e-04) | l mdl      135 nm | e_pist mdl     86.2 nm
+    Seg 7 Z5 +100 nm       w     57.5 nm rms (rel 2.67e-04) | l mdl      256 nm | e_pist mdl     87.9 nm
+    Seg 7 Z6 +100 nm       w     32.6 nm rms (rel 1.19e-04) | l mdl      114 nm | e_pist mdl       93 nm
+    Seg 7 Z7 +100 nm       w     27.3 nm rms (rel 2.97e-04) | l mdl     63.4 nm | e_pist mdl     89.5 nm
+    Seg 7 Z8 +100 nm       w       62 nm rms (rel 8.43e-04) | l mdl      409 nm | e_pist mdl     78.4 nm
+    Seg 7 Z9 +100 nm       w     35.3 nm rms (rel 2.69e-04) | l mdl      190 nm | e_pist mdl     71.1 nm
+    Seg 7 Z10 +100 nm      w     40.9 nm rms (rel 1.84e-04) | l mdl      230 nm | e_pist mdl     16.5 nm
+    Seg 7 Z11 +100 nm      w       46 nm rms (rel 5.87e-04) | l mdl      316 nm | e_pist mdl     84.8 nm
+
+[2g] grid: influence pokes (100 nm) on <HERE>/s4_grid.in (harvest basis og.sgb):
+     linear l/e = dmdgrid (dmet_dfig at the mount points; engine bars rigid-zero)
+     exit pupil: placed by the finder, as in the harvest; engine baseline less the grid harvest's nominal map:
+     0 nm rms, 0 nm PV (mean removed, 666 rays)
+    Seg 1 G1 +100 nm       w     53.4 nm rms (rel 5.77e-03) | l mdl      233 nm | e_pist mdl      224 nm
+    Seg 1 G2 +100 nm       w     53.8 nm rms (rel 5.06e-03) | l mdl      178 nm | e_pist mdl      240 nm
+    Seg 1 G3 +100 nm       w     53.8 nm rms (rel 6.13e-03) | l mdl      250 nm | e_pist mdl      273 nm
+    Seg 1 G4 +100 nm       w     48.9 nm rms (rel 9.58e-03) | l mdl      211 nm | e_pist mdl      283 nm
+    Seg 1 G5 +100 nm       w     52.9 nm rms (rel 7.64e-03) | l mdl      325 nm | e_pist mdl      286 nm
+    Seg 1 G6 +100 nm       w     55.2 nm rms (rel 7.48e-03) | l mdl      215 nm | e_pist mdl      329 nm
+    Seg 2 G1 +100 nm       w     68.1 nm rms (rel 6.58e-03) | l mdl      203 nm | e_pist mdl      240 nm
+    Seg 2 G2 +100 nm       w     67.7 nm rms (rel 7.47e-03) | l mdl      317 nm | e_pist mdl      181 nm
+    Seg 2 G3 +100 nm       w     68.1 nm rms (rel 6.80e-03) | l mdl      222 nm | e_pist mdl      195 nm
+    Seg 2 G4 +100 nm       w     67.4 nm rms (rel 1.14e-02) | l mdl      210 nm | e_pist mdl      266 nm
+    Seg 2 G5 +100 nm       w     66.3 nm rms (rel 1.48e-02) | l mdl      475 nm | e_pist mdl      220 nm
+    Seg 2 G6 +100 nm       w     67.3 nm rms (rel 7.72e-03) | l mdl      215 nm | e_pist mdl      293 nm
+    Seg 3 G1 +100 nm       w     68.3 nm rms (rel 5.95e-03) | l mdl      203 nm | e_pist mdl      240 nm
+    Seg 3 G2 +100 nm       w     67.7 nm rms (rel 7.47e-03) | l mdl      317 nm | e_pist mdl      181 nm
+    Seg 3 G3 +100 nm       w     68.1 nm rms (rel 6.80e-03) | l mdl      222 nm | e_pist mdl      195 nm
+    Seg 3 G4 +100 nm       w     68.1 nm rms (rel 1.20e-02) | l mdl      210 nm | e_pist mdl      266 nm
+    Seg 3 G5 +100 nm       w     66.6 nm rms (rel 1.39e-02) | l mdl      475 nm | e_pist mdl      220 nm
+    Seg 3 G6 +100 nm       w     67.3 nm rms (rel 7.72e-03) | l mdl      215 nm | e_pist mdl      293 nm
+    Seg 4 G1 +100 nm       w     67.4 nm rms (rel 5.24e-03) | l mdl      209 nm | e_pist mdl      243 nm
+    Seg 4 G2 +100 nm       w     67.6 nm rms (rel 2.98e-03) | l mdl      296 nm | e_pist mdl      150 nm
+    Seg 4 G3 +100 nm       w     63.2 nm rms (rel 6.76e-03) | l mdl      223 nm | e_pist mdl      204 nm
+    Seg 4 G4 +100 nm       w     66.9 nm rms (rel 7.35e-03) | l mdl      122 nm | e_pist mdl      237 nm
+    Seg 4 G5 +100 nm       w     64.9 nm rms (rel 5.24e-03) | l mdl      369 nm | e_pist mdl      260 nm
+    Seg 4 G6 +100 nm       w     64.9 nm rms (rel 6.51e-03) | l mdl      264 nm | e_pist mdl      286 nm
+    Seg 5 G1 +100 nm       w     68.1 nm rms (rel 4.64e-03) | l mdl      203 nm | e_pist mdl      240 nm
+    Seg 5 G2 +100 nm       w     67.8 nm rms (rel 5.19e-03) | l mdl      317 nm | e_pist mdl      181 nm
+    Seg 5 G3 +100 nm       w     68.1 nm rms (rel 4.04e-03) | l mdl      222 nm | e_pist mdl      195 nm
+    Seg 5 G4 +100 nm       w     67.5 nm rms (rel 8.55e-03) | l mdl      210 nm | e_pist mdl      266 nm
+    Seg 5 G5 +100 nm       w     66.4 nm rms (rel 7.80e-03) | l mdl      475 nm | e_pist mdl      220 nm
+    Seg 5 G6 +100 nm       w     67.3 nm rms (rel 4.46e-03) | l mdl      215 nm | e_pist mdl      293 nm
+    Seg 6 G1 +100 nm       w     68.3 nm rms (rel 5.21e-03) | l mdl      203 nm | e_pist mdl      240 nm
+    Seg 6 G2 +100 nm       w     67.8 nm rms (rel 5.19e-03) | l mdl      317 nm | e_pist mdl      181 nm
+    Seg 6 G3 +100 nm       w     68.1 nm rms (rel 4.04e-03) | l mdl      222 nm | e_pist mdl      195 nm
+    Seg 6 G4 +100 nm       w       68 nm rms (rel 7.33e-03) | l mdl      210 nm | e_pist mdl      266 nm
+    Seg 6 G5 +100 nm       w     66.5 nm rms (rel 9.15e-03) | l mdl      475 nm | e_pist mdl      220 nm
+    Seg 6 G6 +100 nm       w     67.3 nm rms (rel 4.46e-03) | l mdl      215 nm | e_pist mdl      293 nm
+    Seg 7 G1 +100 nm       w     67.4 nm rms (rel 5.20e-03) | l mdl      209 nm | e_pist mdl      243 nm
+    Seg 7 G2 +100 nm       w     67.6 nm rms (rel 2.98e-03) | l mdl      296 nm | e_pist mdl      150 nm
+    Seg 7 G3 +100 nm       w     63.2 nm rms (rel 6.76e-03) | l mdl      223 nm | e_pist mdl      204 nm
+    Seg 7 G4 +100 nm       w     66.9 nm rms (rel 5.05e-03) | l mdl      122 nm | e_pist mdl      237 nm
+    Seg 7 G5 +100 nm       w     64.9 nm rms (rel 5.08e-03) | l mdl      369 nm | e_pist mdl      260 nm
+    Seg 7 G6 +100 nm       w     64.9 nm rms (rel 6.51e-03) | l mdl      264 nm | e_pist mdl      286 nm
+
+[3] worst engine-vs-linear agreement per channel:
+    x     ( 54 pokes): w 2.98e-03 (Seg 2 Rz +100 nrad), l 1.18e-06, e 5.74e-08
+    z     ( 56 pokes): w 9.36e-04 (Seg 4 Z8 +100 nm), l     null, e     null
+    grid  ( 42 pokes): w 1.48e-02 (Seg 2 G5 +100 nm), l     null, e     null
+    (4 poke(s) below the 0.001 nm response floor -- no physical
+     response, engine delta is FD noise; rel = null)
+    (rel = engine-vs-linear residual over the engine response;
+     at these poke sizes this measures the linearization error.
+     z/grid l/e: the LINEAR side shows the dmdz/dmdgrid figure-
+     sensing model (mode shape at each mount point); the ENGINE
+     METcalc/Hx hold met and sensor points RIGID, so its bars
+     read zero -- a known engine-model gap, not a failure.)
+    dmdz: |l| model up to 409.5 nm, |e_piston| up to 92.97 nm per 100 nm figure
+    dmdgrid: |l| model up to 475.5 nm, |e_piston| up to 329.4 nm per 100 nm figure
+    NOTE (grid w rel): the truth is a plain forward poke at 100 nm;
+    the harvest Jacobian is central-FD at 1e-06 (BaseUnits).  The
+    engine's grid-surface response is NOT proportional across
+    sub-um amplitudes on metre-based prescriptions (central FD at
+    the harvest delta reproduces the Jacobian to ~2e-5; forward
+    100 nm deviates ~15-25% on e2e, <5% on the mm fixture) --
+    flagged for engine review (FreeForm grid intersection path,
+    2026-07-19).  x and z channels do not show this.
+    control u = bodies [1  2  3  4  5  6  7  8] -> dwdu 3326 x 48 (multi-field stack) for the simulator
+
+artifacts: s6_compare.mat, frames in s6_frames/, s6_compare.gif, this report
+next stage: run_simulator (single-step static estimator + controller over a time history).

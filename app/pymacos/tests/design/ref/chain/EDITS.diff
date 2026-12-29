@@ -1,0 +1,49 @@
+--- e2e_pie.in
++++ e2e_pie.in (record)
+@@ -13,7 +13,7 @@
+          Obscratn=0.0E+00
+          ApStop=  0.0000000000000000E+00  0.0000000000000000E+00  0.0000000000000000E+00
+          GridType=  Pie
+-         nGridpts=  128
++         nGridpts=  32
+             xGrid=  -1.0  0.0000000000000000E+00  0.0000000000000000E+00
+             yGrid=  0.0000000000000000E+00  1.0000000000000000E+00  0.0000000000000000E+00
+ 
+--- e2e_params.m
++++ e2e_params.m (record)
+@@ -161,11 +161,11 @@
+     'meas_config',    2, ...    % edge sensors: 1 inner edges, 2 all
+     'emit_apertures', true, ... % declare physical PolyApVec boundaries
+     'ap_pad',         0, ...    % 0 = physical edge (gap rays clip)
+-    'grid_npts',      128, ...  % segmented-source sampling (e5-corpus
++    'grid_npts',      32, ...  % segmented-source sampling (e5-corpus
+     ...                         % density; the parent's 41 gives only
+     ...                         % ~50 rays/segment at 2 rings -- Dave
+     ...                         % 2026-07-18: sampling seemed coarse)
+-    'model_size',     512);     % segmented stages need the big model
++    'model_size',     128);     % segmented stages need the big model
+ 
+ % ================= stages 4-7: wavefront piston =====================
+ % One switch for the thread (macos.piston, PLAN 1.2 (www), Dave 2026-10-27):
+--- s4_jacobians.m
++++ s4_jacobians.m (record)
+@@ -40,7 +40,7 @@
+     'fov_rad', FOV, ...
+     'zmodes_fig', 4:11, ...               % dwdz figure modes / segment
+     'zmodes_grid', 4:9, ...               % dwdgrid pokes / segment
+-    'ng', 256, ...                        % grid size (model 512)
++    'ng', 64, ...                        % grid size (model 512)
+     'model_size', P.seg.model_size, ...
+     'piston', char(P.piston), ...          % its ANALYSES; the saved columns keep piston
+     'out_dir', here, 'name', 's4');
+--- s5_met.m
++++ s5_met.m (record)
+@@ -84,7 +84,7 @@
+ % AS-BUILT for future same-tiling builds (Dave 2026-07-19); consume it
+ % via run_met(..., 'preset', <file>)
+ if isfield(art, 'preset_file') && isfile(art.preset_file)
+-    pdir = fullfile(fileparts(which('run_met')), 'presets');
++    pdir = fullfile(here, 'presets');
+     if ~exist(pdir, 'dir'), mkdir(pdir); end
+     copyfile(art.preset_file, fullfile(pdir, sprintf('%s_met.mat', v)));
+     fprintf('preset promoted: design/runners/presets/%s_met.mat\n', v);

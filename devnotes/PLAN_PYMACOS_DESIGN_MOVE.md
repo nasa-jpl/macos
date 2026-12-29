@@ -178,14 +178,51 @@ follows that commit is local):
 - Not done: the MATLAB manual's PDF is not rebuilt after four small corrections of its sources; the Python
   manual's Sections 3 to 7 wait for slices 4 to 6.
 
-Questions for Dave:
-1. **The runners' import name.** Recommended: `pymacos.design.runners` (`from pymacos.design.runners import
+Dave's answers, 2026-12-29 ("Recommendations accepted"):
+1. **The runners' import name** is `pymacos.design.runners` (`from pymacos.design.runners import
    run_sensitivities`), the twin of MATLAB's `design/runners`.
-2. **The chain's reference data.** Recommended: remake the MATLAB references on the repository's own
-   seven-segment deck at model size 128, where one Jacobian is under 2 MB, so that the whole set is about 10 MB
-   and every test runs from a fresh checkout; keep ONE comparison at model size 512 as a check a user runs after
-   making the big files locally (it is skipped when they are absent). The alternative, fetching 170 MB from
-   somewhere outside the repository, makes the tests depend on a place that can disappear.
-3. **The order.** Slices 1 and 2 need nothing new and give the manual its first designed telescope in Python;
-   slice 4 is the largest step and unlocks 6 and 7; `e2e2` and `zoom_5x5` are last because each needs the most
-   new library code for one example.
+2. **The chain's reference data** are remade small: MATLAB runs at engine model size 128 on the repository's own
+   seven-segment deck, about 10 MB in all, so that every test runs from a fresh checkout; ONE comparison at model
+   size 512 is kept as a check a user runs after making the big files locally (skipped when they are absent).
+3. **The order**: slice 4 (the analysis chain) next, then slice 5 (segmentation); `zoom_5x5` and `e2e2` last.
+
+### Slice 4, the analysis chain: the plan (2026-12-29)
+
+The chain was written outside this repository against the MATLAB runners: twelve modules, 7,411 lines, 121
+tests. Three surveys of 2026-12-29 (the package, its tests and data, the MATLAB runners) give this.
+
+**What comes in**, as the sub-package `app/pymacos/src/pymacos/design/runners/`:
+
+| Module | Lines | Ports | Agreement with MATLAB, as measured where it was written |
+|---|---|---|---|
+| `sensitivities` | 344 | `run_sensitivities.m`; it drives the multi-field drivers that are today scripts under `app/pymacos/tests/sensitivities`, which move into the package with it | bit for bit |
+| `grid` | 413 | the grid-influence channel (`segment_grid_basis`, `grid_augment_rx`) | with the sensitivities |
+| `met`, `met_layout`, `met_layout_opt` | 708, 597, 712 | `run_met.m`, `edge_sensors`, `add_met`, `seg_boundary`, `met_layout_opt` | products to 1.5e-11, merits to four digits; the layout search makes the same 1,029,696 evaluations |
+| `compare` | 840 | `run_compare.m` | table to 4e-14, pokes to 2e-9 |
+| `simulate` | 976 | `run_simulator.m` and the scenario builder of `s7_simulate.m` | 8e-7 relative |
+| `budget` | 1,631 | `run_budget.m` and `+budget/` | total to 1.3e-9 |
+
+**What stays out:** the workbook writer (1,101 lines: it needs `xlsxwriter` and LibreOffice, which the package's
+rule of numpy, scipy and matplotlib does not allow); the chain's own `paths` and `session` modules (the package
+has both; the chain's session refuses a larger model size where the package's restarts the engine, and that
+difference is settled when the first module comes in).
+
+**What the chain does not do**, by its own README, and so will not after the move: the surface channel, element
+groups and source channels, the configuration axis, per-element pages and figures, the movie and the PSF panel
+of the simulator, the spot metric and the spreadsheet of the budget, hexagonal tiling in `seg_boundary`. Its
+polygon offset is not MATLAB's `polybuffer` (launchers differ by 4e-7 m, and by 7e-5 m on two segments), and its
+Monte Carlo draws are numpy's.
+
+**The small record** (`tests/design/ref/chain/`, made by `make_chain_ref.sh` there): stages 4 to 7 of the MATLAB
+example in a scratch copy, with four edits that the record keeps as a diff: the deck's ray grid 128 to 32, the
+model size 512 to 128, the grid-influence basis 256 to 64, and the promoted preset written beside the script and
+not into the library. A Jacobian's 59,750 rows are five fields times the rays of the grid, so the ray grid is what
+shrinks the data. Stage 7 runs as the variant that also saves the simulator's inputs and a third scenario.
+
+**Steps**, each one a written spec, a builder, a measuring run on the Mac BEFORE the review, a review, and a
+commit: (a) the small record; (b) `sensitivities`, `grid` and the drivers; (c) the three metrology modules; (d)
+`compare`; (e) `simulate`; (f) `budget`, with a small record of its own on the seven-hexagon deck at model size
+128; (g) the one comparison at model size 512; (h) the end-to-end stages 4 to 7 as templates (slice 6) and the
+manual's Sections 4 to 7. In every step: the private names and pointers of the working copy are removed (about
+fifty lines in the package, twenty-five in its tests), the engine goes through `pymacos.design.session`, and the
+manual's tool tests and reference are regenerated with the gates.

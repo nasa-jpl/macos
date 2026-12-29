@@ -1,0 +1,86 @@
+==== run_simulator: <HERE>/e2e_pie.in ====
+[0] 9 bodies (7 segments), T = 50 frames, dt = 10 s
+    states: x 54x50, z 56x50, g 42x50;  sim Rx <HERE>/s4_grid.in
+    OPD reference chief (the harvest's), piston removed on both sides
+  UNITS ---------------------------------------------------------------
+    deck                 BaseUnits = m (1 m), WaveUnits = m (1 m)
+    wavefront (OPD)      m, printed as nm (SI on any deck)
+    rotations            rad
+    translations         m
+    inputs               ts.x rad and m; ts.z, ts.g BaseUnits of the surface; meas_noise, state_prior SI; wavelengths in WaveUnits
+    The sensitivities file holds the OPD in the deck's BaseUnits; it is converted on load.
+  ---------------------------------------------------------------------
+[1] baseline on <HERE>/s4_grid.in: 666 rays in pupil; psf @ elt 17, peak 1.15e+05;
+    COMPOSE band [4.85e-07 5e-07 5.15e-07] WaveUnits, 128 px @ 2.08 um; (grid Rx: no metrology) engine l model-only
+    exit pupil: placed by the finder, as in the harvest; engine baseline less the harvest's nominal map:
+    0 nm rms, 0 nm PV (mean removed)
+[2] channels in motion: 48 rigid, 21 zernike, 42 grid
+[3] pass 1 (uncorrected): 10 20 30 40 50 done
+    initial wavefront control @ frame 2 (t=20 s): uncorrected w rms 100.8 um (PV 496.3) -> predicted residual 22.67 nm (PV 281)
+    (u on 8 bodies, ridge 0.0003, 21/48 directions with sv > lam, |u| max 0.000138)
+    wfc iteration 2: engine residual 2131 nm rms (PV 7054) -> update |du| max 5.806e-06
+    wfc iteration 3: engine residual 19.79 nm rms (PV 127.3) -> update |du| max 5.26e-06
+[3b] metrology loop ON (RBCS weighted-LS estimator + pose-error controller):
+     R_meas = (H'N^-1 H + Rx^-1)^-1 H'N^-1, kp 0.5, rho 0; sensor sigma [1e-12 1e-09] m;
+     state prior sigma 2.1e-11..2.1e-08 m (auto from drift stats); loop senses figure: 0; meas bias: 0
+     WF-maintenance recontrol at t = 400 s (reset ridge 1e-05)
+
+[4]   t(s)  rms_unc(nm)  pv_unc(nm) rms_corr(nm) pv_corr(nm)   w_rel   S_unc  S_corr  S_bb   |l|max(nm) |e|max(nm)  l_rel
+         0    1.008e+05   4.962e+05    1.008e+05   4.962e+05     null   0.000   0.000   0.009           0          0  null
+        10    1.008e+05   4.962e+05    1.008e+05   4.962e+05     null   0.000   0.000   0.009           0          0  null
+        20    1.008e+05   4.963e+05         19.6       125.7  2.11e-02   0.000   0.941   2.062           0          0  null
+        30    1.008e+05   4.962e+05         19.9       134.4  2.11e-02   0.000   0.940   2.084        11.4       20.1  null
+        40    1.008e+05   4.962e+05        20.02       134.8  2.11e-02   0.000   0.939   2.080        16.1       15.4  null
+        50    1.008e+05   4.962e+05        20.13       131.8  2.11e-02   0.000   0.938   2.087          12       14.9  null
+        60    1.008e+05   4.962e+05        20.17       118.1  2.11e-02   0.000   0.938   2.072        14.8         24  null
+        70    1.008e+05   4.962e+05        20.16       121.1  2.11e-02   0.000   0.938   2.071        11.9       17.4  null
+        80    1.008e+05   4.962e+05        20.41         124  2.11e-02   0.000   0.937   2.077        13.6         15  null
+        90    1.008e+05   4.962e+05        20.88       136.6  2.11e-02   0.000   0.934   2.081        20.1       16.6  null
+       100    1.008e+05   4.962e+05        20.93       133.2  2.11e-02   0.000   0.933   2.056        19.5       10.5  null
+       110    1.008e+05   4.962e+05        21.52       149.7  2.11e-02   0.000   0.930   2.033        29.5       16.9  null
+       120    1.008e+05   4.962e+05         22.4       151.3  2.11e-02   0.000   0.924   2.037        19.3       24.1  null
+       130    1.008e+05   4.962e+05        22.48       156.5  2.11e-02   0.000   0.924   2.033        21.9       15.9  null
+       140    1.008e+05   4.962e+05        22.74       153.2  2.11e-02   0.000   0.922   2.057        22.3       13.1  null
+       150    1.008e+05   4.962e+05        23.23         167  2.11e-02   0.000   0.919   2.025        9.77       14.7  null
+       160    1.008e+05   4.962e+05        23.93       172.5  2.11e-02   0.000   0.914   1.998          13       11.4  null
+       170    1.008e+05   4.962e+05        25.01       185.5  2.11e-02   0.000   0.907   2.012          21       16.9  null
+       180    1.008e+05   4.962e+05        25.64       190.1  2.11e-02   0.000   0.903   2.032        19.5       11.7  null
+       190    1.008e+05   4.962e+05        26.35       201.6  2.11e-02   0.000   0.898   1.989        11.3       9.82  null
+       200    1.008e+05   4.962e+05        27.15       215.9  2.11e-02   0.000   0.893   1.983        12.2       12.5  null
+       210    1.008e+05   4.962e+05           28       213.7  2.11e-02   0.000   0.886   1.970        14.6       25.8  null
+       220    1.008e+05   4.962e+05         28.6       225.5  2.11e-02   0.001   0.882   1.963        18.7       9.89  null
+       230    1.008e+05   4.962e+05        29.72       232.5  2.11e-02   0.001   0.874   1.921          13       13.2  null
+       240    1.008e+05   4.962e+05        30.78       248.4  2.11e-02   0.000   0.866   1.923        15.7       12.8  null
+       250    1.008e+05   4.962e+05        31.78       249.2  2.11e-02   0.000   0.857   1.925        17.9       22.6  null
+       260    1.008e+05   4.962e+05        32.81       262.1  2.11e-02   0.000   0.849   1.871        19.9         14  null
+       270    1.008e+05   4.962e+05        33.24       266.6  2.11e-02   0.000   0.846   1.886        15.9       14.3  null
+       280    1.008e+05   4.962e+05        34.56       285.7  2.11e-02   0.000   0.835   1.870        18.9       15.5  null
+       290    1.008e+05   4.962e+05         35.4       277.1  2.11e-02   0.000   0.827   1.831        13.4         19  null
+       300    1.008e+05   4.962e+05        36.52       292.9  2.11e-02   0.000   0.818   1.796        13.8       16.5  null
+       310    1.008e+05   4.962e+05        37.82       312.8  2.11e-02   0.000   0.808   1.783        21.3       22.7  null
+       320    1.008e+05   4.962e+05        38.17       313.5  2.11e-02   0.000   0.805   1.782        11.4       10.7  null
+       330    1.008e+05   4.962e+05        39.45         322  2.11e-02   0.000   0.794   1.746        16.6       12.2  null
+       340    1.008e+05   4.962e+05        40.44       328.3  2.11e-02   0.001   0.786   1.737        16.2       12.4  null
+       350    1.008e+05   4.962e+05        41.18       331.9  2.11e-02   0.001   0.779   1.736          14       13.1  null
+       360    1.008e+05   4.962e+05         42.5       341.4  2.11e-02   0.001   0.766   1.691        17.6       15.2  null
+       370    1.008e+05   4.962e+05        43.82       353.7  2.11e-02   0.000   0.754   1.671        13.1       18.8  null
+       380    1.008e+05   4.962e+05        44.69       360.5  2.11e-02   0.000   0.748   1.648        20.2       12.7  null
+       390    1.008e+05   4.962e+05        45.63       366.2  2.11e-02   0.000   0.739   1.631        10.9       16.3  null
+       400    1.008e+05   4.962e+05        25.57       180.5  2.11e-02   0.000   0.903   1.990          19       23.2  null
+       410    1.008e+05   4.962e+05        26.13         185  2.11e-02   0.000   0.898   1.969        11.2       11.5  null
+       420    1.008e+05   4.962e+05        26.74       177.7  2.11e-02   0.000   0.894   1.958        10.9       12.1  null
+       430    1.008e+05   4.962e+05        27.33         199  2.11e-02   0.000   0.890   1.973        9.76       13.4  null
+       440    1.008e+05   4.963e+05        28.11       199.3  2.11e-02   0.000   0.883   1.969          13       16.4  null
+       450    1.008e+05   4.963e+05        28.69       197.3  2.11e-02   0.000   0.879   1.952        17.2       17.9  null
+       460    1.008e+05   4.962e+05        29.46       205.6  2.11e-02   0.000   0.873   1.962        24.6       13.1  null
+       470    1.008e+05   4.962e+05        30.01       212.6  2.11e-02   0.000   0.869   1.946        10.4       13.2  null
+       480    1.008e+05   4.962e+05        30.37       224.6  2.11e-02   0.000   0.866   1.911        13.2         11  null
+       490    1.008e+05   4.962e+05        31.33       226.7  2.11e-02   0.000   0.858   1.914        12.1       13.9  null
+       500    1.008e+05   4.962e+05        32.39       239.3  2.11e-02   0.000   0.849   1.903        26.2         22  null
+
+[5] final: rms WFE 1.008e+05 nm (PV 4.962e+05) uncorrected vs 32.39 nm (PV 239.3) corrected;
+    Strehl 0.0001 uncorrected vs 0.8493 corrected (1.9026 broadband); worst w_rel 2.11e-02
+    m bars are the LINEAR measurement model (grid Rx declares no metrology;
+    the engine METcalc/Hx hold met/sensor points rigid for figure states)
+
+artifacts: s7B_sim.mat, frames in s7B_sim_frames/, s7B_sim.gif, this report
