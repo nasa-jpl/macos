@@ -44,15 +44,23 @@ Fields, seeds and pupils | seeds.py | seidel_seed
 Fields, seeds and pupils | seeds.py | seidel_seed_nflip
 Fields, seeds and pupils | recipes.py | tma_conic_recipe
 Fields, seeds and pupils | seeds.py | tma_layout
+Reports and helpers | runners/met_layout.py | add_met
 Reports and helpers | reports.py | aoi_report
 Reports and helpers | rxtext.py | append_rx
 Reports and helpers | drawframe.py | assert_draw_frame_global
 Reports and helpers | beam.py | beam_focus
 Reports and helpers | reports.py | design_report
+Reports and helpers | runners/met_layout.py | dldx_analytic
+Reports and helpers | runners/met.py | dmet_dx
+Reports and helpers | runners/met_layout.py | edge_sensors
 Reports and helpers | runners/grid.py | find_grid_elts
 Reports and helpers | reports.py | fold_station_report
+Reports and helpers | runners/met.py | met_bodies
+Reports and helpers | runners/met_layout_opt.py | met_layout_opt
 Reports and helpers | offner.py | offner_layout
 Reports and helpers | reports.py | packaging_report
+Reports and helpers | runners/met_layout.py | seg_boundary
+Reports and helpers | runners/met.py | seg_from_rx
 Reports and helpers | runners/grid.py | segment_grid_basis
 Reports and helpers | strict.py | strict_refs
 Reports and helpers | strict.py | strict_rungs
