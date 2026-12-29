@@ -55,8 +55,10 @@ run('<path-to>/macos/app/mmacos/templates/80_end_to_end/e2e/s1_telescope.m')
 
 `s1_telescope.m` works in eight steps, each printed as it runs: (1) the first-order Korsch layout
 in closed form from the f-numbers and the feed magnification (`macos.design.tma_layout`); (2) the
-90° fold after the secondary, and a sweep of the off-axis field bias for the least bias at which the
-folded design clears its own beams -- here %pin:ch01_bias_arcmin%; (3) a CALIB solve of the three
+90° fold after the secondary, and a sweep of the off-axis field bias. The stage looks for a bias at
+which the folded design clears its own beams; in this run its test flags the fold mirror at every
+bias of the sweep, and it takes the bias with the best solved wavefront, %pin:ch01_bias_arcmin% (the
+finished design's clearance is in the report below); (3) a CALIB solve of the three
 conics at that bias; (4) a freeform refinement, Zernike departures on the three powered mirrors
 under the sphere-plus-Zernike solve rules; (5) the primary's central hole sized from the measured
 beam (%pin:ch01_hole_r_m% in radius, the secondary's shadow as its floor) and the focal plane
