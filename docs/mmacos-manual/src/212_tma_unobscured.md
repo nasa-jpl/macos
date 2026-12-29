@@ -1,5 +1,7 @@
 ### `tma_unobscured`: visible-band unobscured TMA: the coronagraph / imager / spectrometer front end
 
+**Order of the scripts:** run `tma_unobscured_search.m` first, then `tma_unobscured.m` (it needs the geometry file the search writes and stops with an error without it).
+
 An eccentric-pupil (unobscured) three-mirror anastigmat for a **visible
 telescope** — 500 nm center wavelength — built with the same
 finder-then-demo approach as `../tma_centered`: a

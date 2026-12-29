@@ -15,9 +15,9 @@ run(fullfile(pwd,'example_bench_ifo.m'));
 
 ![](media/p2_bench_ifo_fig.png)
 
-**FIGURE 55** The surface the interferometer recovers (`ifo_surface_recovery.png`): the fitted truth model (tilt plus sphere) and the residual after the fit, in nm.
+**FIGURE 55** The surface the interferometer recovers (`ifo_surface_recovery.png`). Left: the fitted truth model (tilt plus sphere) in nm; right: the residual after that fit in nm. Both are maps over the engine's grid, the axes being grid pixel indices, not millimeters; white holds no ray, and each panel has its own color bar.
 
-**The number it reproduces.** With the test optic a flat (the injected sphere radius is effectively infinite), the phase-shifted interferometer recovers it to a post-fit residual of %pin:p2_bench_ifo_resid% nm rms surface, at a median fringe visibility of %pin:p2_bench_ifo_vis%; the two phase-recovery algorithms (de Groot 7-frame and Hariharan 5-frame) agree to the floor of the arithmetic, printed as a bound.
+**The number it reproduces.** The test optic carries a weak sphere (the script's `P.R_FIG`, about 13 nm of sag at the edge of the beam) and no tilt. The phase-shifted interferometer recovers it to a post-fit residual of %pin:p2_bench_ifo_resid% nm rms surface, at a median fringe visibility of %pin:p2_bench_ifo_vis%; the two phase-recovery algorithms (de Groot 7-frame and Hariharan 5-frame) agree to %pin:p2_bench_ifo_agree% rad rms, a number that is zero but for rounding, printed as a bound.
 
 **Adapt it.** *"Using templates/40_benches/bench_ifo, make the test optic a 5 m radius sphere with 20 urad of tilt and rerun, and tell me the recovered radius and tilt errors and the post-fit residual."*
 
