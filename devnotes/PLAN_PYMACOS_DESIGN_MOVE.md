@@ -144,34 +144,39 @@ Facts that shape the work:
   configuration axis, per-element pages and figures, the movie and the PSF panel of the simulator, and several
   options of the budget.
 
-**State, 2026-12-29, 05:00** (branch head `dd9e5b11`, local; nothing is pushed):
+**State, 2026-12-29, 08:15** (the branch was pushed this morning at `e98ea2cd`, with no pull request; what
+follows that commit is local):
 - Slice 1 is done: `templates/80_end_to_end/e2e/s1_telescope.py` and `e2e_params.py`, held to MATLAB's record by a
-  replay of the fitted focal-plane normal and, free-running, by measured bounds (15 tests, 24 minutes). The
-  manual's Section 1 has not yet gained its design half.
+  replay of the fitted focal-plane normal and, free-running, by measured bounds (16 tests, 20 minutes). The
+  Python manual's Section 1 designs the telescope with it before analyzing it.
 - Slice 2 is done: `beam_focus` (`design/beam.py`), MATLAB's `fminbnd` followed point for point
   (`design/mlfminbnd.py`), the two bench examples (`templates/40_benches`; the layout example's text and decks
   byte-equal to MATLAB's), MATLAB's complex arithmetic for ordinary values (`mlmath.cmul`, `cdiv`, `cabs`,
-  `cangle`, `csum`, `cmean`), and the viewer demo (`templates/60_visualization/view_rx_demo`, five pictures, its
-  metrology deck byte-equal to the one MATLAB's demo wrote). Their manual pages are not written yet.
-- Slice 3 is half done: `offner_layout` (`design/offner.py`, equal to MATLAB in every recorded case) and
-  `zern_jacobian_solve` (`design/zernsolve.py`, within 6e-7 after a solve). MATLAB's record of the stage is made
-  (70 minutes; about twenty singular-value solves of up to 29,200 by 90, and decisions taken from them: a rank, a
-  step scale, whether a second field-center pass runs). The stage script (577 lines) is being ported; if the
-  Python run leaves MATLAB's path at one of those decisions, the port stops there and reports the line.
+  `cangle`, `csum`, `cmean`), and the viewer demo (`templates/60_visualization/view_rx_demo`). The manual has
+  pages 220 and 222 for the bench examples and a row for the viewer demo.
+- Slice 3 is done: `offner_layout`, `zern_jacobian_solve`, and the instrument stage
+  `templates/80_end_to_end/e2e/s2_instrument.py` (14 tests, one real run of 31 minutes against MATLAB's 70). Started
+  from MATLAB's own stage-1 output, the Python run takes MATLAB's path through every printed decision and its
+  numbers are within 5e-5 of their scale. The distortion-solve branch, which no recorded run takes, uses numpy's
+  solve and matrix norm, and a test fails if a compared run enters it. The Python manual's Section 2 runs the stage
+  on the Python stage 1's own file and gets the record's printed decisions and its field table to the last
+  printed digit.
 - The second row on another machine: an Apple-silicon Mac failed 40 of the 440 new tests at first, every one a
-  machine difference (the stage-1 conics 3e-6 from MATLAB's, 21 iterations against 29). The five files now hold
-  bounds measured there, and the Mac passes 440 of 440. A review found that the suite's machine spread does not
-  check a number far below 1e-3 in its unit (fix list B61); stage 1's wavefront numbers in meters have bounds of
-  their own.
-- Pull request 134 (surface searches on a list of elements wrote outside their array) is merged into this branch
-  locally, after its own checks on both compilers.
-- Gates on the merged head, Linux, 2026-12-29: the binding's tests 7171 passed; the design suite 51, 420, 126,
-  2874 (3 skipped) and 1375 passed with 1 failed: one line of `beam.py` broke the package's own rule against a
-  power operator; it was changed to a product, and that test and the beam and bench tests then passed (204). The
-  MATLAB fast group: 885 pass, 0 fail.
-- Each piece was built from a written spec, read by a reviewer against the MATLAB source or the measurement, and
-  broken on purpose to see its tests fail. What they found is in the fix list (148 items; A71 to A73 and B56 to
-  B61 are new).
+  machine difference. The test files now hold bounds measured there, and the Mac passes them, stage 2 included
+  (30 passed for the two end-to-end stages). The suite's machine spread does not check a number far below 1e-3
+  in its unit (fix list B61); the two stages' wavefront numbers in meters have bounds of their own.
+- Pull request 134 (surface searches on a list of elements wrote outside their array) is merged into this
+  branch, after its own checks on both compilers.
+- Gates on the merged head of 2026-12-29 before the push, Linux: the binding's tests 7171 passed; the design
+  suite 51, 420, 126, 2874 (3 skipped) and 1375 passed with 1 failed (a power operator in `beam.py`, changed to a
+  product; that test and the beam and bench tests then passed); the MATLAB fast group 885 pass, 0 fail; the
+  manual's tool tests 155 passed. The whole design suite has not been rerun since stage 2 was added; its two
+  end-to-end test files were run for real on both machines.
+- Found on the way, in the fix list (150 items): A74 (stage 1's bias sweep finds no bias that clears and two of
+  its printed lines say otherwise), A75 (stage 2's report addendum describes the zigzag relay when the Offner
+  relay ran), B61.
+- Not done: the MATLAB manual's PDF is not rebuilt after four small corrections of its sources; the Python
+  manual's Sections 3 to 7 wait for slices 4 to 6.
 
 Questions for Dave:
 1. **The runners' import name.** Recommended: `pymacos.design.runners` (`from pymacos.design.runners import
