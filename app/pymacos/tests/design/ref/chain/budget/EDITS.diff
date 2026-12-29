@@ -1,0 +1,20 @@
+--- e5hex1/e5hex1.in
++++ e5hex1/e5hex1.in (record)
+@@ -21,7 +21,7 @@
+          ApStop=  0.0E+00  0.0E+00  0.0E+00
+ 
+          GridType=  Hex
+-         nGridpts=  256
++         nGridpts=  32
+             xGrid=  -1.0E+00  -8.256168163029683E-26  -2.881946477916146E-29
+             yGrid=  -8.256168666024237E-26  9.999999390765167E-01  3.490658433100967E-04
+ 
+--- e5hex1_budget/run_budget_e5hex1.m
++++ e5hex1_budget/run_budget_e5hex1.m (record)
+@@ -38,3 +38,6 @@
+ fprintf('post-WFC total %.4g nm (cov) / %.4g nm (MC %d draws, controller in the loop)\n', ...
+     art.cov.total * tonm, art.mc.total * tonm, art.mc.ndraw);
+ fprintf('artifacts in %s\n', here);
++
++% the record: what the Python tests need, stage by stage (budget_ref_save_all.m)
++budget_ref_save_all(ox, T, act, wfs, art, '<OUT>/ref');

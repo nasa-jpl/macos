@@ -1,0 +1,50 @@
+MACOS error budget: e5hex1
+metric=opd  base_units=  cbm=0.001  nw=2785  Nz=66
+piston removed (harvest opd_ref chief)
+control: 48 DOFs projected (post-WFC)
+
+group                    class               sigma        alpha      WFE(nm)
+PM Seg Tilt              angle               5e-08    3.227e-08    1.614e-09
+PM Seg Clocking          angle               1e-07    1.258e-11    1.258e-12
+PM Seg Decenter          length_si           1e-07    8.333e-10    8.333e-11
+PM Seg Piston            length_si       1.155e-07     5.47e-08    6.317e-09
+SM Tilt                  angle               5e-08    1.701e-08    8.503e-10
+SM Clocking              angle               1e-07    2.818e-11    2.818e-12
+SM Decenter              length_si           1e-07     3.63e-09     3.63e-10
+SM Despace               length_si       1.155e-07     5.84e-11    6.744e-12
+Lens Tilt                angle               5e-08     0.003198    0.0001599
+Lens Clocking            angle               1e-07    0.0006047    6.047e-05
+Lens Decenter            length_si           1e-07     0.001621    0.0001621
+Lens Despace             length_si       1.155e-07      0.01148     0.001326
+FPA Tilt                 angle               5e-08     0.003434    0.0001717
+FPA Clocking             angle               1e-07       0.1126      0.01126
+FPA Decenter             length_si           1e-07     0.001628    0.0001628
+FPA Despace              length_si       1.155e-07    0.0003031      3.5e-05
+WFS Sensing Error        wfs                 3e-06       0.1313       0.3938
+PM Seg Tilt Actuator     act             6.619e-10         1903         1.26
+PM Seg Clocking Actuator act             6.619e-10       0.7674     0.000508
+PM Seg Decenter Actuator act                 1e-09         36.8       0.0368
+PM Seg Piston Actuator   act                 1e-09         1834        1.834
+SM Tilt Actuator         act             1.626e-09        770.3        1.252
+SM Clocking Actuator     act             1.626e-09       0.6716     0.001092
+SM Decenter Actuator     act                 1e-09        86.64      0.08664
+SM Despace Actuator      act                 1e-09        12.81      0.01281
+pre-WFC TOTAL                                                          235.6
+TOTAL (RSS)                                                            2.585
+
+Monte-Carlo (1000 draws) total: 2.591 nm  (cov 2.585 nm)
+
+summary                      preWFC    postWFC     preMET    postMET      Total
+Primary Mirror WFE            232.2   6.52e-09          0          0   6.52e-09
+Secondary Mirror WFE           39.5  9.245e-10          0          0  9.245e-10
+Lens WFE                    0.08606   0.001347          0          0   0.001347
+Detector WFE                  1.486    0.01126          0          0    0.01126
+WFC WFE                           0      2.585          0          0      2.585
+Everything Else               39.53      2.585          0          0      2.585
+TOTAL                         235.6      2.585          0          0      2.585
+Design WFE                      NaN        NaN        NaN        NaN          0
+Payload WFE                     NaN        NaN        NaN        NaN      2.585
+WFE Requirement                 NaN        NaN        NaN        NaN        NaN
+WFE Margin                      NaN        NaN        NaN        NaN        NaN
+
+method: Redding 2014, linearized ray-trace covariance budget.
