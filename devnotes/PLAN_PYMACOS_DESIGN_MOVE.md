@@ -144,7 +144,7 @@ Facts that shape the work:
   configuration axis, per-element pages and figures, the movie and the PSF panel of the simulator, and several
   options of the budget.
 
-**State, 2026-12-29, 08:15** (the branch was pushed this morning at `e98ea2cd`, with no pull request; what
+**State, 2026-12-29, 08:11** (the branch was pushed this morning at `e98ea2cd`, with no pull request; what
 follows that commit is local):
 - Slice 1 is done: `templates/80_end_to_end/e2e/s1_telescope.py` and `e2e_params.py`, held to MATLAB's record by a
   replay of the fitted focal-plane normal and, free-running, by measured bounds (16 tests, 20 minutes). The
