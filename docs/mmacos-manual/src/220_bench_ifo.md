@@ -19,5 +19,5 @@ run(fullfile(pwd,'example_bench_ifo.m'));
 
 **The number it reproduces.** The test optic carries a weak sphere (the script's `P.R_FIG`, about 13 nm of sag at the edge of the beam) and no tilt. The phase-shifted interferometer recovers it to a post-fit residual of %pin:p2_bench_ifo_resid% nm rms surface, at a median fringe visibility of %pin:p2_bench_ifo_vis%; the two phase-recovery algorithms (de Groot 7-frame and Hariharan 5-frame) agree to %pin:p2_bench_ifo_agree% rad rms, a number that is zero but for rounding, printed as a bound.
 
-**Adapt it.** *"Using templates/40_benches/bench_ifo, make the test optic a 5 m radius sphere with 20 urad of tilt and rerun, and tell me the recovered radius and tilt errors and the post-fit residual."*
+**Adapt it.** *"Using templates/40_benches/bench_ifo, make the injected sphere twice as weak (P.R_FIG = -4e7) and rerun, and tell me the recovered radius, its error and the post-fit residual. Then tell me what the example would need before it could measure a 5 m sphere with 20 urad of tilt."*
 

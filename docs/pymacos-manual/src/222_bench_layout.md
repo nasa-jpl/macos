@@ -4,7 +4,8 @@
 The Python port of the library's example of the same name. A 13-element folded test bench (point source, baffle,
 collimating lens L1, beam-splitter, test mirror, beam-splitter again, two folds, imaging lens L2, focal mask, detector)
 is laid out sequentially with `pymacos.design.bench.Bench`, written as a deck, loaded, and checked against the engine
-(the bench's chief ray and the engine's agree to 1e-6 mm).
+(the bench's chief ray and the engine's must agree within 1e-6 mm, the bar the script enforces; the run prints
+the difference).
 
 **Run it.** From the repository root:
 
