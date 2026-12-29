@@ -19,15 +19,15 @@ python app/pymacos/templates/10_telescopes/tma_onaxis/tma_onaxis.py --out DIR
 
 ![](media/p2_tma_onaxis_fig.png)
 
-**FIGURE 35** The recommended design, the YZ and XZ planes with real rays (`tma_onaxis_layout.png`): the convex secondary before the primary's focus, the tertiary behind the primary, the focal plane biased out of the beam.
+**FIGURE 38** The recommended design, the YZ and XZ planes with real rays (`tma_onaxis_layout.png`): the convex secondary before the primary's focus, the tertiary behind the primary, the focal plane biased out of the beam.
 
 ![](media/p2_tma_onaxis_layout.png)
 
-**FIGURE 36** The final design (`tma_onaxis.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 39** The final design (`tma_onaxis.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_tma_onaxis_wfe.png)
 
-**FIGURE 37** The wavefront of the final design at its exit pupil, at the field the deck holds, %pin:p2_tma_onaxis_wfe_field% off axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_tma_onaxis_wfe_wvl%; its rms and peak to valley are %pin:p2_tma_onaxis_wfe_rms_waves% and %pin:p2_tma_onaxis_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
+**FIGURE 40** The wavefront of the final design at its exit pupil, at the field the deck holds, %pin:p2_tma_onaxis_wfe_field% off axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_tma_onaxis_wfe_wvl%; its rms and peak to valley are %pin:p2_tma_onaxis_wfe_rms_waves% and %pin:p2_tma_onaxis_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
 
 **The number it reproduces.** The least off-axis bias that clears the focal plane, %pin:p2_tma_onaxis_bias%, is diffraction-limited at %pin:p2_tma_onaxis_wfe% waves rms at %pin:p2_tma_onaxis_wfe_wvl% (the template's own figure: piston and tilt removed, N - 1 in the divisor, read at the design field; the map's figures below use the convention stated with them). The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, at the field the deck holds, %pin:p2_tma_onaxis_wfe_field% off axis, is %pin:p2_tma_onaxis_wfe_rms% rms (%pin:p2_tma_onaxis_wfe_rms_waves%) and %pin:p2_tma_onaxis_wfe_pv% peak to valley (%pin:p2_tma_onaxis_wfe_pv_waves%), both over the same %pin:p2_tma_onaxis_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 

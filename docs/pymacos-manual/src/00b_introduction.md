@@ -8,8 +8,8 @@ and the build stops if a number moves (*How this manual is made*, below).
 
 The manual is a companion to the *mmacos Manual*, which does the same for MATLAB, and it keeps that
 manual's section numbers, so that a section here and the section of the same number there treat the
-same subject. Sections appear here as Python comes to cover them. This draft holds SECTION 1, the
-example pages of SECTION 9, the tool templates of SECTION 10 and the reference, SECTION 11.
+same subject. Sections appear here as Python comes to cover them. This draft holds SECTION 1, SECTION 2
+(part of it), the example pages of SECTION 9, the tool templates of SECTION 10 and the reference, SECTION 11.
 
 ### The three voices
 
@@ -49,8 +49,8 @@ with its documentation, in these groups:
 
 Python holds the design layer of the *mmacos Manual* (`pymacos.design`: the telescope, lens and bench
 builders, their solves and their reports) and part of its template library: the telescope, lens and
-camera designers, two bench examples and the first stage of the end-to-end example (SECTIONS 1 and
-9). Segmentation, the sensitivity harvest, metrology, the control loop and the error budget are being
+camera designers, two bench examples and the first two stages of the end-to-end example (SECTIONS 1, 2
+and 9). Segmentation, the sensitivity harvest, metrology, the control loop and the error budget are being
 ported. Until a section of this manual covers a subject, the section of the same number in the
 *mmacos Manual* is the reference for it, and a prescription made there can be analyzed here, as the
 second half of SECTION 1 does.
