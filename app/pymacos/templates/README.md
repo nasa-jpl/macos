@@ -92,6 +92,19 @@ engine at a time).
 Tests: `app/pymacos/tests/design/test_bench_example_*.py` (with `bench_common.py`) against two recorded MATLAB runs
 (`app/pymacos/tests/design/ref/benches/templates/`; `ref/benches/README.md` says how they were made).
 
+## Visualization (`60_visualization/`)
+
+The MATLAB library's prescription-viewer demo, `templates/60_visualization/view_rx_demo/view_rx_demo.m`:
+`python 60_visualization/view_rx_demo/view_rx_demo.py --out DIR [--model N] [--nrays N]`. It reads five stock decks
+where the repository keeps them and writes five pictures, the met deck and a copy of `flat.txt` into `DIR`. The folder's
+README has the details.
+
+| Folder | Script | Shows | Python s |
+|---|---|---|---|
+| `60_visualization/view_rx_demo/` | `view_rx_demo.py` | `pymacos.view.view_rx` on a Cassegrain, a coronagraph train and a plain deck with met keywords added; `pymacos.view.view_std` on a hex-segmented and a pie-segmented primary | 21 |
+
+Tests: `app/pymacos/tests/design/test_view_rx_demo.py`.
+
 ## Tests
 
 Each template is tested by running it in a new process (`app/pymacos/tests/design/d5t_common.py`, the shared harness) and comparing what
