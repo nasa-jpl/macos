@@ -23,7 +23,10 @@ W, M, rms = t.wavefront()               # the wavefront at the exit pupil (metre
 | `bench.py`, `interferometers.py`, `coating.py`, `ideal_lens.py`, `prop_layout.py` | the class `Bench`, a Twyman-Green and a point-source reference interferometer, thin films and a polarizing cube, an ideal lens, a diffraction layout | `Bench.m`, `twyman_green.m`, `psri_bench.m`, `thinfilm_rt.m`, `pbs_macneille.m`, `ideal_lens*.m`, `prop_layout.m` |
 | `oi/` | the offset imager's closure, score, gates and solver | `templates/10_telescopes/offset_imager/oi_*.m` |
 | `confocal.py`, `seeds.py`, `fields.py`, `fieldzone.py`, `pupilq.py`, `reports.py`, `recipes.py`, `geometry.py`, `strict.py`, `lm.py`, `neldermead.py`, `drawframe.py`, `rxtext.py` | the helpers the classes and the templates call | `design/src/*.m` |
-| `mlab.py`, `mlmath.py`, `mlsolve.py`, `mltext.py`, `mlfzero.py` | MATLAB's arithmetic and text, reproduced: sums and products in MATLAB's order, its elementary functions and powers, its small linear solves, `sprintf` and `num2str`, `fzero`'s path | built-in functions |
+| `beam.py` | `beam_focus`: the focus of the beam that leaves an element, read from the engine's rays | `+macos/beam_focus.m` |
+| `offner.py` | `offner_layout`: the chief-path chain parameters of a concentric Offner relay (closed form, one bisection) | `offner_layout.m` |
+| `zernsolve.py` | `zern_jacobian_solve`: a Zernike figure solve on a built telescope by a wavefront Jacobian and a truncated SVD | `zern_jacobian_solve.m` |
+| `mlab.py`, `mlmath.py`, `mlsolve.py`, `mltext.py`, `mlfzero.py`, `mlfminbnd.py` | MATLAB's arithmetic and text, reproduced: sums and products in MATLAB's order, its elementary functions and powers, its small linear solves, `sprintf` and `num2str`, `fzero`'s and `fminbnd`'s paths | built-in functions |
 | `session.py`, `paths.py`, `errors.py` | the engine session and its model size; where the repository is; `DesignError` and `DesignWarning`, which carry MATLAB's identifiers | |
 
 The worked examples are in `app/pymacos/templates/`, in the same thread folders as `app/mmacos/templates/`:

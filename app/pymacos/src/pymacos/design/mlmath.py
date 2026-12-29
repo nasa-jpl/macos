@@ -1512,3 +1512,108 @@ asind = _vec(_asind)
 acosd = _vec(_acosd)
 atand = _vec(_atand)
 atan2d = _vec(_atan2d)
+
+
+# ---------------------------------------------------------------- complex arithmetic
+# Rules read off a record of MATLAB itself (tests/design/ref/mlab/mlab_complex.mat, made by export_mlab_complex.m:
+# 6000 pairs, the first 5500 "ordinary" (sizes 1e-150 to 1e150), the last 500 "special" (zeros and signed zeros,
+# Inf, NaN, 1e300, 1e-300)).  MATLAB's array and scalar forms agree in every pair of the record, and so do these
+# functions (a Python scalar or a numpy array).  The special values are not forced: each docstring says how many of
+# the 500 disagree, and the rule is the one the ordinary pairs show.
+def _cparts(z):
+    z = np.asarray(z)
+    if z.dtype.kind == "c":
+        return z.real, z.imag, True
+    return np.asarray(z, dtype=float), None, False
+
+
+def _cout(re, im):
+    out = np.empty(np.shape(re), dtype=complex)
+    out.real = re
+    out.imag = im
+    return out if out.ndim else complex(out)
+
+
+def cmul(a, b):
+    """MATLAB's `a.*b` (and `a*b`) for complex numbers: with both complex, re = ar*br - ai*bi and
+    im = ar*bi + ai*br, each product rounded and no fused multiply-add (numpy's product differs from it in the last
+    bit on a machine that fuses); with one of them real, the other's parts each times it.  Record: 5500 of 5500
+    ordinary pairs equal (both complex; conj(a).*b too, with the parts of conj(a) negated; complex times real too);
+    special pairs equal: 438 of 500 for a.*b, 432 of 500 for conj(a).*b, 419 of 500 for complex times real (the
+    others, Inf and NaN parts and signed zeros, are not reproduced).  Returns a complex number or array."""
+    ar, ai, ac = _cparts(a)
+    br, bi, bc = _cparts(b)
+    with np.errstate(all="ignore"):
+        if ac and bc:
+            return _cout(ar * br - ai * bi, ar * bi + ai * br)
+        if ac:
+            return _cout(ar * br, ai * br)
+        if bc:
+            return _cout(ar * br, ar * bi)
+        return ar * br
+
+
+def cdiv(a, b):
+    """MATLAB's `a./b` (and `a/b`) for complex numbers.  Both complex: Smith's algorithm, with |br| >= |bi|:
+    t = bi/br, d = br + bi*t, re = (ar + ai*t)/d, im = (ai - ar*t)/d; otherwise t = br/bi, d = br*t + bi,
+    re = (ar*t + ai)/d, im = (ai*t - ar)/d.  A complex `a` over a real `b`: each part over `b`.  A real `a` over a
+    complex `b`: with |br| >= |bi|, re = a/d, im = (-a*t)/d, otherwise re = (a*t)/d, im = -a/d (t and d as above;
+    this form and not Smith's with a zero imaginary part, which differs in 2 of the 5500 ordinary pairs).  Record:
+    5500 of 5500 ordinary pairs equal in each of the three forms; special pairs equal: 450 of 500 (complex over
+    complex), 470 of 500 (complex over real), 469 of 500 (real over complex); the others (Inf, NaN, signed zeros,
+    1e300) are not reproduced.  Returns a complex number or array."""
+    ar, ai, ac = _cparts(a)
+    br, bi, bc = _cparts(b)
+    with np.errstate(all="ignore"):
+        if not bc:
+            if ac:
+                return _cout(ar / br, ai / br)
+            return ar / br
+        big = np.abs(br) >= np.abs(bi)
+        t1 = bi / br
+        d1 = br + bi * t1
+        t2 = br / bi
+        d2 = br * t2 + bi
+        if ac:
+            re = np.where(big, (ar + ai * t1) / d1, (ar * t2 + ai) / d2)
+            im = np.where(big, (ai - ar * t1) / d1, (ai * t2 - ar) / d2)
+        else:
+            re = np.where(big, ar / d1, (ar * t2) / d2)
+            im = np.where(big, (-ar * t1) / d1, -ar / d2)
+        return _cout(re, im)
+
+
+def cabs(a):
+    """MATLAB's `abs` of complex numbers: `hypot` (fdlibm's, above) of the two parts; a real argument gives |a|.
+    Record: 5500 of 5500 ordinary and 500 of 500 special pairs equal (array form; the scalar form too).  Returns a
+    float or array."""
+    re, im, c = _cparts(a)
+    if not c:
+        return np.abs(re) if re.ndim else float(abs(re))
+    return hypot(re, im)
+
+
+def cangle(a):
+    """MATLAB's `angle` of complex numbers: `atan2(imag, real)` (fdlibm's, above).  Record: 5500 of 5500 ordinary and
+    500 of 500 special pairs equal.  Returns a float or array."""
+    re, im, c = _cparts(a)
+    return atan2(im if c else np.zeros_like(re), re)
+
+
+def csum(a):
+    """MATLAB's `sum` of a complex vector: the real parts and the imaginary parts each added by `mlab.msum`.
+    Record: equal for the 8 lengths 1 to 4000 (of ordinary numbers)."""
+    from .mlab import msum
+    a = np.asarray(a, dtype=complex).reshape(-1)
+    return complex(msum(a.real), msum(a.imag))
+
+
+def cmean(a):
+    """MATLAB's `mean` of a complex vector: `csum` with each part divided by the count.  Record: equal for the 8
+    lengths 1 to 4000 (of ordinary numbers)."""
+    a = np.asarray(a, dtype=complex).reshape(-1)
+    s = csum(a)
+    return complex(s.real / a.size, s.imag / a.size)
+
+
+__all__ += ["cmul", "cdiv", "cabs", "cangle", "csum", "cmean"]
