@@ -140,3 +140,14 @@ red on the pre-fix binary (dies before MACOS>).
   calls SpotDiag, not SPOTOUT as SPOT does -- not changed.
 - **RESET** sets the plot type back to its start-up value, GRAY (`iPloTyp = 2`, ArchInit).
   Gates: DOPD_identical.jou, LINEAR_MODEL.jou (`EXPECT-NOT: No device open`), SESSION_INFO.jou.
+
+## A line a journal reads gets an explicit format (VALIDATE's verdict, 2026-12-28)
+- **ifx wraps list-directed output at 80 columns; gfortran does not.**  `VALIDATE` printed its verdict
+  with `WRITE(*,*)' ',vfile(1:vlen),': OK'`.  With the repository under a long path the Intel build
+  split it (`...examples/Cassegrai` / `n.in: OK`) and `VALIDATE.jou`'s `EXPECT: Cassegrain\.in: OK`
+  failed with ifx only (122 of 123 journals from a work tree 42 characters deep; gfortran 123).  Both
+  verdict lines (`: OK` and `: <message>`) now use `'(1X,3A)'` / `'(1X,4A)'`, which prints what the
+  list-directed form printed when it fitted.  Gate: `VALIDATE.jou` from a deep work tree, both
+  compilers 123 of 123.  **A line that a journal `EXPECT`s, or that a user copies, and that can hold a
+  path: write it with an explicit format.**  Not swept: the other `WRITE(*,*)` lines that print a file
+  name (LOAD, SAVE, JOU) have no journal that reads the name on a long path.

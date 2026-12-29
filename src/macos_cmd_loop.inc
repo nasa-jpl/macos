@@ -312,9 +312,12 @@ C         ***next command: Validate a .in prescription file***
 	      ELSE
 	        CALL ValidatePrescription(vfile(1:vlen),vios,vmsg)
 	        IF (vios.EQ.0) THEN
-	          WRITE(*,*)' ',vfile(1:vlen),': OK'
+!-->  explicit format: list-directed output is wrapped at 80 columns by
+!     ifx, which split a long path and its verdict over two lines
+	          WRITE(*,'(1X,3A)')' ',vfile(1:vlen),': OK'
 	        ELSE
-	          WRITE(*,*)' ',vfile(1:vlen),': ',TRIM(vmsg)
+	          WRITE(*,'(1X,4A)')' ',vfile(1:vlen),': ',TRIM(vmsg)
+!<--
 	        END IF
 	      END IF
 	    END BLOCK
