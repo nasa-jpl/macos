@@ -92,10 +92,66 @@ records. Its parts, sizes measured 2026-12-27:
   directions the offset imager's Jacobian cannot resolve (A70); what is left of the load time (C12); a
   journal that fails under a long repository path (C13); MATLAB hanging with a long `TMPDIR` (C14).
 
-**Not done:** Windows and macOS builds of the changed engine; the offset imager's manual page (202), held: the
+**Not done:** a Windows build of the changed engine; the offset imager's manual page (202), held: the
 MATLAB page's default run ends far from the challenge record, undiagnosed; the MATLAB manual's example
 transcripts, stale since 2026-10-29; the second row of the sort (the end-to-end stages, the small sensitivity
 examples, the analysis chain with its trimmed data).
 
-**Before the branch is offered:** one whole run of the Python side on the merged head; a last scan of every
-commit; Dave's word.
+**Checked on 2026-12-28, evening, on the head that holds the fixes above:**
+- Linux, the whole Python side: the binding's tests 7141 passed; the design suite 597 + 2777 + 1043 = 4417
+  passed, 3 skipped (the telescope templates, the slices and helpers, everything else).
+- An Apple-silicon Mac, from a clean export of the tree, engine and binding built there with gfortran: the
+  binding's tests 7098 passed, 1 skipped; the design suite 3818 passed, 5 skipped outside the telescope
+  templates, and the templates 597 passed.
+- The text of every file the unpushed commits touch (comments, docstrings, Markdown, the manual's transcripts:
+  21,000 distinct lines) was read against a list: a person, a machine, a private project, a machine path, a
+  pointer to a working note, anything else not for a stranger. Nothing private was found. About eighty comment
+  lines that named the team's working roles or pointed at a working report were reworded. Names that the
+  public MATLAB library already carries (dated comments in templates, the challenge folders) were left as they
+  are.
+
+**Before the branch is offered:** Dave's word.
+
+## 7. The second row: what follows on the branch (plan of 2026-12-28, evening; slice 1 may start, the rest waits for Dave's answers below)
+
+Three read-only surveys of 2026-12-28 (the end-to-end example's stages, the Python analysis chain, the small
+examples) give the sizes below. "Ported" means a Python definition of the same name exists in `pymacos`.
+
+| Slice | What | Needs that is not ported yet | Known answers |
+|---|---|---|---|
+| 1 | End-to-end stage 1, the telescope (`s1_telescope.m`, 356 lines) as a Python template; the manual's Section 1 gains its design half | nothing: `tma_layout`, `Telescope`, `field_zone_lmon`, `wfe_field_diag`, `design_report`, `field_grid`, the viewers are ported | one recorded MATLAB run of the stage, by the recorder of the telescope templates |
+| 2 | Three small examples on ported classes: `view_rx_demo` (115 lines), `bench_layout` (304), `bench_ifo` (395) | `beam_focus` (163 lines) | one recorded MATLAB run each |
+| 3 | End-to-end stage 2, the instrument (`s2_instrument.m`, 577 lines) | `offner_layout` (127), `zern_jacobian_solve` (256) | a recorded MATLAB run |
+| 4 | The analysis chain comes into the package: the runners `run_sensitivities`, `run_met`, `run_compare`, `run_simulator`, `run_budget` and what they call (twelve modules, about 7,400 lines, 121 tests, written outside this repository against the MATLAB runners) | the multi-field sensitivity drivers move from `app/pymacos/tests/sensitivities` into the package; the chain's reference data must shrink (question 2) | the chain's own MATLAB references, remade small |
+| 5 | End-to-end stage 3, segmentation (`run_segmentation`, 275 lines) | the segment writer `segment_rx` and its footprint helpers | recorded MATLAB runs of the two variants (7 and 19 segments) |
+| 6 | End-to-end stages 4 to 7 as templates (thin drivers, 50 to 160 lines each, over the runners of slice 4) | `jac_fingerprint` (133), `dwdx_trans_per_metre` (54) | the committed fingerprints and recorded runs |
+| 7 | The one-file sensitivity examples (six drivers of 29 to 118 lines), `e5hex1` and `e5hex1_budget` | `dw_dgrid` (192), `find_grid_elts`, `mimg`; the chain refuses the surface channel today | recorded runs at model size 128 or 256 |
+| 8 | `zoom_5x5` (four drivers; model size 512) | the configuration axis and element groups of `run_sensitivities` (`configs_from_table`, 186; `group_exhibit`, 117), which the chain does not have | its stored reports |
+| 9 | `e2e2`, the gated design flow (four scripts, 1,294 lines) | `stage_score`, `strict_ladder_deck`, `strict_wfe_deck`, `pupil_gate`, `footprint_radius`, `through_hole_radius`, `param_table`, `zern_jacobian_solve` (about 1,280 lines) | its stored reports and decks |
+
+Every slice ends with its manual page (the Python manual's Sections 1 and 3 to 7 come from slices 1, 5 and 6) and
+the same improvement in the MATLAB manual where the Python page gains something.
+
+Facts that shape the work:
+- The decks stored in the MATLAB end-to-end folder are inputs of July and August 2026, not what its scripts write
+  today (its README says so). A Python stage is compared with a fresh MATLAB run of the same stage, not with
+  those decks.
+- The MATLAB stages 4 and 5 take 11 and 55 minutes at model size 512 and write 58 MB and 62 MB.
+- The chain's unit tests read two MATLAB reference files of 107 MB and 60 MB (Jacobians of a seven-segment mirror
+  at model size 512) and two harvests of more than 5 MB each; its working folders hold several GB, most of it the
+  same harvests stored twice.
+- What the chain does not do yet, by its own README: the surface channel, element groups and source channels, the
+  configuration axis, per-element pages and figures, the movie and the PSF panel of the simulator, and several
+  options of the budget.
+
+Questions for Dave:
+1. **The runners' import name.** Recommended: `pymacos.design.runners` (`from pymacos.design.runners import
+   run_sensitivities`), the twin of MATLAB's `design/runners`.
+2. **The chain's reference data.** Recommended: remake the MATLAB references on the repository's own
+   seven-segment deck at model size 128, where one Jacobian is under 2 MB, so that the whole set is about 10 MB
+   and every test runs from a fresh checkout; keep ONE comparison at model size 512 as a check a user runs after
+   making the big files locally (it is skipped when they are absent). The alternative, fetching 170 MB from
+   somewhere outside the repository, makes the tests depend on a place that can disappear.
+3. **The order.** Slices 1 and 2 need nothing new and give the manual its first designed telescope in Python;
+   slice 4 is the largest step and unlocks 6 and 7; `e2e2` and `zoom_5x5` are last because each needs the most
+   new library code for one example.
