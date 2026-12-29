@@ -21,7 +21,7 @@ Functions listed: 155. Functions with at least one finding: 5. Findings per rule
 
 ## The design layer (pymacos.design)
 
-Functions and methods listed: 160. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
+Functions and methods listed: 163. With at least one finding: 104. Findings per rule: none 3, one-line 23, param 63, returns 57. The rules are the table above's; a file is a path in `app/pymacos/src/pymacos/design`, and a method is shown as Class.method, with the file that defines it.
 
 | file | function | line | rules | detail |
 |---|---|---|---|---|
@@ -132,7 +132,7 @@ Functions and methods listed: 160. With at least one finding: 104. Findings per 
 
 ### MATLAB public names with no same-named Python definition
 
-102 of the 155 MATLAB public names of the design folders and the offset imager folder have no function or class of the same name in `pymacos.design` (for `offset_imager_params`, the name looked for is `params` in `oi/params.py`). A function may be ported under another name, for example `oi_deck.m` as `deck_text` of `oi/deck.py`, so this list is where to start looking, not a statement of what is missing. The reference does not list these names.
+100 of the 155 MATLAB public names of the design folders and the offset imager folder have no function or class of the same name in `pymacos.design` (for `offset_imager_params`, the name looked for is `params` in `oi/params.py`). A function may be ported under another name, for example `oi_deck.m` as `deck_text` of `oi/deck.py`, so this list is where to start looking, not a statement of what is missing. The reference does not list these names.
 
 - `add_met`
 - `afocal_first_order`
@@ -172,7 +172,6 @@ Functions and methods listed: 160. With at least one finding: 104. Findings per 
 - `met_bodies`
 - `met_layout_opt`
 - `met_view`
-- `offner_layout`
 - `oi_deck`
 - `oi_demo_show`
 - `oi_demo_step`
@@ -234,7 +233,6 @@ Functions and methods listed: 160. With at least one finding: 104. Findings per 
 - `tms_firstorder`
 - `tms_geom`
 - `tms_paraxial`
-- `zern_jacobian_solve`
 - `zern_seg_eval`
 
 ### Listed names with no docstring
@@ -247,4 +245,6 @@ Functions and methods listed: 160. With at least one finding: 104. Findings per 
 
 These went to the group Reports and helpers by default.
 
-None.
+- `beam_focus` (beam.py)
+- `offner_layout` (offner.py)
+- `zern_jacobian_solve` (zernsolve.py)

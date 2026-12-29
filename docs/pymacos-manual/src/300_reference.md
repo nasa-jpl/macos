@@ -4218,7 +4218,7 @@ Engine: traces (see :func:`std_scene`); leaves the ray history off.
 
 ### The design layer (pymacos.design)
 
-This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 58 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
+This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 61 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
 
 ### Design layer: the Telescope class
 
@@ -6157,6 +6157,25 @@ Raise \`DesignError(\'macos:design:drawFrame:plane\')\` for a plane that is not 
 \`DesignError(\'macos:design:drawFrame:notGlobal\')\` when the source frame\'s axes that \`draw\_rays\` uses for U and V
 are not the global ones.  \`caller\` names the caller in the message.
 
+#### beam\_focus
+
+```python
+pymacos.design.beam.beam_focus(elt, lam, *, allowed=0.25, index=float('nan'), min_radius=float('nan'), within=float('inf'))
+```
+
+The focus of the beam that leaves element \`elt\` (MATLAB \`macos.beam\_focus\`, beam\_focus.m): traces the loaded
+prescription to \`elt\` and reads the wave that leaves it against a PLANE wave along the chief ray.  \`lam\` is
+the wavelength in the prescription\'s base units.  Options \`allowed\` (waves, default 0.25), \`index\` (the medium
+behind \`elt\`; default: found from the trace), \`min\_radius\` (default 1000 wavelengths) and \`within\` (read only
+the rays inside this radius of the chief ray): see the MATLAB file\'s header.
+
+```text
+Returns a dict with MATLAB's fields: `rms`, `pv`, `defocus`, `rms_focus_out`, `pv_focus_out`, `radius`,
+`curvature`, `index`, `to_focus`, `allowed`, `collimated` (bool), `rays` (int), `elt` (int), `lam`, `chief_pos`,
+`chief_dir` (1-D arrays of 3).  Errors (DesignError): the argument checks, and `macos:beam_focus:noChief`,
+`:tooFew`, `:spot`, `:tooWide`.
+```
+
 #### design\_report
 
 ```python
@@ -6214,6 +6233,21 @@ Returns a list of dicts, one per station where both legs cross (empty when none)
 intervals, m; > 0: a fold fits between them).  Errors (`DesignError`): 'macos:design:fold_station_report:'
 + `noMirror`, `mirror`, `legs`, `trace`, `overlap`.
 ```
+
+#### offner\_layout
+
+```python
+pymacos.design.offner.offner_layout(R, h, *, fno=18)
+```
+
+Port of offner\_layout.m.  R: radius of the concave sphere (m, \> 0); h: ring radius of the object (m, \> 0,
+below R/2); fno: beam f/number for the clearance number (\> 0, default 18).
+Returns (legs, tilts, geom): legs = \[\|O-\>P1\| \|P1-\>P2\| \|P2-\>P3\| \|P3-\>I\|\] (m, along the chief), tilts = the signed
+tilts of the three mirror normals (degrees), geom a dict with MATLAB\'s fields O, P1, P2, P3, I (1-D arrays of
+(y, z), m), R, h, inc\_deg (incidence angles, as MATLAB computes them: the tilts in RADIANS, absolute values)
+and conv\_clear\_m.
+Raises DesignError: \`MATLAB:validators:mustBePositive\` / \`MATLAB:validation:IncompatibleSize\` (arguments),
+\`offner\_layout:ring\`, \`offner\_layout:bracket\`, and \'\' for the asserts (misses, closure invariants).
 
 #### packaging\_report
 
@@ -6310,6 +6344,25 @@ scaling, default `t.spec['wavelength']`; `quiet` suppresses the printed table.  
 exit pupil's reference sphere, centred by FEX on each field's chief ray (`Telescope.wavefront`); the nominal
 field is restored after every read.  A field with fewer than 6 lit samples gives NaN in every number.
 ```
+
+#### zern\_jacobian\_solve
+
+```python
+pymacos.design.zernsolve.zern_jacobian_solve(t, elts, *, modes=_MODES, type='BornWolf', lmon=_NAN, fields=((0.0, 0.0),), weights=None, iters=2, svd_rel=0.0001, lambda_rel=0.003, alphas=_ALPHAS, dstep=1.25e-07, quiet=False)
+```
+
+Port of zern\_jacobian\_solve.m.  \`t\`: a built Telescope; \`elts\`: the mirrors (MATLAB\'s numbers).
+Keyword-only: \`modes\` the Zernike mode list; \`type\` the Zernike type text; \`lmon\` the normalization radius (a
+scalar, or one per entry of \`elts\`; NaN inherits the one stored on the element\'s freeform, else the body
+radius); \`fields\` (K, 2) \[thx thy\] offsets in rad (the center is not implicit); \`weights\` per field (default
+ones); \`iters\` the number of linearize-solve-apply passes; \`svd\_rel\` the relative singular-value cutoff;
+\`lambda\_rel\` the Tikhonov damping relative to the largest singular value; \`alphas\` the line-search step
+fractions; \`dstep\` the poke size (m); \`quiet\` suppresses the prints.
+Returns a dict: \`wfe\` ((iters+1) x K, tilt-removed rms WFE per field in meters; row 0 before, row i after pass
+i), \`sv\` (singular values of the last pass), \`rank\`, \`modes\`, \`elts\`, \`fields\`, \`lmon\`, \`coef\` (a list, one
+array per entry of \`elts\`).  The coefficients are written to the elements\' \`freeform\`; the telescope is
+rebuilt with them.  Refusals: the argument checks (\`MATLAB:validators:\*\`, \`MATLAB:validation:\*\`) and \'\' for
+the asserts and the zero-Jacobian error.
 
 ### Design layer: the offset imager
 
