@@ -1119,7 +1119,7 @@
         if (.not. StatusChk1(iElt)) return
 
         ! find Grp. Members at Element(s) iElt
-        where (EltGrp(0, iElt(:)) > 0) nGrp(iElt(:)) = PASS
+        where (EltGrp(0, iElt(:)) > 0) nGrp(:) = PASS   ! nGrp(j) answers for iElt(j)
         ok = PASS
 
       end subroutine elt_grp_fnd
@@ -2036,7 +2036,7 @@
         if (all(GridTypeID /= GridTypeAll)) return
 
         ! find Grid Srfs. at Element(s) iElt
-        where (SrfType(iElt) == GridTypeID) IsGridSrf(iElt) = PASS
+        where (SrfType(iElt) == GridTypeID) IsGridSrf(:) = PASS   ! IsGridSrf(j) answers for iElt(j)
         ok = PASS
 
       end subroutine elt_srf_grid_fnd_type
@@ -2341,9 +2341,9 @@
       ! SMACOS and Rx status & range chk: 0 < iElt(j) <= nElt
       if (.not. StatusChk1(iElt)) return
 
-      ! find Zernike Srfs. at Element(s) iElt
-      where (EltID(iElt) == GratingElt)   Grating(iElt) = 1  ! Reflective   Grating
-      where (EltID(iElt) == TrGratingElt) Grating(iElt) = 2  ! Transmission Grating
+      ! find Gratings at Element(s) iElt: Grating(j) answers for iElt(j)
+      where (EltID(iElt) == GratingElt)   Grating(:) = 1  ! Reflective   Grating
+      where (EltID(iElt) == TrGratingElt) Grating(:) = 2  ! Transmission Grating
       ok = PASS
 
     end subroutine elt_srf_grating_fnd
@@ -2613,7 +2613,7 @@
         if (.not. StatusChk1(iElt)) return
 
         ! find Zernike Srfs. at Element(s) iElt
-        where (SrfType(iElt) == SrfType_Zernike) nZrn(iElt) = PASS
+        where (SrfType(iElt) == SrfType_Zernike) nZrn(:) = PASS   ! nZrn(j) answers for iElt(j)
         ok = PASS
 
       end subroutine elt_srf_zrn_fnd
@@ -3099,7 +3099,7 @@
 
         if (.not. StatusChk1(iElt)) return
 
-        where (SrfType(iElt) == SrfType_FreeForm) nFF(iElt) = PASS
+        where (SrfType(iElt) == SrfType_FreeForm) nFF(:) = PASS   ! nFF(j) answers for iElt(j)
         ok = PASS
 
       end subroutine elt_srf_ff_fnd

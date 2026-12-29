@@ -1658,14 +1658,14 @@ def elt_grating_fnd(srf: None | Surface = None
         n_elt = lib.api.n_elt()
         srf_ = np.arange(1, n_elt+1, dtype=np.int32)
     else:
-        srf_ = np.asarray_chkfinite(srf)
+        srf_ = np.atleast_1d(np.asarray_chkfinite(srf))
 
     ok, elt_grating = lib.api.elt_srf_grating_fnd(srf_)
     if not ok:
         raise Exception('MACOS threw an error')
 
-    jsrf = elt_grating.nonzero()[0]
-    return jsrf+1, elt_grating[jsrf]
+    found = elt_grating.nonzero()[0]   # positions in srf_, not Srf. IDs
+    return srf_[found], elt_grating[found]
 
 
 def elt_grating_params(srf: Surface, *,
@@ -2125,13 +2125,13 @@ def elt_zrn_fnd(srf: None | Surface = None) -> Tuple[int]:
         n_elt = lib.api.n_elt()
         srf_ = np.arange(1, n_elt+1, dtype=np.int32)
     else:
-        srf_ = np.asarray_chkfinite(srf)
+        srf_ = np.atleast_1d(np.asarray_chkfinite(srf))
 
     ok, n_elt_zrn = lib.api.elt_srf_zrn_fnd(srf_)
     if not ok:
         raise Exception('MACOS threw an error')
 
-    return n_elt_zrn.nonzero()[0]+1
+    return srf_[n_elt_zrn.nonzero()[0]]   # positions in srf_ -> Srf. IDs
 
 
 def elt_zrn_type(srf: int | np.int32,
@@ -2795,7 +2795,7 @@ def elt_grid_fnd(srf: None | Surface = None,
         n_elt = lib.api.n_elt()
         srf_ = np.arange(1, n_elt+1, dtype=np.int32)
     else:
-        srf_ = np.asarray_chkfinite(srf)
+        srf_ = np.atleast_1d(np.asarray_chkfinite(srf))
 
     if grid_srf_type is None:
         ok, n_elt_grid = lib.api.elt_srf_grid_fnd(srf_)
@@ -2805,7 +2805,7 @@ def elt_grid_fnd(srf: None | Surface = None,
     if not ok:
         raise Exception('MACOS threw an error')
 
-    return n_elt_grid.nonzero()[0]+1
+    return srf_[n_elt_grid.nonzero()[0]]   # positions in srf_ -> Srf. IDs
 
 
 
@@ -3243,13 +3243,13 @@ def elt_grp_fnd(srf: None | Surface = None
     if srf is None:
         srf = np.arange(lib.api.n_elt(), dtype=np.int32)+1
     else:
-        srf = np.asarray_chkfinite(srf)
+        srf = np.atleast_1d(np.asarray_chkfinite(srf))
 
     ok, n_elt_grp = lib.api.elt_grp_fnd(srf)
     if not ok:
         raise Exception('MACOS threw an error')
 
-    return n_elt_grp.nonzero()[0]+1
+    return srf[n_elt_grp.nonzero()[0]]   # positions in srf -> Srf. IDs
 
 
 def elt_grp(srf: Surface,
