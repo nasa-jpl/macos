@@ -73,7 +73,7 @@ def _std1(x):
     x = np.asarray(x, dtype=float).reshape(-1)
     n = x.size
     d = x - msum(x) / n
-    return math.sqrt(msum(np.abs(d) ** 2) / n)
+    return math.sqrt(msum(d * d) / n)                # |d|.^2 of a real d, without a power operator
 
 
 def beam_focus(elt, lam, *, allowed=0.25, index=float("nan"), min_radius=float("nan"), within=float("inf")):
