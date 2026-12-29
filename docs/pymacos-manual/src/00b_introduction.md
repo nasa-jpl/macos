@@ -8,8 +8,8 @@ and the build stops if a number moves (*How this manual is made*, below).
 
 The manual is a companion to the *mmacos Manual*, which does the same for MATLAB, and it keeps that
 manual's section numbers, so that a section here and the section of the same number there treat the
-same subject. Sections appear here as Python comes to cover them. This draft holds SECTION 1 and the
-reference, SECTION 11.
+same subject. Sections appear here as Python comes to cover them. This draft holds SECTION 1, the
+example pages of SECTION 9, the tool templates of SECTION 10 and the reference, SECTION 11.
 
 ### The three voices
 
@@ -47,11 +47,13 @@ with its documentation, in these groups:
 `pymacos.view` draws the loaded prescription with the engine's own rays: `view_rx` for one view,
 `view_std` for the four standard views.
 
-Python does not yet hold the design layer or the template library of the *mmacos Manual* (the
-telescope designers, segmentation, the sensitivity harvest, metrology, the control loop, the error
-budget). Those are being ported. Until a section of this manual covers a subject, the section of the
-same number in the *mmacos Manual* is the reference for it, and a prescription made there can be
-analyzed here, as SECTION 1 does.
+Python holds the design layer of the *mmacos Manual* (`pymacos.design`: the telescope, lens and bench
+builders, their solves and their reports) and part of its template library: the telescope, lens and
+camera designers, two bench examples and the first stage of the end-to-end example (SECTIONS 1 and
+9). Segmentation, the sensitivity harvest, metrology, the control loop and the error budget are being
+ported. Until a section of this manual covers a subject, the section of the same number in the
+*mmacos Manual* is the reference for it, and a prescription made there can be analyzed here, as the
+second half of SECTION 1 does.
 
 ### Three things to know before the first session
 
@@ -67,8 +69,8 @@ analyzed here, as SECTION 1 does.
 
 ### How to use the manual
 
-- **To learn the interface, read SECTION 1.** It takes one telescope prescription through the calls
-  an analysis needs: what the file is, the layout, the wavefront, the spot, the image, the field,
+- **To learn the interface, read SECTION 1.** It designs one telescope with the design layer, then
+  takes a prescription of it through the calls an analysis needs: what the file is, the layout, the wavefront, the spot, the image, the field,
   and the checks.
 - **To find a function, go to SECTION 11.** It is generated from the docstrings in
   `app/pymacos/src/pymacos/`, so it says what the code says.

@@ -24,15 +24,15 @@ python app/pymacos/templates/35_lenses/singlet/singlet.py --out DIR
 
 ![](media/p2_singlet_fig.png)
 
-**FIGURE 48** RMS wavefront error against Coddington's shape factor for N-BK7 singlets at f = 100 mm, f/5, at the paraxial focus and at best focus, with the textbook bending, CALIB's and the two plano orientations marked (`singlet_bending.png`).
+**FIGURE 51** RMS wavefront error against Coddington's shape factor for N-BK7 singlets at f = 100 mm, f/5, at the paraxial focus and at best focus, with the textbook bending, CALIB's and the two plano orientations marked (`singlet_bending.png`).
 
 ![](media/p2_singlet_layout.png)
 
-**FIGURE 49** The final design (`calib.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 52** The final design (`calib.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_singlet_wfe.png)
 
-**FIGURE 50** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in waves (at %pin:p2_singlet_wfe_wvl%). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow. The deck `calib.in` has its image plane at best focus, where the template last writes it, so this is the best-focus wavefront of CALIB's bending.
+**FIGURE 53** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in waves (at %pin:p2_singlet_wfe_wvl%). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow. The deck `calib.in` has its image plane at best focus, where the template last writes it, so this is the best-focus wavefront of CALIB's bending.
 
 **The number it reproduces.** Coddington's minimum-aberration bending is X = %pin:p2_singlet_xtb%; CALIB on both radii, started from an equi-convex lens, lands at X = %pin:p2_singlet_xcal%. The best form's RMS wavefront error at f/5 is %pin:p2_singlet_rmstb% waves against %pin:p2_singlet_rmscp% for the benches' convex-plano lens; these are the template's own figures, each at the paraxial focus, the rms of the rays about their mean (piston removed, tilt and focus kept, N in the divisor). The map below is of CALIB's bending at best focus, with the convention stated with it, so its figures are not comparable with those two. The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, on axis, is %pin:p2_singlet_wfe_rms% rms and %pin:p2_singlet_wfe_pv% peak to valley, both over the same %pin:p2_singlet_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 

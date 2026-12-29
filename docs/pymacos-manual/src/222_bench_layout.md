@@ -24,11 +24,11 @@ The run has three stages after the layout. Stage A solves the radius and conic o
 
 ![](media/p2_bench_layout_fig.png)
 
-**FIGURE 46** The inputs of the layout (`bench_layout_params.png`): the bench in the X-Y plane, X horizontal and Y vertical, both in mm. The orange line is the chief ray, the black bars are the elements (numbered and named), the star is the point source, and the blue labels are the leg lengths and thicknesses the builder takes as inputs, in mm.
+**FIGURE 49** The inputs of the layout (`bench_layout_params.png`): the bench in the X-Y plane, X horizontal and Y vertical, both in mm. The orange line is the chief ray, the black bars are the elements (numbered and named), the star is the point source, and the blue labels are the leg lengths and thicknesses the builder takes as inputs, in mm.
 
 ![](media/p2_bench_layout_layout.png)
 
-**FIGURE 47** The final design (`bench_layout_opt.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 50** The final design (`bench_layout_opt.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 The wavefront map is left out: the optimized deck has no exit-pupil element (its elements run from the baffle to the detector, and the beam is a point-source cone, not a collimated beam), so there is no exit pupil at which to read one.
 

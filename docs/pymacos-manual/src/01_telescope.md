@@ -1,20 +1,141 @@
 ## SECTION 1: A Telescope
 
-This section follows one telescope: the folded three-mirror telescope that the MATLAB manual's Section 1
-designs. MATLAB designs it with a design layer that Python does not have yet. **This section analyzes the
-finished prescription**; the design half will follow when the design layer is in pymacos.
+This section follows one telescope from the request to a checked prescription: the folded three-mirror telescope
+that the MATLAB manual's Section 1 designs. The first half **designs** it with the Python stage of the
+end-to-end example. The second half **analyzes** a finished prescription of it.
+
+The second half reads `docs/mmacos-manual/examples/s1_telescope.in`, the file the MATLAB manual publishes, so that
+its analysis and its checks against the MATLAB manual's numbers are those of that file. The deck the Python stage
+writes in the first half is a second copy of the same design; the last part of the first half compares the
+two.
 
 Each section speaks in three voices: *You ask* is the request, *The assistant reads* the files it reads first,
 and *It runs* what it ran, with what it printed and drew. Every listing, figure and number below came from
 that run.
 
-### You ask
+### You ask (design)
+
+> Design a 4 m visible telescope for me: a three-mirror anastigmat, f/1.75 primary, f/18 overall, with the back
+> end folded behind the primary so the instruments sit on a bench. It should be diffraction-limited over a ±1′
+> field at 500 nm. Give me the MACOS prescription, its first-order properties and the exit pupil, and show me the
+> layout.
+
+### The assistant reads (design)
+
+- `app/pymacos/CLAUDE.md` -- the conventions of the interface: units, `opd`, `intensity`, `dx_at`.
+- `app/pymacos/README.md` and `app/pymacos/src/pymacos/design/README.md` -- the package and its design layer,
+  `pymacos.design`, with the `Telescope` builder.
+- `optical_design/OPTICAL_DESIGN_AGENT_GUIDE.md` -- how to use the design reference and its fixtures; the sign and
+  parameterization conventions are fixed, not guessed.
+- `optical_design/TELESCOPE_DESIGN_REFERENCE.md` -- the closed-form first-order layout and the third-order
+  conditions of the Korsch three-mirror anastigmat.
+- `app/pymacos/templates/README.md` and `app/pymacos/templates/80_end_to_end/e2e/README.md` -- which template
+  answers the request, and what the stage reads and writes.
+- `src/notes/pupil_fex_stop.md` -- how the engine finds the exit pupil (FEX) and the stop, so that the pupil the
+  report names is the one the engine uses.
+
+The request is the first stage of the end-to-end example almost word for word, so the assistant does not write a
+new design script; it runs the stage, with the request's numbers in its parameter file.
+
+### It runs (design)
+
+The knobs are one file, `e2e_params.py`. Its telescope block, as the run read it:
+
+<!-- transcript: ch01_d_params -->
+
+The aperture is %pin:ch01_d_D_m% m, the primary %pin:ch01_d_fno1%, the whole telescope f/%pin:ch01_d_fnosys%, and the
+bar for diffraction-limited is %pin:ch01_d_dl% waves rms (Maréchal). Then the stage script, unchanged, from the
+root of the repository (the output folder must be new or empty):
+
+```
+python app/pymacos/templates/80_end_to_end/e2e/s1_telescope.py --out DIR
+```
+
+The stage works in eight steps, each printed as it runs. Step 1 is the first-order Korsch layout in closed form
+from the f-numbers and the feed magnification (`pymacos.design.seeds.tma_layout`): radii of %pin:ch01_d_R_m1%, %pin:ch01_d_R_m2% and %pin:ch01_d_R_m3% m for the three mirrors and an
+effective focal length of %pin:ch01_d_efl% m (f/%pin:ch01_d_fno%), with the fold at z = %pin:ch01_d_fold_z% m behind
+the primary's vertex plane and the third mirror at z = %pin:ch01_d_m3_z% m. Step 2 sweeps the off-axis field bias over
+five values and judges each folded design for clearance. Here none of the five cleared (the printout says so),
+and the stage takes the bias with the best solved wavefront: %pin:ch01_d_bias% arcminutes. Step 3 solves the three
+conic constants at that bias, with the focal plane aligned; the printout gives the rms wavefront at the bias point
+as %pin:ch01_d_conic_waves% waves (tilt removed), and K = %pin:ch01_d_K_m1%, %pin:ch01_d_K_m2% and
+%pin:ch01_d_K_m3%. Step 4 adds freeform (Zernike) departures on the three
+mirrors: the joint field solve takes the worst field from %pin:ch01_d_ff_before% to %pin:ch01_d_ff_after% waves; the
+stage then tries a common-mode null of the primary's figure, reverts it because it degrades the worst field, and
+reads the worst field of the ±1′ sample, raw, as %pin:ch01_d_worst_raw% waves. Step 5 sizes the primary's central
+hole from the measured beam, %pin:ch01_d_hole_r% m in radius (the secondary's shadow sets it, as the floor), and fits
+the focal plane to a grid of field foci: a tilt of %pin:ch01_d_fp_tilt% degrees and %pin:ch01_d_defocus% mm of defocus
+removed; %pin:ch01_d_clear_n% of %pin:ch01_d_clear_of% bodies clear the beams, the one that does not being the
+secondary's own central obscuration. Step 6 draws the views and the field maps. Step 7 saves the prescription and
+reloads it alone: %pin:ch01_d_reload_elts% elements, %pin:ch01_d_reload_pass% of %pin:ch01_d_reload_of% rays pass.
+Step 8 writes the design report. The printout of steps 1 to 7:
+
+<!-- transcript: ch01_d_log -->
+
+The design report reads top to bottom as the request does: the elements and their conics; the first-order
+properties; the wavefront error over the field, ring by ring; the focal plane; the exit pupil; the packaging. The
+field table is in waves at 500 nm. Each wavefront is read at the exit pupil, against the reference sphere that FEX
+centers on that field point's chief ray; `raw` is its rms with only the mean removed, `-tilt` its rms with the mean
+and tilt removed, and the Strehl ratio is from the tilt-removed wavefront. The `PV` to the right of each rms is
+the peak to valley of the same wavefront over the same rays. A ring's row is the worst point on the ring. The ±1′
+ring, the request's field, has a raw rms of %pin:ch01_d_ring1_raw% waves, below the bar (peak to valley
+%pin:ch01_d_ring1_pv% waves, Strehl ratio %pin:ch01_d_ring1_strehl%); the 2′ ring has %pin:ch01_d_ring2_raw% waves. The achieved focal length is %pin:ch01_d_live_efl% m and the train is %pin:ch01_d_train% m long.
+
+<!-- transcript: ch01_d_report -->
+
+The stage also draws three figures. The layout comes from `pymacos.view.view_std`:
+
+![](media/ch01_d_views.png)
+
+**FIGURE 2** The designed telescope, from four directions: front view (behind the source), back view, isometric
+view and side view; green lines are rays, and E1 to E5 label the elements by number (E1 the primary with its
+central hole, E2 the secondary, E3 the fold, E4 the third mirror; the return elements are not drawn). The dark
+green ring outlines the incoming beam. In the side view the light arrives from the left and the primary is the thin
+disk at the right, with the fold and the third mirror just behind it.
+
+![](media/ch01_d_wfe_field.png)
+
+**FIGURE 3** The rms wavefront error over the field, filled contours in waves (the colorbar), against the field
+angles θx (horizontal) and θy (vertical) in arcminutes, spanning ±%pin:ch01_d_fov% arcminute each. The error is smallest at
+the center and grows toward the corners, where it reaches the top of the colorbar.
+
+![](media/ch01_d_fpmap.png)
+
+**FIGURE 4** The field curvature of the focal plane the stage fitted (FP tilt as in the title), filled contours of
+the focus sag from the fitted plane in µm (the colorbar), against the field angles θx (horizontal) and θy
+(vertical) in arcminutes, over a smaller range of field than FIGURE 3. The sag is largest at the center of the field and
+falls toward the corners.
+
+### How the Python design compares
+
+The stage wrote a deck, `s1_telescope.in`. Against MATLAB's record of the same stage (the deck its test
+keeps), the conic constants of the three powered mirrors differ by less than the bound the table prints, which the
+driver enforces:
+
+<!-- transcript: ch01_d_cmp_record -->
+
+The conic constants differ in the last digits because the solve of step 3 amplifies one last bit of a fitted
+plane normal (the focal plane's, from the last singular vector of the foci), which the two linear-algebra libraries
+return differently; the repository's test of the stage measured that cause.
+
+Against the deck the second half reads, the radii and conic constants of the three mirrors agree to within the
+relative difference the last line gives, so the two files hold the same design:
+
+<!-- transcript: ch01_d_cmp_pub -->
+
+The published file and MATLAB's record deck are the same file (the driver checks that they are identical), which is
+why the two comparisons agree. Both are bounded, not exact: the largest relative difference among the six numbers
+is %pin:ch01_d_rel_pub% (relative), the bound the driver enforces.
+
+The second half now analyzes the finished prescription, the published file.
+
+### You ask (analysis)
 
 > Here is the prescription of a folded three-mirror telescope. Show me what it is, draw it, and tell me how good
 > its wavefront is at the exit pupil, at the field point the file gives and over a small field around it.
 > Check what you tell me.
 
-### The assistant reads
+### The assistant reads (analysis)
 
 - `app/pymacos/CLAUDE.md` -- the conventions of the interface: units, `opd`, `intensity`, `dx_at`.
 - `app/pymacos/src/pymacos/macos.py` and `view.py` -- the docstrings of the functions used (SECTION 11).
@@ -23,7 +144,7 @@ that run.
 - `docs/mmacos-manual/src/transcripts/ch01_report.md` -- the MATLAB chapter's design report, read in the
   checks below.
 
-### It runs
+### It runs (analysis)
 
 **What the file is.** The session starts the engine at model size 256 and loads the file. The interface lists
 the elements by number and type: `elt_info` gives an element's type and not its name, so the session reads the
@@ -44,10 +165,10 @@ changes the engine's ray state, not the prescription.
 
 ![](media/ch01_views.png)
 
-**FIGURE 2** The telescope, front, back, isometric and side views (`pymacos.view.view_std`; elements are
+**FIGURE 5** The telescope, front, back, isometric and side views (`pymacos.view.view_std`; elements are
 labeled by number, E1 the primary with its central hole). The return elements are not drawn.
 
-The fold and the third mirror are a few pixels wide in FIGURE 2. `view_rx` draws a range of elements and can
+The fold and the third mirror are a few pixels wide in FIGURE 5. `view_rx` draws a range of elements and can
 draw into the caller's own matplotlib axes, so the session draws the elements behind the primary into its own
 axes and sets the limits on a region.
 
@@ -55,7 +176,7 @@ axes and sets the limits on a region.
 
 ![](media/ch01_closeup.png)
 
-**FIGURE 3** Close-up of the elements behind the primary (`pymacos.view.view_rx` with `elts` and `view`), seen
+**FIGURE 6** Close-up of the elements behind the primary (`pymacos.view.view_rx` with `elts` and `view`), seen
 along global Y with global X to the right and Z up, to scale (equal axes), the axes in meters. E3 is the fold
 mirror (FM in the listing above) and E4 the third mirror (M3); the beam arrives from E2, below the region drawn.
 
@@ -75,7 +196,7 @@ shape %pin:ch01_map_n0% by %pin:ch01_map_n1%. After `fex` the effective focal le
 
 ![](media/ch01_wfe.png)
 
-**FIGURE 4** The wavefront at the exit pupil for the file's own field point, optical path difference against the
+**FIGURE 7** The wavefront at the exit pupil for the file's own field point, optical path difference against the
 chief ray, in nm. White pixels hold no ray: the outside of the pupil and the central hole's shadow.
 
 **The spot.** The session reloads the file and reads the ray crossings at the focal plane.
@@ -86,7 +207,7 @@ The rms spot radius about the centroid is %pin:ch01_spot_rms_um%, against an Air
 
 ![](media/ch01_spot.png)
 
-**FIGURE 5** Ray crossings at the focal plane about their centroid, in µm. Left, with the Airy radius
+**FIGURE 8** Ray crossings at the focal plane about their centroid, in µm. Left, with the Airy radius
 1.22 λF drawn for scale (F from the first-order f-number); right, the same rays enlarged.
 
 **The image.** `intensity` propagates the field to the focal plane and `dx_at` gives the pixel pitch.
@@ -97,7 +218,7 @@ The pixel pitch is %pin:ch01_dx_um%.
 
 ![](media/ch01_image.png)
 
-**FIGURE 6** The engine's propagated image at the focal plane, %pin:ch01_wvl_nm%, monochromatic, on a logarithmic scale of
+**FIGURE 9** The engine's propagated image at the focal plane, %pin:ch01_wvl_nm%, monochromatic, on a logarithmic scale of
 four decades. The axes are the engine's grid axes, in µm from the peak, from `dx_at`; the documentation does
 not say which array axis is the detector's x.
 
@@ -114,8 +235,8 @@ map.
 
 ![](media/ch01_wfe_field.png)
 
-**FIGURE 7** The wavefront over the field about the file's field point, in nm: rms (left) and peak to valley
-(right), both panels over the same rays at each point, measured as in FIGURE 4 (chief ray reference, nothing
+**FIGURE 10** The wavefront over the field about the file's field point, in nm: rms (left) and peak to valley
+(right), both panels over the same rays at each point, measured as in FIGURE 7 (chief ray reference, nothing
 removed but the mean). The MATLAB manual's field map of this telescope (its Section 1) plots the same measure, in waves: the rms with piston
 removed against the chief-centered sphere after FEX.
 
@@ -176,5 +297,5 @@ rays fall through the primary's central hole; the engine's record is the one abo
 - *"Tilt the secondary a little and trace again."* -- `perturb`, a rigid-body perturbation of one element
   (SECTION 11).
 - *"Move the source wavelength and rerun the image."* -- `src_wvl` and `intensity` (SECTION 11).
-- *"Design this telescope from Python."* -- arrives with the design layer in pymacos; the MATLAB manual's
-  SECTION 1 designs it today.
+- *"Design it again with a faster primary."* -- the stage's `main(out_dir, primary_fnum=...)` replaces a knob of
+  the parameter file by name; the stage runs again from its first step.

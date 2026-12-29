@@ -1,6 +1,43 @@
 ch00_rms_nm	11.061 nm
 ch00_pv_nm	60.069 nm
 ch00_nrays	41711
+ch01_d_D_m	4.0
+ch01_d_lambda_m	0.5e-6
+ch01_d_fov	1.0
+ch01_d_fno1	1.75
+ch01_d_fnosys	18.0
+ch01_d_dl	0.071
+ch01_d_efl	72.00
+ch01_d_fno	18.00
+ch01_d_R_m1	14.0000
+ch01_d_R_m2	1.6508
+ch01_d_R_m3	3.2625
+ch01_d_m3_z	2.400
+ch01_d_fold_z	0.300
+ch01_d_bias	2
+ch01_d_conic_waves	0.0427
+ch01_d_K_m1	-0.9928
+ch01_d_K_m2	-1.5524
+ch01_d_K_m3	-0.8208
+ch01_d_ff_before	0.5338
+ch01_d_ff_after	0.0138
+ch01_d_worst_raw	0.0137
+ch01_d_hole_r	0.232
+ch01_d_fp_tilt	1.101
+ch01_d_defocus	0.036
+ch01_d_clear_n	4
+ch01_d_clear_of	5
+ch01_d_reload_elts	7
+ch01_d_reload_pass	1168
+ch01_d_reload_of	1185
+ch01_d_ring1_raw	0.016
+ch01_d_ring1_pv	0.062
+ch01_d_ring1_strehl	0.989
+ch01_d_ring2_raw	0.067
+ch01_d_live_efl	71.97
+ch01_d_train	6.69
+ch01_d_dK_record	< 1e-05
+ch01_d_rel_pub	< 1e-05
 ch01_src_dist	1e+22 m
 ch01_nelt	7
 ch01_wvl_nm	500 nm

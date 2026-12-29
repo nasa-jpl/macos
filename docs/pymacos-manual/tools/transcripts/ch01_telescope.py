@@ -1,8 +1,11 @@
-"""Driver of SECTION 1 (src/01_telescope.md): analysis of the finished e2e telescope in Python.
+"""Driver of SECTION 1 (src/01_telescope.md): the design of the e2e telescope, then its analysis, in Python.
 
-Loads docs/mmacos-manual/examples/s1_telescope.in (the MATLAB manual's published product, a folded
-three-mirror telescope) at model size 256 and shows what the interface reads from it: the layout, the
-wavefront at the exit pupil, the spot, the image, the wavefront over +-1 arcminute of field, and four
+The design half runs the Python stage app/pymacos/templates/80_end_to_end/e2e/s1_telescope.py ONCE, in a child
+process with its output in the scratch directory, and shows its knobs, its printout, its design report, its three
+figures and two comparisons of the deck it wrote (with MATLAB's record of the same stage, and with the deck the
+analysis half reads).  The analysis half loads docs/mmacos-manual/examples/s1_telescope.in (the MATLAB manual's
+published product, a folded three-mirror telescope) at model size 256 and shows what the interface reads from it: the
+layout, the wavefront at the exit pupil, the spot, the image, the wavefront over +-1 arcminute of field, and four
 checks (the MATLAB manual's own numbers for the same file, its design report's field rings, the focal
 length measured by moving the field, the lost rays).  Run by tools/regen_pymacos_transcripts.py in a scratch directory; never by hand.
 """
@@ -16,7 +19,10 @@ from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 import matplotlib
 
-from pmlib import pm_figure, pm_pin, pm_repo, pm_session, pm_transcript, pm_work, pm_zero
+import subprocess
+
+from pmlib import (_block, _tree, pm_design_root, pm_figure, pm_listing, pm_pin, pm_repo, pm_scrub, pm_session,
+                   pm_transcript, pm_work, pm_zero)
 
 sys.path.insert(0, os.environ["PYMACOS_SRC"])
 
@@ -34,6 +40,132 @@ def png_of(fig, name):
     fig.savefig(p)
     return p
 
+
+# ---------------------------------------------------------------------------------------------------
+# (0) the design half: the Python stage, run once in a child process
+# ---------------------------------------------------------------------------------------------------
+STAGE = Path(pm_design_root()) / "templates" / "80_end_to_end" / "e2e"
+if not (STAGE / "s1_telescope.py").is_file():
+    raise FileNotFoundError("the stage templates/80_end_to_end/e2e/s1_telescope.py is not in the design root")
+OUT = Path(pm_work()) / "s1_design"
+_before = _tree(STAGE)
+_env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1")
+_p = subprocess.run([sys.executable, "-B", str(STAGE / "s1_telescope.py"), "--out", str(OUT)],
+                    cwd=pm_work(), env=_env, capture_output=True, text=True)
+if _p.returncode != 0:
+    raise RuntimeError("the design stage failed (rc %d):\n%s" % (_p.returncode, "\n".join(
+        pm_scrub(_p.stdout + _p.stderr, OUT, pm_design_root()).splitlines()[-25:])))
+assert _tree(STAGE) == _before, "the run changed the stage's folder"
+RAW = pm_scrub(_p.stdout, OUT, pm_design_root())
+print(RAW, flush=True)                                  # the whole run, in the driver's log
+# the engine prints its own trace summaries to the same stream; the page shows the stage's lines
+_ENGINE = re.compile(r"^(\s*OPD:|\s*OPD reference|\s*Compute time|\s*RMS OPD|\s*P-V OPD|\s*Average OPD|\s*A total of|\s*Obscured:|"
+                     r"\s*at element|\s*Ignoring fixed)")
+LOG = "\n".join(ln for ln in RAW.splitlines() if not _ENGINE.match(ln)) + "\n"
+REPORT_D = (OUT / "s1_report.txt").read_text()
+
+
+def grab(text, pat, name, group=1):
+    """Pin the number the run printed, as printed: the rule 'printed' compares it at its printed digits."""
+    m = re.search(pat, text)
+    assert m, (name, pat)
+    tok = m.group(group)
+    pm_pin(name, float(tok), "printed", tok)
+    return tok
+
+
+# the knobs: the telescope block of the parameter file, as a listing
+_lines = (STAGE / "e2e_params.py").read_text().split("\n")
+_blk = [ln.rstrip() for ln in _block(_lines, r"telescope basics \(stage 1\)", r"P\['grid_npts'\]", "e2e_params.py")]
+_blk = [ln for ln in _blk if ln.strip()]                  # no blank line
+pm_transcript("ch01_d_params", "\n".join(_blk))
+_params = "\n".join(_blk)
+grab(_params, r"P\['D_m'\] = ([\d.]+)", "ch01_d_D_m")
+grab(_params, r"P\['lambda_m'\] = ([\d.]+e-?\d+)", "ch01_d_lambda_m")
+grab(_params, r"P\['fov_arcmin'\] = ([\d.]+)", "ch01_d_fov")
+grab(_params, r"P\['primary_fnum'\] = ([\d.]+)", "ch01_d_fno1")
+grab(_params, r"P\['system_fnum'\] = ([\d.]+)", "ch01_d_fnosys")
+grab(_params, r"P\['dl_waves'\] = ([\d.]+)", "ch01_d_dl")
+
+# the printout of steps 1 to 7 (what the stage prints before its design report)
+_head = LOG[:LOG.index("[8] design report:")].strip("\n")
+pm_transcript("ch01_d_log", _head)
+grab(_head, r"EFL=([\d.]+) m", "ch01_d_efl")
+grab(_head, r"EFL=[\d.]+ m \(f/([\d.]+)\)", "ch01_d_fno")
+_m = re.search(r"R=\[(\S+) (\S+) (\S+)\] m", _head)
+assert _m
+for _k, _t in zip(("m1", "m2", "m3"), _m.groups()):
+    pm_pin(f"ch01_d_R_{_k}", float(_t), "printed", _t)
+grab(_head, r"M3 z=\+([\d.]+) m", "ch01_d_m3_z")
+grab(_head, r"fold FM at z=\+([\d.]+) m", "ch01_d_fold_z")
+assert "no bias fully cleared" in _head                # the prose says the sweep found no candidate that cleared
+grab(_head, r"RECOMMENDED bias = ([\d.]+)'", "ch01_d_bias")
+_sweep = re.findall(r"^\s+(\d\.\d)\s+(\d\.\d+)\s+no\b", _head, re.M)
+assert len(_sweep) == 5, _sweep                         # five biases, none clears
+grab(_head, r"@ bias \d+' \(bias point, FP aligned\): 0 -> ([\d.]+) waves", "ch01_d_conic_waves")
+_m = re.search(r"K=\[(\S+) (\S+) (\S+)\]\)", _head)
+assert _m
+for _k, _t in zip(("m1", "m2", "m3"), _m.groups()):
+    pm_pin(f"ch01_d_K_{_k}", float(_t), "printed", _t)
+grab(_head, r"\[4a\] joint field solve: worst ([\d.]+) ->", "ch01_d_ff_before")
+grab(_head, r"\[4a\] joint field solve: worst [\d.]+ -> ([\d.]+) waves", "ch01_d_ff_after")
+assert "[4b] M1 null REVERTED" in _head
+grab(_head, r"\[4b\] M1 common-mode null: bias point [\d.]+ -> [\d.]+ waves; worst-field ([\d.]+) raw", "ch01_d_worst_raw")
+grab(_head, r"M1 central hole: r = ([\d.]+) m", "ch01_d_hole_r")
+grab(_head, r"true FP from 5x5 field foci: tilt ([\d.]+) deg", "ch01_d_fp_tilt")
+grab(_head, r"defocus removed \+?([\d.]+) mm", "ch01_d_defocus")
+grab(_head, r"clearance: (\d)/\d bodies clear", "ch01_d_clear_n")
+grab(_head, r"clearance: \d/(\d) bodies clear", "ch01_d_clear_of")
+grab(_head, r"standalone reload: (\d+) elts", "ch01_d_reload_elts")
+grab(_head, r"standalone reload: \d+ elts, (\d+)/\d+ rays pass", "ch01_d_reload_pass")
+grab(_head, r"standalone reload: \d+ elts, \d+/(\d+) rays pass", "ch01_d_reload_of")
+
+# the design report
+pm_transcript("ch01_d_report", REPORT_D.strip("\n"))
+grab(REPORT_D, r"1\.00' ring\s+([\d.]+)", "ch01_d_ring1_raw")
+grab(REPORT_D, r"1\.00' ring\s+[\d.]+\s+([\d.]+)", "ch01_d_ring1_pv")
+grab(REPORT_D, r"1\.00' ring\s+[\d.]+\s+[\d.]+\s+[\d.]+\s+[\d.]+\s+([\d.]+)", "ch01_d_ring1_strehl")
+grab(REPORT_D, r"2\.00' ring\s+([\d.]+)", "ch01_d_ring2_raw")
+grab(REPORT_D, r"live EFL ([\d.]+) m", "ch01_d_live_efl")
+grab(REPORT_D, r"train length ([\d.]+) m", "ch01_d_train")
+
+for _png, _name in (("s1_views.png", "ch01_d_views"), ("s1_wfe_field.png", "ch01_d_wfe_field"),
+                    ("s1_fpmap.png", "ch01_d_fpmap")):
+    pm_figure(_name, OUT / _png)
+
+# how the Python design compares: the deck the stage wrote, against MATLAB's record of the stage and against the
+# deck the analysis half reads
+RECORD = pm_repo() / "app/pymacos/tests/design/ref/e2e/templates/s1_telescope/s1_telescope.in"
+PUBLISHED = pm_repo() / "docs/mmacos-manual/examples/s1_telescope.in"
+
+
+def mirrors(path):
+    """{name: (KrElt, KcElt)} of the three powered mirrors of a deck."""
+    out = {}
+    for blk in Path(path).read_text().split("iElt=")[1:]:
+        mn = re.search(r"EltName=\s*(\S+)", blk)
+        nm = mn.group(1) if mn else None
+        if nm in ("M1", "M2", "M3"):
+            out[nm] = (float(re.search(r"KrElt=\s*(\S+)", blk).group(1)),
+                       float(re.search(r"KcElt=\s*(\S+)", blk).group(1)))
+    assert sorted(out) == ["M1", "M2", "M3"], path
+    return out
+
+
+assert RECORD.read_bytes() == PUBLISHED.read_bytes()    # the page says the published file is MATLAB's record deck
+mine, rec, pub = mirrors(OUT / "s1_telescope.in"), mirrors(RECORD), mirrors(PUBLISHED)
+rows = [f"{'mirror':8s} {'this run':>12s} {'MATLAB record':>14s}   difference"]
+for nm in ("M1", "M2", "M3"):
+    rows.append(f"{nm:8s} {mine[nm][1]:12.6f} {rec[nm][1]:14.6f}   diff {abs(mine[nm][1] - rec[nm][1]):.2e}")
+rows.append("K is the conic constant of the mirror; the last column is the absolute difference")
+pm_transcript("ch01_d_cmp_record", pm_zero("ch01_d_dK_record", "\n".join(rows), r"diff (\S+)", 1e-5))
+
+rows = [f"{'mirror':8s} {'quantity':16s} {'this run':>12s} {'published':>12s}   relative difference"]
+for nm in ("M1", "M2", "M3"):
+    for lab, k in (("radius R (m)", 0), ("conic constant K", 1)):
+        a, b = mine[nm][k], pub[nm][k]
+        rows.append(f"{nm:8s} {lab:16s} {a:12.6f} {b:12.6f}   reldiff {abs(a - b) / abs(b):.2e}")
+pm_transcript("ch01_d_cmp_pub", pm_zero("ch01_d_rel_pub", "\n".join(rows), r"reldiff (\S+)", 1e-5))
 
 # ---------------------------------------------------------------------------------------------------
 # (a) what the file is
