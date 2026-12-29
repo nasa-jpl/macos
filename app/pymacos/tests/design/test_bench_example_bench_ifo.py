@@ -25,6 +25,20 @@ SKIP = {"bt": "a bench object: MATLAB's record holds its class name only (the ch
 # digit, each below 1e-6; not measured on another machine.  Measured: R_hat 8.75e-15, c 9.5e-18, h_res 5.01e-11, hf 1.3e-14,
 # rmap 5.01e-11, tilt_hat 8.65e-07 (the length of two coefficients of 1e-16: noise of the fit), out.R_hat 8.75e-15,
 # out.tilt_hat 8.65e-07, out.resid_nm 2.83e-13.
+# Another machine (one Apple-silicon Mac, 2026-12-29: its rays differ from MATLAB's in the last bits).  A number with no
+# bound above is within 1e-6 relative there, but for these.  Rule 2, ABSOLUTE second bounds for numbers that are zero but
+# for rounding, each ten times the measured worst difference, one digit up (the quantity, its unit, measured, bound):
+#   dphi      the phase difference of the two phase estimators (rad): 1.5e-9, 2e-8
+#   tilt_hat  the fitted surface tilt, injected 0 (rad): 8.2e-17, 9e-16 (also `out.tilt_hat`)
+# Rule 1, RELATIVE second bounds (largest |py - ml| over the largest |ml|), ten times the measured worst, one digit up, for
+# the residual of the fit to the truth surface, which is not zero (it is the example's end-to-end processing error,
+# 1.4e-3 nm rms) and which the Mac reproduces to 1.7e-4 of its size:
+#   h_res (mm) and rmap (nm, the same residual as a map): 1.7e-4, 2e-3
+#   out.resid_nm (nm, the rms of that residual): 1.7e-6, 2e-5
+OTHER = {"dphi": B.Abs(2e-8), "tilt_hat": B.Abs(9e-16), "out.tilt_hat": B.Abs(9e-16), "h_res": 2e-3, "rmap": 2e-3,
+         "out.resid_nm": 2e-5}
+# printed lines whose number is zero but for rounding: masked off a strict machine
+ZERO_LINES = (r"^deGroot-7 vs Hariharan-5 agreement:", r"^\s*tilt term:")
 BOUNDS = {"R_hat": 9e-14, "c": 1e-16, "h_res": 6e-10, "hf": 2e-13, "rmap": 6e-10, "tilt_hat": 9e-6,
           "out.R_hat": 9e-14, "out.tilt_hat": 9e-6, "out.resid_nm": 3e-12}
 
@@ -47,13 +61,13 @@ def test_printed_text_equals_matlabs(run1, out1):
     py = C.norm_text(run1[0], out1)
     ref = C.norm_text(B.ref_text(SCRIPT), "")
     assert len(ref) > 40 and not any("Warning" in x for x in ref)
-    B.text_same(py, ref, "ifo text")
+    B.text_same(py, ref, "ifo text", zero_lines=ZERO_LINES)
 
 
 def test_every_variable_equals_matlabs(run1, out1):
     ref = B.load_ref(SCRIPT).ws
     assert "Er" in ref._fieldnames and "phi7" in ref._fieldnames and "out" in ref._fieldnames
-    n = B.same(run1[1], ref, "ifo ws", skip=SKIP, bounds=BOUNDS, here=out1)
+    n = B.same(run1[1], ref, "ifo ws", skip=SKIP, bounds=BOUNDS, here=out1, other=OTHER)
     assert run1[1]["bt"] == {"class": "Bench", "n_elt": 16, "name": "ifo_test"}
     assert run1[1]["br"] == {"class": "Bench", "n_elt": 14, "name": "ifo_ref"}
     print("\nifo: %d variables compared, %d skipped by name; bounded leaves that differ: %s"
@@ -66,7 +80,7 @@ def test_saved_deck_equals_matlabs(run1, out1, deck):
 
 
 def test_saved_output_equals_matlabs(run1, out1):
-    B.json_equals_mat(os.path.join(out1, "bench_ifo.json"), B.ref_out(SCRIPT, "bench_ifo.mat"), "ifo out", BOUNDS)
+    B.json_equals_mat(os.path.join(out1, "bench_ifo.json"), B.ref_out(SCRIPT, "bench_ifo.mat"), "ifo out", BOUNDS, OTHER)
     assert not os.path.exists(os.path.join(out1, "bench_ifo.mat"))
 
 

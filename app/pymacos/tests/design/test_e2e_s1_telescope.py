@@ -14,7 +14,18 @@ Why the two: the conic solve of stage [3] was measured (instrumented MATLAB run 
 before the focal plane's fit Python's conics equal MATLAB's exactly; the fit's foci and center focus equal MATLAB's
 exactly and its plane normal `psi` differs by 4.4e-16 (the last bit of a singular vector: numpy's library is not
 MATLAB's); the solve after the fit, free running, ends 6.7e-7 from MATLAB's, and with MATLAB's `psi` put in it equals
-MATLAB's exactly.  One last bit of the fitted normal is amplified about 1e9 times by that solve at one field."""
+MATLAB's exactly.  One last bit of the fitted normal is amplified about 1e9 times by that solve at one field.
+
+Another machine (an Apple-silicon Mac: the engine's own rays differ from MATLAB's in the last bits, so the conic solve
+ends elsewhere in the REPLAY run too; measured on one such Mac, 2026-12-29).  Both runs hold, off a strict
+machine, the suite's machine spread (`machine_spread.MACHINE_SPREAD["s1_telescope"]`, rules 2 to 5 of that file, which the
+test module switches on by naming the template to `d5_cases.SPREAD_TEMPLATE`): the structure exactly; a number within 3
+times the largest `maxabs / max(scale, 1e-3)` the Mac showed, a wavefront number not much worse than MATLAB's; a search's
+path (`n_iter`, `stop`) not compared; a printed text by its words and its count of numbers.  Where this file's own bounds
+are tighter (the table `BOUNDS` of the free-running run) a number that passes either is accepted, as the harness does.
+Two kinds of number have a bound of their own that is asked BEFORE the spread (below): the wavefront numbers in meters
+(`IN_METERS`: the spread's floor, 1e-3, is thousands of times the number there) and `r4b.chief_turn_deg` (`ABS_OTHER`)."""
+import contextlib
 import json
 import os
 import re
@@ -29,6 +40,7 @@ import d5t_common as C
 import align_bounds as AB
 import e2e_common as E
 from e2e_common import tol
+from test_d2a_common import passes
 from pymacos.design import geometry
 from pymacos.design.telescope import Telescope, specio
 
@@ -345,8 +357,113 @@ BOUNDS = {
 # Not compared free-running: the iteration count of the joint freeform solve (100 against MATLAB's 95) is a path record, as
 # the harness treats `n_iter` (machine_spread.PATH_LEAVES, d5_cases.is_path_record); under the replay it is exact.
 SKIP_FREE = ("r4.n_iter", "saved.r4.n_iter")
+# the workspace variables that are printed text (the addendum's lines): off a strict machine compared by their words and
+# their count of numbers (`E.Bounded`)
+PRINTED = ("add", "addtxt")
 
 pytestmark = pytest.mark.template
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _machine_spread_of_this_template():
+    """Name the template to the harness (`d5_cases.spread()`): on a machine whose rays are not MATLAB's its rule 2 to 5 run
+    here; a strict machine is not touched (spread() is None there)."""
+    saved = d5_cases.SPREAD_TEMPLATE[0]
+    d5_cases.SPREAD_TEMPLATE[0] = SCRIPT
+    yield
+    d5_cases.SPREAD_TEMPLATE[0] = saved
+
+
+# The replay's own checks on another machine (`test_replay_made_the_fits...`), one Apple-silicon Mac, 2026-12-29, ten times
+# the worse of the two calls (the same bound for both), one digit up.  Measured, call 0 and call 1: `foci_dev` (meters)
+# 2.79e-9 and 3.56e-9; `fp_vpt_own_dev` 7.06e-10 and 2.99e-9 and `fp_vpt_replay_dev` 7.06e-10 and 2.99e-9 (meters);
+# `psi_dev` (the normal's components) 1.90e-7 and 1.01e-7.
+REPLAY_OTHER = {"foci_dev": 4e-8, "fp_vpt_own_dev": 3e-8, "fp_vpt_replay_dev": 3e-8, "psi_dev": 2e-6}
+
+# The wavefront numbers in METERS (the rms of a wavefront in `optimize` and `Telescope.wavefront`, divided by the
+# wavelength by the stage to print waves: `wi`, `wc`, `wfe_before` and `wfe_after` of the conic solves `r3`, `r4`, `r4b`;
+# `sv.rmsWFE` is the engine's own rms of the final trace, in meters too).  They are 3e-7 to 1e-11, so the spread's floor
+# (1e-3, `machine_spread.FLOOR`) would allow 2.5e-6 m, eight times the largest of them, and rule 3 5e-4 m: off a strict
+# machine each is held BEFORE the spread to a relative bound of its own (largest |py - ml| over the largest |ml| of the
+# array; ten times the Mac's worst, 2026-12-29, one digit up; the measured value beside it), and may not exceed MATLAB's by
+# more than half of MATLAB's own value (rule 3 with the number's own size in place of the floor).  The wavefront numbers in
+# waves (`wfe`, `wfe_con`, `wfe_ff`, `wfe_ft`, `d4.*`, `dmap.*`, `scan.wfe`, `rpt.wfe_*`) are of order 1e-2 to 1 and are held
+# by the spread.
+IN_METERS = {"wi": 3e-6,                # 2.1e-7
+         "wc": 9e-6,                # 8.5e-7
+         "r3.wfe_before": 3e-5,     # 2.9e-6
+         "r3.wfe_after": 1e-5,      # 9.8e-7
+         "r4.wfe_before": 6e-5,     # 5.4e-6
+         "r4.wfe_after": 6e-4,      # 5.8e-5
+         "r4b.wfe_before": 2e-4,    # 1.0e-5
+         "r4b.wfe_after": 2e-3,     # 1.3e-4 (the replay run; 8.8e-5 free-running)
+         "sv.rmsWFE": 7e-4}         # 6.1e-5
+# `r4b.chief_turn_deg` is 8.54e-7 degrees on the Mac and 0 in MATLAB's record: 2^-26 radian, the arc cosine of the first
+# double below 1, zero but for rounding.  An ABSOLUTE bound (degrees), ten times that, one digit up; it replaces the spread.
+ABS_OTHER = {"r4b.chief_turn_deg": 9e-6}
+
+
+def _named(label, table):
+    for k in table:
+        if label == k or label.endswith("." + k):
+            return k
+    return None
+
+
+def held(a, b, label):
+    """Another machine only: `(handled, message)` for a leaf with a bound of its own (`ABS_OTHER`, `IN_METERS`); a message is a
+    failure.  `handled` ends the comparison (the spread is not asked).  Shapes and NaN places are left to the harness."""
+    if d5_cases.strict() or d5_cases.spread() is None or d5_cases.measuring():
+        return False, ""
+    ka, km = _named(label, ABS_OTHER), _named(label, IN_METERS)
+    if ka is None and km is None:
+        return False, ""
+    try:
+        x, y = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    except (TypeError, ValueError):
+        return False, ""
+    if x.shape != y.shape or (np.isnan(x) != np.isnan(y)).any() or not (np.isfinite(x) | np.isnan(x)).all():
+        return False, ""
+    fin = np.isfinite(x) & np.isfinite(y)
+    if not fin.any():
+        return False, ""
+    x, y = x[fin], y[fin]
+    d = float(np.max(np.abs(x - y)))
+    if ka is not None:
+        if d <= ABS_OTHER[ka]:
+            return True, ""
+        return True, "%s: difference %.3g over the absolute bound %g (python %r vs matlab %r)" % (
+            label, d, ABS_OTHER[ka], float(x[np.argmax(np.abs(x - y))]), float(y[np.argmax(np.abs(x - y))]))
+    rel = d / float(np.max(np.abs(y)))
+    if rel > IN_METERS[km]:
+        return False, "%s: relative difference %.3g over its bound %g (python %r vs matlab %r)" % (
+            label, rel, IN_METERS[km], float(x[np.argmax(np.abs(x - y))]), float(y[np.argmax(np.abs(x - y))]))
+    over = (x - y) - 0.5 * np.abs(y)
+    if (over > 0).any():
+        j = int(np.argmax(over))
+        return False, "%s: python %r is worse than matlab %r by more than half of matlab's value" % (label, float(x[j]),
+                                                                                                         float(y[j]))
+    return False, ""
+
+
+@contextlib.contextmanager
+def _held_in_harness():
+    """The harness's number comparison (`d5t_common._leaf`) asks `held` first."""
+    orig = C._leaf
+
+    def leaf(a, b, label, mode, kind=None):
+        handled, msg = held(a, b, label)
+        if msg:
+            raise AssertionError(msg)
+        if handled:
+            return
+        return orig(a, b, label, mode, kind)
+
+    C._leaf = leaf
+    try:
+        yield
+    finally:
+        C._leaf = orig
 
 
 @pytest.fixture(scope="module")
@@ -414,12 +531,21 @@ def test_replay_made_the_fits_it_was_to_and_the_conics_are_matlabs(run2):
             assert c["psi_dev"] <= 1e-14, c
         else:
             for k in ("foci_dev", "fp_vpt_own_dev", "fp_vpt_replay_dev", "psi_dev"):
-                assert c[k] <= AB.ATOL_AFTER_ALIGN, c
+                d5_cases.measure("s1_telescope replay fit %d.%s" % (c["call"], k), c[k], 0.0)
+                assert passes(c[k], REPLAY_OTHER.get(k, AB.ATOL_AFTER_ALIGN)), c
     assert max(c["psi_dev"] for c in ch) > 0            # the replay changed something: Python's own psi is not MATLAB's
     before = [k for n, k in ev["opt"] if n == 0][-1]    # the last solve before the first fit
     after = [k for n, k in ev["opt"] if n == 1][0]      # the first solve after it
-    assert np.array_equal(before, np.asarray(rp.conics_before_fit, dtype=float)), (before, rp.conics_before_fit)
-    assert np.array_equal(after, np.asarray(rp.conics_after_fit, dtype=float)), (after, rp.conics_after_fit)
+    for what, got, ml in (("before the first fit", before, rp.conics_before_fit), ("after it", after, rp.conics_after_fit)):
+        ml = np.asarray(ml, dtype=float)
+        if d5_cases.strict():
+            assert np.array_equal(got, ml), (what, got, ml)
+            continue
+        # another machine: the conics differ by up to 3e-6 (the engine's rays, amplified by the solve): the machine spread
+        label = "s1_telescope replay conics " + what
+        d5_cases.measure(label, got, ml)
+        ok, why, _worse = d5_cases.spread_check(got, ml, label, float("inf") if d5_cases.measuring() else d5_cases.spread())
+        assert ok, why
 
 
 # --- 2. the printed text ----------------------------------------------------------------------------------------------
@@ -466,7 +592,8 @@ def test_every_variable_equals_matlabs(run2, out2):
     assert len(ref._fieldnames) == 65 and len(names) == 65 - len(SKIP)
     assert {"P", "t", "ti", "r3", "r4", "r4b", "fa", "rpt", "lay", "dmap", "d4", "rv", "sv", "e", "rep", "add"} <= set(names)
     assert not [k for k in SKIP if k in ws and k in ("fid", "fv", "f1", "fg", "cb")]    # no handle and no file id in ws
-    C.ws_same_subset(ws, ref, names, "s1_telescope ws (replay)", skip=SKIP, rounding=ROUNDING, here=out2)
+    with _held_in_harness():
+        C.ws_same_subset(ws, ref, names, "s1_telescope ws (replay)", skip=SKIP, rounding=ROUNDING, here=out2)
     print("\ns1_telescope (replay): numbers held to rounding that differ from MATLAB's: %s"
           % sorted("%s %.2g" % (k.split(" ", 1)[1], v) for k, v in C.ROUND_SEEN.items() if k.startswith("s1_telescope ws (replay)") and v > 0))
 
@@ -486,8 +613,9 @@ def test_stages_1_and_2_equal_matlabs(run1, out1):
     i, j = C.first_line_with(py, "[3] conics"), C.first_line_with(ref, "[3] conics")
     assert i == j and i > 15
     C.text_same(py[:i], ref[:j], "s1_telescope text up to stage [3]")
-    C.ws_same_subset(C.squeeze_like_loadmat(run1[1]), E.load_ws(SCRIPT), BEFORE_SOLVE, "s1_telescope ws before the solve",
-                     rounding=("wi", "wfe"), here=out1)
+    with _held_in_harness():
+        C.ws_same_subset(C.squeeze_like_loadmat(run1[1]), E.load_ws(SCRIPT), BEFORE_SOLVE, "s1_telescope ws before the solve",
+                         rounding=("wi", "wfe"), here=out1)
 
 
 # --- 4. the deck, 5. the report ---------------------------------------------------------------------------------------
@@ -509,13 +637,43 @@ def test_report_file_equals_matlabs(run2, out2):
 
 
 # --- 6. the saved file ------------------------------------------------------------------------------------------------
+def _is_text_or_flag(v):
+    """A text, a bool, or a list that holds one (not a number or an array of numbers)."""
+    if isinstance(v, (str, bool, np.bool_)):
+        return True
+    if isinstance(v, np.ndarray):
+        return v.dtype.kind in "bUSO"
+    return isinstance(v, (list, tuple)) and any(_is_text_or_flag(x) for x in v)
+
+
 def _saved_leaf(a, b, label):
     """A saved number: exact, but the two the design report makes by a wavefront fit (held to rounding as `ROUNDING`)."""
-    if label in ("rpt.wfe_tilt", "rpt.wfe_pv_tilt"):
+    s = d5_cases.spread()
+    if not d5_cases.strict() and s is not None:    # another machine, the template in the table: rules 2 to 5 of machine_spread.py
+        if d5_cases.is_path_record(label):
+            return
+        if isinstance(a, str) and isinstance(b, str) and a != b and label.rsplit(".", 1)[-1] == "text":
+            d5_cases.masked_lines_equal(a.split("\n"), b.split("\n"), "s1_telescope saved " + label)      # printed text
+            return
+        if _is_text_or_flag(a) or _is_text_or_flag(b):         # a name, a list of names, a flag: as on a strict machine
+            C._same_value(a, b, label)
+            return
+        handled, msg = held(a, b, label)
+        assert not msg, msg
+        if handled:
+            return
+        x, y = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+        lab = "s1_telescope saved " + label
+        within, why, worse = d5_cases.spread_check(x, y, lab, float("inf") if d5_cases.measuring() else s)
+        assert within, why
+        d5_cases.measure(lab, x, y)
+        assert not worse or d5_cases.measuring(), worse
+        return
+    if label in ("rpt.wfe_tilt", "rpt.wfe_pv_tilt"):               # strict machine, or another one without a rule of the table
         x, y = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
         assert x.shape == y.shape and np.all(np.abs(x - y) <= C.ATOL_ROUND + C.RTOL_ROUND * np.abs(y)), (label, a, b)
         return
-    if not d5_cases.strict():                      # another machine: the harness's rule for a number the engine made
+    if not d5_cases.strict():                      # another machine, no rule of the table: the harness's rule for the engine's numbers
         d5_cases.near(a, b, label)
         return
     C._same_value(a, b, label)
@@ -587,11 +745,11 @@ def test_free_running_text_equals_matlabs(run1, out1):
 
 def test_free_running_variables_at_their_bounds(run1, out1):
     ws, ref, names = _free_ws(run1, out1)
-    E.Bounded(BOUNDS, SKIP_FREE).ws(ws, ref, names, out1)
+    E.Bounded(BOUNDS, SKIP_FREE, held, PRINTED).ws(ws, ref, names, out1)
 
 
 def test_free_running_deck_at_its_bounds(run1, out1):
-    E.Bounded(BOUNDS, SKIP_FREE).deck(os.path.join(out1, "s1_telescope.in"), os.path.join(E.ref_dir(SCRIPT), "s1_telescope.in"))
+    E.Bounded(BOUNDS, SKIP_FREE, held).deck(os.path.join(out1, "s1_telescope.in"), os.path.join(E.ref_dir(SCRIPT), "s1_telescope.in"))
 
 
 def test_free_running_report_file_equals_matlabs(run1, out1):
@@ -603,7 +761,7 @@ def test_free_running_report_file_equals_matlabs(run1, out1):
 
 
 def test_free_running_saved_json_at_its_bounds(run1, out1):
-    errs = E.Bounded(BOUNDS, SKIP_FREE).saved(os.path.join(out1, "s1_telescope.json"),
+    errs = E.Bounded(BOUNDS, SKIP_FREE, held).saved(os.path.join(out1, "s1_telescope.json"),
                                               os.path.join(E.ref_dir(SCRIPT), "s1_telescope.mat"), E.load_ws(SCRIPT),
                                               SAVED, SAVED_ORDER)
     assert not errs, "%d difference(s):\n%s" % (len(errs), "\n".join(errs[:40]))

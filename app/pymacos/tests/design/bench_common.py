@@ -14,8 +14,11 @@ imaginary part).  This file adds what the bench examples need and changes nothin
   bound}` and is the largest relative difference `max|py - ml| / max|ml|` of that variable.  Held through
   `test_d2a_common.tol`: a named bound `a` on a strict machine and the larger of `100 a` and 1e-6 on any other
   ("not measured on another machine"); a number with no named bound is exact on a strict machine and within 1e-6 on
-  any other.  Every compared array goes through `d5_cases.measure`, so a run with PYDESIGN_MEASURE=FILE.csv records
-  the differences on another machine;
+  any other.  A caller may name a second bound for another machine, `other={dotted name: bound}`: a relative bound
+  (largest |py - ml| / max|ml|), or `Abs(x)`, an ABSOLUTE bound for a number that is zero but for rounding (a relative
+  bound means nothing for it); it replaces the default above on another machine only, a strict machine is untouched.
+  Every compared array goes through `d5_cases.measure`, so a run with PYDESIGN_MEASURE=FILE.csv records the differences
+  on another machine;
 - `text_same` and `deck_same` (the harness's own rules off a strict machine: `d5t_common.text_same` and
   `deck_same`), `json_equals_mat` and `cli_checks`.
 """
@@ -40,6 +43,10 @@ TEMPLATES = os.path.join(where.TEMPLATES, "40_benches")
 REF = os.path.join(where.REF, "benches", "templates")
 
 SEEN = {}                                  # label -> (largest absolute, largest relative difference) of a bounded leaf
+
+
+class Abs(float):
+    """An ABSOLUTE second bound (`same(..., other={name: Abs(x)})`), in the unit of the variable."""
 
 
 def template_path(folder, script):
@@ -178,13 +185,21 @@ def _bound_for(path, bounds):
     return 0.0
 
 
+def _other_for(path, other):
+    """The second bound (another machine) named for `path` (a dotted name, or a prefix of it), or None."""
+    for name, b in (other or {}).items():
+        if path == name or path.startswith(name + "."):
+            return b
+    return None
+
+
 def _kind(v):
     if isinstance(v, (bool, np.bool_)):
         return "b"
     return np.asarray(v).dtype.kind
 
 
-def _leaf(a, b, label, path, bounds, errs):
+def _leaf(a, b, label, path, bounds, errs, other=None):
     """A number or an array of numbers: exact, unless `bounds` names the variable."""
     if _kind(a) == "b" or _kind(b) == "b":
         if (_kind(a) == "b") != (_kind(b) == "b"):
@@ -224,7 +239,18 @@ def _leaf(a, b, label, path, bounds, errs):
     SEEN[label] = (float(d.max()), rel)
     # a named bound: itself on a strict machine, 100 times it (at least 1e-6) elsewhere; no bound: exact on a strict
     # machine, 1e-6 elsewhere (not measured on another machine)
-    limit = tol(bound, max(100 * bound, 1e-6))
+    o = _other_for(path, other)
+    if isinstance(o, Abs) and not d5_cases.strict():          # zero but for rounding: an absolute bound, another machine
+        if float(d.max()) <= float(o):
+            return
+        limit = float(o)
+        k = int(np.argmax(d))
+        pa = a[keep].reshape(-1)[k] if a.ndim else a
+        pb = b[keep].reshape(-1)[k] if a.ndim else b
+        errs.append("%s: python %r vs matlab %r (largest difference %.3g, over the absolute bound %g)"
+                    % (label, pa, pb, float(d.max()), limit))
+        return
+    limit = tol(bound, max(100 * bound, 1e-6) if o is None or isinstance(o, Abs) else float(o))
     if rel <= limit:
         return
     k = int(np.argmax(d))
@@ -234,7 +260,7 @@ def _leaf(a, b, label, path, bounds, errs):
                 % (label, pa, pb, float(d.max()), rel, limit))
 
 
-def _walk(a, b, label, path, here, bounds, errs):
+def _walk(a, b, label, path, here, bounds, errs, other=None):
     if _is_struct(b):
         keys = list(b._fieldnames)
         if not isinstance(a, dict):
@@ -246,14 +272,14 @@ def _walk(a, b, label, path, here, bounds, errs):
             errs.append("%s: fields missing in python %s, extra in python %s" % (label, miss, extra))
         for k in keys:
             if k in a:
-                _walk(a[k], getattr(b, k), label + "." + k, path + "." + k, here, bounds, errs)
+                _walk(a[k], getattr(b, k), label + "." + k, path + "." + k, here, bounds, errs, other)
         return
     if isinstance(b, np.ndarray) and b.dtype == object:
         if not isinstance(a, (list, tuple)) or len(a) != b.size:
             errs.append("%s: python holds %r, MATLAB a cell of %d" % (label, type(a).__name__, b.size))
             return
         for i, (x, y) in enumerate(zip(a, b.reshape(-1))):
-            _walk(x, y, "%s{%d}" % (label, i), path, here, bounds, errs)
+            _walk(x, y, "%s{%d}" % (label, i), path, here, bounds, errs, other)
         return
     if isinstance(b, np.ndarray) and b.dtype.kind in "US" and b.size == 0:      # MATLAB's '' (an empty char array)
         b = ""
@@ -266,16 +292,17 @@ def _walk(a, b, label, path, here, bounds, errs):
     if isinstance(a, (str, dict)) or a is None:
         errs.append("%s: python %r, MATLAB %r" % (label, a, b))
         return
-    _leaf(a, b, label, path, bounds, errs)
+    _leaf(a, b, label, path, bounds, errs, other)
 
 
-def same(py, ref, label, *, skip=None, bounds=None, here=None, extra=()):
+def same(py, ref, label, *, skip=None, bounds=None, here=None, extra=(), other=None):
     """Every variable of MATLAB's `REF.ws` (a struct) is in `py` (a dict) and equal, EXACTLY, but for the names in
     `bounds` ({dotted name: relative bound}, see the module text).  `skip` is {name: the reason it is not compared}
     (a figure handle, a function handle, an object whose class name is all the record holds): a name in it must be in
     MATLAB's record and must not be silently missing from it.  A name of `py` that MATLAB's record lacks is an error
     unless it is in `extra`.  `here`: the example's out folder, written `<HERE>` in MATLAB's record.  Every
-    differing leaf is listed, with both values, in the one error raised."""
+    differing leaf is listed, with both values, in the one error raised.  `other`: {dotted name: second bound} for a
+    machine whose rays are not MATLAB's (the module text): a relative bound, or `Abs(x)`."""
     skip = dict(skip or {})
     bounds = dict(bounds or {})
     errs = []
@@ -286,6 +313,9 @@ def same(py, ref, label, *, skip=None, bounds=None, here=None, extra=()):
     for n in bounds:
         if n.split(".")[0] not in names:
             errs.append("%s: the bound names %r, which is not in MATLAB's record" % (label, n))
+    for n in (other or {}):
+        if n.split(".")[0] not in names:
+            errs.append("%s: the second bound names %r, which is not in MATLAB's record" % (label, n))
     for n in py:
         if n not in names and n not in extra:
             errs.append("%s: the variable %r is in python's ws and not in MATLAB's record" % (label, n))
@@ -295,7 +325,7 @@ def same(py, ref, label, *, skip=None, bounds=None, here=None, extra=()):
         if n not in py:
             errs.append("%s: the variable %r is not in python's ws" % (label, n))
             continue
-        _walk(py[n], getattr(ref, n), "%s.%s" % (label, n), n, here, bounds, errs)
+        _walk(py[n], getattr(ref, n), "%s.%s" % (label, n), n, here, bounds, errs, other)
     if errs:
         raise AssertionError("%d difference(s):\n" % len(errs) + "\n".join(errs))
     return len(names) - len(skip)
@@ -307,12 +337,29 @@ def seen_report(prefix):
 
 
 # --- text, decks, the saved output --------------------------------------------------------------------------------
-def text_same(py_lines, ref_lines, label, solved_from=None):
+def _mask_zero_lines(lines, zero_lines):
+    """`lines` with the numbers of every line that matches a regular expression of `zero_lines` masked."""
+    rx = [re.compile(z) for z in zero_lines]
+    return [d5_cases._MASK.sub("#", x) if any(r.search(x) for r in rx) else x for x in lines]
+
+
+def text_same(py_lines, ref_lines, label, solved_from=None, zero_lines=()):
     """The printed lines are equal, line for line, on a strict machine; elsewhere the harness's rule
     (`d5t_common.text_same`: the words equal, each number within its tolerance; with `solved_from`, a regular
-    expression, the lines from the first it matches are numbers an optimizer made and are held more loosely)."""
+    expression, the lines from the first it matches are numbers an optimizer made and are held more loosely).
+    `zero_lines`: regular expressions of the printed lines whose number is zero but for rounding; on a machine whose
+    rays are not MATLAB's their numbers are masked (the words and the count of numbers still compared), a strict
+    machine compares them as every other line."""
     if py_lines == ref_lines:
         return
+    if zero_lines and not d5_cases.strict():
+        if d5_cases.measuring() and len(py_lines) == len(ref_lines):
+            for i, (x, y) in enumerate(zip(py_lines, ref_lines)):
+                if x != y and any(re.search(z, x) for z in zero_lines):
+                    d5_cases.measure_text("%s line %d" % (label, i + 1), x, y)
+        py_lines, ref_lines = _mask_zero_lines(py_lines, zero_lines), _mask_zero_lines(ref_lines, zero_lines)
+        if py_lines == ref_lines:
+            return
     if d5_cases.strict() and not d5_cases.measuring():
         for i in range(max(len(py_lines), len(ref_lines))):
             a = py_lines[i] if i < len(py_lines) else "<no line>"
@@ -353,12 +400,13 @@ def _arrays(v):
     return v
 
 
-def json_equals_mat(json_path, ref_struct, label, bounds=None):
-    """The saved `.json` against MATLAB's `.mat` (`out`), field by field, exactly but for `bounds`."""
+def json_equals_mat(json_path, ref_struct, label, bounds=None, other=None):
+    """The saved `.json` against MATLAB's `.mat` (`out`), field by field, exactly but for `bounds` (and `other` on a
+    machine whose rays are not MATLAB's: see `same`)."""
     with open(json_path, encoding="utf-8") as fh:
         got = _arrays(_basename_paths(json.load(fh)))
     errs = []
-    _walk(got, ref_struct, label, "out", None, dict(bounds or {}), errs)
+    _walk(got, ref_struct, label, "out", None, dict(bounds or {}), errs, other)
     if errs:
         raise AssertionError("%d difference(s):\n" % len(errs) + "\n".join(errs))
 
