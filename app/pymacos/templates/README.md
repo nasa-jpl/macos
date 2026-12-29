@@ -25,9 +25,9 @@ The three scripts that read the geometry a search chose (`tma_centered_foldfp`, 
 the output folder must be new, so without `--geometry` the script says which file it wants and which script writes
 it (exit 2).
 
-## The twenty scripts
+## The twenty-one scripts
 
-MATLAB s: `REF.seconds` of MATLAB's record; Python s: one run on this machine (2026-12-26/27, loaded, one engine at a
+MATLAB s: `REF.seconds` of MATLAB's record; Python s: one run on this machine (2026-12-26/27, and 2026-12-28 for the end-to-end stage; loaded, one engine at a
 time).
 
 | Folder | Script | Designs | Needs first | MATLAB s | Python s |
@@ -52,6 +52,7 @@ time).
 | `10_telescopes/sz_tma/` | `sz_tma.py` | sphere-plus-Zernike unobscured three-mirror telescope (e5mono-derived), polished over the field | nothing | 837.4 | 491 |
 | `10_telescopes/freeform_unobscured/` | `freeform_unobscured.py` | freeform unobscured three-mirror telescope built mirror by mirror | nothing | 539.2 | 475 |
 | `10_telescopes/offset_imager/` | `offset_imager.py` | the five-stage offset imager (a thin script that calls `pymacos.design.oi`; its own README has the options and the parameters) | nothing | to be measured | to be measured |
+| `80_end_to_end/e2e/` | `s1_telescope.py` | stage 1 of the end-to-end example: a folded, field-biased Korsch TMA with freeform refinement, its design report and its saved deck (parameters in `e2e_params.py`) | nothing | 405.2 | 430 |
 
 The offset imager is the one exception to the form above: `offset_imager.py` holds no design code, no `PARAMS` and no
 `main(out_dir, ...)` of its own, and no `--no-figures` (an unknown option is refused). It imports the package's

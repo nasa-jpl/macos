@@ -1,0 +1,106 @@
+====================================================================
+ E2E stage 1: telescope | D=4.00 m | primary f/1.75 | system f/18 | 500 nm
+====================================================================
+
+[1] layout: R=[14.0000 1.6508 3.2625] m  t=[6.2778 8.6778] m  EFL=72.00 m (f/18.00)
+    intermediate focus z=-0.500 m (f/14.0 cone -- field stop / met injection); M3 z=+2.400 m
+    fold FM at z=+0.300 m folds the feed into +x: back end behind M1
+
+[2] bias sweep (on-axis design taken slightly off-axis):
+      bias(arcmin)   RMS WFE(waves)   clears (fold+FP)?
+           1.0           0.1099       no  (M2,FM)
+           2.0           0.0351       no  (M2,FM)
+           3.0           0.1642       no  (M2,FM)
+           4.0           0.3040       no  (M2,FM)
+           6.0           0.6186       no  (M2,FM)
+    (no bias fully cleared -- taking the best candidate; inspect!)
+    RECOMMENDED bias = 2' (best solved WFE among clearing biases)
+
+[3] conics @ bias 2' (bias point, FP aligned): 0 -> 0.0427 waves (K=[-0.9928 -1.5524 -0.8208])
+
+[4] freeform refinement: field-zone lMon = [2.097 0.219 0.137] m
+    [4a] joint field solve: worst 0.5338 -> 0.0138 waves
+    [4b] M1 null REVERTED (worst-field degraded; guard)
+    [4b] M1 common-mode null: bias point 0.0088 -> 0.0000 waves; worst-field 0.0137 raw / 0.0137 -tilt -> DIFFRACTION-LIMITED
+    coefficient sanity: max|coef| = [5.33e-04 9.04e-04 1.78e-03] m, tilt mode = [5.3e-04 -9.0e-04 1.8e-03] m
+
+[5] M1 central hole: r = 0.232 m (max of 1.3x the through-beam and the 0.232 m SM-shadow floor)
+    true FP from 5x5 field foci: tilt 1.101 deg, defocus removed +0.036 mm,
+    field-curvature sag -2.8 to +2.8 um
+    clearance: 4/5 bodies clear (M2 -- M2 central obscuration is the design)
+[Warning: Graphics acceleration hardware is unavailable. Graphics quality and
+performance might be diminished. See MATLAB System Requirements.] 
+[> In print (line 6)
+In macos.view_std (line 121)
+In s1_telescope (line 224)
+In run (line 100)
+In export_d5_template (line 25)] 
+
+[6] standard views: s1_views.png
+    field maps: s1_wfe_field.png + s1_fpmap.png
+
+[7] saved: <HERE>/s1_telescope.in
+           + <HERE>/s1_telescope.mat
+    standalone reload: 7 elts, 1168/1185 rays pass -> VERIFIED
+
+[8] design report:
+
+aoi_report  (limit 15 deg, 1 field(s))
+  mirror   chief(deg)        min        max  SPREAD(deg)   ok
+  M1             0.10       0.10       8.07         7.97   yes
+  M2             0.32       0.11       9.28         9.17   yes
+  FM            44.98      42.98      47.03         4.05   yes
+  M3             1.15       0.93       1.38         0.45   yes
+==================== DESIGN REPORT ====================
+ family TMA | D = 4.000 m | lambda = 0.5 um | 7 elements
+   M1         R =   14.0000 m  K =  -0.99277  Vpt=[  0.000   0.000   0.000]
+   M2         R =    1.6508 m  K =  -1.55244  Vpt=[  0.000   0.000  -6.278]
+   FM         Reflector  (flat)        Vpt=[  0.000   0.000   0.300]
+   M3         R =    3.2625 m  K =  -0.82077  Vpt=[  2.100   0.000   0.300]
+   FP_return  Return     (flat)        Vpt=[ -1.627   0.114   0.300]
+   ExitPupil  R =    1.7557 m  K =  +0.00000  Vpt=[  0.126   0.030   0.300]
+   FP         FocalPlane (flat)        Vpt=[ -1.627   0.114   0.300]
+ -- first order --
+   plate-scale EFL at the field point 71.97 m (system EFL 71.98 m) | f/# at M1 1.75 | f/# at FP 17.99
+   plate scale 348.9 um/arcsec | lambda/D 25.78 mas
+ -- field performance (RMS WFE about the field center) --
+   bias +2.0' |    field       raw        PV     -tilt        PV    Strehl
+          center     0.001     0.003     0.001     0.003     1.000
+      0.25' ring     0.001     0.004     0.001     0.004     1.000
+      0.50' ring     0.004     0.016     0.004     0.015     0.999
+      1.00' ring     0.016     0.062     0.016     0.062     0.989
+      2.00' ring     0.067     0.255     0.067     0.251     0.837
+   (waves; the wavefront on the exit pupil's reference sphere, centered on each
+    field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+    peak to valley over the same rays as the rms to its left.  A ring's row is
+    its worst point by that rms.)
+   (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
+    EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
+ -- focal plane --
+   FP tilt 1.101 deg wrt the arriving chief ray
+   aligned from 25 field foci: defocus removed +0.036 mm; field-curvature
+   sag -2.8 to +2.8 um (rms 1.6 um); best-focus blur 3.58e-08 m (center)
+ -- exit pupil (add_pupil / FEX) --
+   1.756 m from the image, at [  0.126   0.030   0.300] (elt 6)
+ -- packaging / clearance --
+   shroud 1.05 x D | train length 6.69 m
+   clearance: body-in-beam at M2 (FP vs its own pupil-retrace legs excluded)
+   M1         AOI   0.1 deg (spread 8.0 deg across the beam)
+   M2         AOI   0.3 deg (spread 9.2 deg across the beam)
+   FM         AOI  45.0 deg (spread 4.1 deg across the beam)
+   M3         AOI   1.2 deg (spread 0.5 deg across the beam)
+=======================================================
+ -- stage-1 addendum: requested vs achieved --
+   requested: D 4.00 m | primary f/1.75 | system f/18 | m2 8
+   first-order: EFL 72.00 m (f/18.00); achieved live EFL 71.97 m (f/17.99)
+   fold FM at z=+0.300 m -> bench behind M1: M3 [2.10 0.00 0.30], FP [-1.63 0.11 0.30]
+   bias sweep [1 2 3 4 6]' -> recommended 2' (least whose folded design clears)
+   conic solve (bias point): K = [-0.99277 -1.55244 -0.82077], 0.0427 waves
+   freeform:  lMon = [2.097 0.219 0.137] m (field-zone), max|coef| = [5.3e-04 9.0e-04 1.8e-03] m
+   bias point 0.0000 waves (DL); worst-field @ +-1': 0.0137 raw / 0.0137 -tilt waves @ 500 nm
+   the +-1' spread is the telescope's field differential -- stage 2's instrument widens toward +-2'
+   M1 hole r 0.232 m | intermediate focus f/14.0 at z=-0.500 m
+=======================================================
+    report: s1_report.txt
+
+Stage 1 complete.  Next: s2_instrument.m (widen the field).

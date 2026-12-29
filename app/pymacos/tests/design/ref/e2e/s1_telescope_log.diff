@@ -1,0 +1,19 @@
+--- a/app/mmacos/templates/80_end_to_end/e2e/s1_telescope.m
++++ b/instrumented/s1_telescope.m
+@@ -120,12 +120,15 @@
+ end
+ r3 = t.optimize('fields_arcmin', [], ...
+                 'dofs', [0 0 0 0 0 0 0 1], 'max_iters', P.max_iters);
++DIAG.r3a = r3;  DIAG.spec_a = t.spec;   % INSTRUMENTED COPY
+ % the FP still sits at the ON-AXIS paraxial focus; the biased field
+ % focuses mm away (pure defocus in the merit).  Put the detector at the
+ % TRUE biased focus and re-null the conics there.
+-t.align_focal_plane('grid', 3, 'span_arcmin', P.fov_arcmin/2);
++DIAG.fa3 = t.align_focal_plane('grid', 3, 'span_arcmin', P.fov_arcmin/2);  DIAG.spec_b = t.spec;   % INSTRUMENTED COPY
+ r3 = t.optimize('fields_arcmin', [], ...
+                 'dofs', [0 0 0 0 0 0 0 1], 'max_iters', P.max_iters);
++DIAG.r3b = r3;  DIAG.spec_c = t.spec;  DIAG.bias = bias;  DIAG.bias_seed = bias_seed;  DIAG.wfe = wfe;
++save('DIAG_FILE.mat', 'DIAG', '-v7');  fprintf('DIAG saved\n');  return   % INSTRUMENTED COPY: stop after stage 3
+ [~, ~, wc] = t.wavefront();  wfe_con = wc/LAM;       % exit pupil, tilt out
+ K = arrayfun(@(k) t.spec.elt(k).Kc, pm);
+ fprintf('\n[3] conics @ bias %g'' (bias point, FP aligned): %.0f -> %.4f waves (K=[%.4f %.4f %.4f])\n', ...
