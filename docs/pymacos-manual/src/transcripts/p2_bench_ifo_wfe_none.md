@@ -1,0 +1,1 @@
+    the test arm's deck has no exit-pupil element (its elements run from the baffle to the detector), so there is no exit pupil at which to read one; the interferometer's own result is the recovered surface

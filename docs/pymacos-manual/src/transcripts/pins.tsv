@@ -46,6 +46,28 @@ ch01_plate_y_ratio	0.99989
 ch01_plate_delta_arcmin	0.1
 ch01_ml_plate_m	71.97 m
 ch01_ml_sys_m	71.98 m
+p2_bench_ifo_agree	< 1e-08
+p2_bench_ifo_tilt	< 1e-12
+p2_bench_ifo_rerr	< 0.005
+p2_bench_ifo_beam	22.47
+p2_bench_ifo_vis	0.833
+p2_bench_ifo_rtrue	2e+07
+p2_bench_ifo_rhat	2e+07
+p2_bench_ifo_resid	0.0014
+p2_bench_ifo_resid_w	2.21e-06
+p2_bench_layout_chief	< 1e-09
+p2_bench_layout_defocus	< 0.0005
+p2_bench_layout_shift	< 1e-06
+p2_bench_layout_nelt	13
+p2_bench_layout_l1kr0	250
+p2_bench_layout_l1kr	236.866
+p2_bench_layout_l1kc	-0.5829
+p2_bench_layout_def0	-45.163
+p2_bench_layout_l2kr	-124.076
+p2_bench_layout_spot0	403
+p2_bench_layout_spot	0.0177
+p2_bench_layout_shift0	1.07
+p2_bench_layout_mag	0.310
 p2_design_layer_api_onaxis	< 1e-09
 p2_design_layer_api_recovered	< 1e-09
 p2_design_layer_api_k1	-1.002185

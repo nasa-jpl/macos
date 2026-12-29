@@ -3,3 +3,9 @@
 
 The MATLAB manual's Section 10 is its tool templates. This section holds the one that exists in Python today,
 `design_layer_api`, on the page number it has in the MATLAB manual (291).
+
+The tool templates below have no page of their own; the README of each folder has the details.
+
+| Template | Section | What it is | Described by |
+|---|---|---|---|
+| `view_rx_demo` | 60_visualization | the general prescription visualizer | README |

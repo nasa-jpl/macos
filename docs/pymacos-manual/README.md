@@ -48,7 +48,7 @@ build (the run's header says which source folder was used, as a path from the re
 its data files. A template runs in a child process with its output in the scratch directory; paths print as `<out>` and
 `app/pymacos` (`<pydesign>` for a root outside the repository). The example pages are skipped, with one notice line,
 only when the templates folder is missing; `make transcripts CH=p2_NAME` then fails and writes nothing.
-A default `make transcripts` runs all seventeen example pages (sixteen design pages and page 291), which takes about an hour on a quiet machine, most of it
+A default `make transcripts` runs all nineteen example pages (eighteen design pages and page 291), which takes about an hour on a quiet machine, most of it
 pages 201 and 205; `make transcripts CH=p2_NAME` runs one.
 The optional spec key `timeout_s` bounds each script of a template's run in seconds (default: no bound; `sz_tma` and
 `freeform_unobscured` carry 3600).

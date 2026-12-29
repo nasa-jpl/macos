@@ -1,0 +1,107 @@
+{
+ "section": "40_benches",
+ "entry": "python 40_benches/bench_layout/example_bench_layout.py --out DIR",
+ "script": "example_bench_layout.py",
+ "knobs": {
+  "file": "example_bench_layout.py",
+  "from": "^# =+  USER DESIGN",
+  "to": "^# =+$"
+ },
+ "figure": "bench_layout_params.png",
+ "run": {
+  "from": "bench_layout: \\d+ elements",
+  "to": "thin-lens \\d\\.\\d+\\)"
+ },
+ "intro_drop": [
+  "Then three stages:"
+ ],
+ "run_note": "The run has three stages after the layout. Stage A solves the radius and conic of L1 so the beam is collimated at the test mirror (a ray-direction cost) and reads the result by its wavefront. Stage B freezes L1 and solves L2 for the smallest transverse spot on the focal mask. Stage C trims the detector to the image of the test mirror's pupil: it tilts the mirror a little and minimizes the chief ray's displacement at the detector over the detector's position. The page prints the run from the element table through the pupil magnification; the lines about saved files and the figures' own messages are left out.",
+ "pins": [
+  {
+   "name": "nelt",
+   "pattern": "bench_layout: (\\d+) elements",
+   "rule": "printed",
+   "format": "%d"
+  },
+  {
+   "name": "l1kr0",
+   "pattern": "L1: Kr (\\S+) ->",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "l1kr",
+   "pattern": "L1: Kr \\S+ -> ([-\\d.]+),",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "l1kc",
+   "pattern": "Kc 0 -> (-?[\\d.]+);",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "def0",
+   "pattern": "defocus (\\S+) ->",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "l2kr",
+   "pattern": "L2: Kr -125 -> (-[\\d.]+),",
+   "rule": "printed",
+   "format": "%.3f"
+  },
+  {
+   "name": "spot0",
+   "pattern": "focus spot (\\S+) ->",
+   "rule": "printed",
+   "format": "%g"
+  },
+  {
+   "name": "spot",
+   "pattern": "focus spot \\S+ -> (\\S+) um rms",
+   "rule": "printed",
+   "format": "%.4f"
+  },
+  {
+   "name": "shift0",
+   "pattern": "beam shift (\\S+) ->",
+   "rule": "printed",
+   "format": "%.2f"
+  },
+  {
+   "name": "mag",
+   "pattern": "mag (\\S+),",
+   "rule": "printed",
+   "format": "%.3f"
+  }
+ ],
+ "zeros": [
+  {
+   "name": "chief",
+   "pattern": "agreement: max (\\S+) mm",
+   "bound": 1e-09
+  },
+  {
+   "name": "defocus",
+   "pattern": "defocus \\S+ -> (\\S+) wave at",
+   "bound": 0.0005
+  },
+  {
+   "name": "shift",
+   "pattern": "beam shift \\S+ -> (\\S+) um",
+   "bound": 1e-06
+  }
+ ],
+ "deck": "bench_layout_opt.in",
+ "wfe": {
+  "kind": "none",
+  "model": 256,
+  "why": "the optimized deck has no exit-pupil element (its elements run from the baffle to the detector, and the beam is a point-source cone, not a collimated beam), so there is no exit pupil at which to read one"
+ },
+ "caption": "The inputs of the layout (`bench_layout_params.png`): the bench in the X-Y plane, X horizontal and Y vertical, both in mm. The orange line is the chief ray, the black bars are the elements (numbered and named), the star is the point source, and the blue labels are the leg lengths and thicknesses the builder takes as inputs, in mm.",
+ "number": "The bench is %pin:p2_bench_layout_nelt% elements, and the builder's own chief ray and the engine's agree to %pin:p2_bench_layout_chief% mm (the run prints the largest difference; the page prints it as a bound); that is two computations of the same ray agreeing to rounding, not a result. Stage A moves L1's radius term from %pin:p2_bench_layout_l1kr0% to %pin:p2_bench_layout_l1kr% and its conic term to %pin:p2_bench_layout_l1kc%, and the defocus of the beam at the test mirror, read from the wavefront at the beam's edge, goes from %pin:p2_bench_layout_def0% waves to %pin:p2_bench_layout_defocus% waves (zero to the printed precision). Stage B brings L2's radius term to %pin:p2_bench_layout_l2kr% and the focus spot on the mask from %pin:p2_bench_layout_spot0% um rms to %pin:p2_bench_layout_spot% um rms. Stage C's test (tilt the mirror, watch the chief ray at the detector) gives a beam shift of %pin:p2_bench_layout_shift0% um at the seed position and %pin:p2_bench_layout_shift% um at the trimmed one (a bound, since that number is zero but for rounding), and the pupil is magnified by %pin:p2_bench_layout_mag% from the test mirror to the detector.",
+ "prompt": "Using app/pymacos/templates/40_benches/bench_layout/example_bench_layout.py, rebuild the test-arm bench for a 48 mm test mirror with the same fold angles, and tell me the optimized element count and whether the builder's and the engine's chief rays still agree."
+}

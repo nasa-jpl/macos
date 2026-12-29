@@ -1,0 +1,1 @@
+    the optimized deck has no exit-pupil element (its elements run from the baffle to the detector, and the beam is a point-source cone, not a collimated beam), so there is no exit pupil at which to read one

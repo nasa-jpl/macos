@@ -38,6 +38,7 @@ TOOLS_HEAD = """## SECTION 10: The Tool Templates
 The MATLAB manual's Section 10 is its tool templates. This section holds the one that exists in Python today,
 `design_layer_api`, on the page number it has in the MATLAB manual (291).
 """
+NO_PAGE = (("view_rx_demo", "60_visualization"),)       # tool templates with no page: one row of the Section 10 table
 PATH = re.compile(r"/home/|/Users/|[A-Za-z]:\\")           # a machine path that a page must not carry
 
 INTRO = """## SECTION 9: The Example Pages
@@ -49,11 +50,26 @@ this repository: the templates in `app/pymacos/templates` and the package they u
 `app/pymacos/src/pymacos/design` (imported as `pymacos.design`), and each page shows the command that runs its
 template from the repository root. Each page says what the template is (from its own README), shows the knobs it exposes,
 what it prints and draws when it runs, and the number it reproduces, and ends with a request you can paste to an
-assistant to adapt it. Every design example carries three figures: the template's own, the layout of its final
-design drawn by `pymacos.view.view_std`, and a map of the wavefront error over its exit pupil. Every listing,
+assistant to adapt it. Every telescope, lens and camera example carries three figures: the template's own, the
+layout of its final design drawn by `pymacos.view.view_std`, and a map of the wavefront error over its exit pupil. A
+bench example carries the first two, and says why its deck has no exit pupil to read a map at. Every listing,
 figure and number on these pages comes from running the template, unchanged, the way Section 1's did (the front
 matter, *How this manual is made*).
 """
+
+
+def tools_head(root):
+    """The heading of Section 10, and a table row for each template of NO_PAGE whose README is there (the MATLAB
+    manual lists such a template in one row of its tools table: name, section, what it is, where it is described)."""
+    rows = []
+    for n, sec in NO_PAGE:
+        if (Path(root) / "templates" / sec / n / "README.md").is_file():
+            title, _ = readme_intro(root, n, sec)
+            rows.append(f"| `{n}` | {sec} | {title} | README |")
+    if not rows:
+        return TOOLS_HEAD
+    return (TOOLS_HEAD + "\nThe tool templates below have no page of their own; the README of each folder has the details.\n\n"
+            "| Template | Section | What it is | Described by |\n|---|---|---|---|\n" + "\n".join(rows) + "\n")
 
 
 def names():
@@ -244,7 +260,7 @@ def main():
         return 1
     pages["200_part2.md"] = INTRO
     if any(i in EXTRA.values() for i, _ in todo):
-        pages["290_tools.md"] = TOOLS_HEAD
+        pages["290_tools.md"] = tools_head(root)
     for old in SRC.glob("2[0-9][0-9]_*.md"):                      # a marked page this run did not write
         if old.name not in pages and old.read_text().startswith(MARK):
             old.unlink()
