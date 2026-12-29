@@ -155,10 +155,22 @@ function s = v3_(v),  s = sprintf('%.16E  %.16E  %.16E', v(1), v(2), v(3));  end
 
 function X = fex_cross_(p1,d1,p2,d2)
     d1 = d1/norm(d1);   d2 = d2/norm(d2);
-    w0 = p1-p2;   b = dot(d1,d2);   den = 1-b^2;
+    w0 = p1-p2;   b = dot(d1,d2);   den = sin2_(d1,d2);
     if abs(den) < 1e-14, X = p1; return; end
     X = 0.5*((p1 + d1*((b*dot(d2,w0)-dot(d1,w0))/den)) + ...
              (p2 + d2*((dot(d2,w0)-b*dot(d1,w0))/den)));
 end
 
 function del_(p),  if exist(p,'file'), delete(p); end,  end
+
+function s2 = sin2_(d1, d2)
+% sin^2 of the angle between two unit vectors, as |d1 x d2|^2.  Not
+% 1 - dot(d1,d2)^2: for two chief rays 1e-5 rad apart that difference keeps
+% five of sixteen digits, and the crossing point computed from it moved by
+% tens of micrometers with the last bit of the dot product; a solve's path
+% then differed from machine to machine (measured 2026-12-28).
+    cx = d1(2)*d2(3) - d1(3)*d2(2);
+    cy = d1(3)*d2(1) - d1(1)*d2(3);
+    cz = d1(1)*d2(2) - d1(2)*d2(1);
+    s2 = cx*cx + cy*cy + cz*cz;
+end

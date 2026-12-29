@@ -82,8 +82,14 @@ records. Its parts, sizes measured 2026-12-27:
 - **The engine:** a prescription load keeps the ray arrays (40 loads 15.3 s to 2.0 s on Linux). Proven on the
   changed engine in a fresh work tree: the binding's 7141 tests, the design suite (4397 passed, 3 skipped), the
   MATLAB fast group (885 pass), the command-line load gate with both compilers.
-- **Found on the way and written in the fix list** (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, 138 items): the
-  offset imager's solve path is chaotic on its small instance (A69); what is left of the load time (C12); a
+- **The exit-pupil anchor (2026-12-28, evening):** the crossing of two nearly parallel chief rays divided by
+  `1 - b^2`, which kept five of sixteen digits; it now divides by `|d1 x d2|^2` (`sin2_`), in the MATLAB library
+  and in Python, and the offset imager's MATLAB records were remade. This was the cause of the solve path that
+  could not be followed (fix-list A1 and A69, with the numbers). Proven: the MATLAB fast group (885 pass), the
+  five test classes that pass through the crossing, the offset imager's Python tests on Linux and on an
+  Apple-silicon Mac (333 passed on each), and a deliberate return to the old form (40 tests fail).
+- **Found on the way and written in the fix list** (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, 139 items): the
+  directions the offset imager's Jacobian cannot resolve (A70); what is left of the load time (C12); a
   journal that fails under a long repository path (C13); MATLAB hanging with a long `TMPDIR` (C14).
 
 **Not done:** Windows and macOS builds of the changed engine; the offset imager's manual page (202), held: the

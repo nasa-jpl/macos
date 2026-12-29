@@ -29,7 +29,19 @@ function s = ctb_stop_image(R, ring_as)
     sx = zeros(1, size(F,1) - 1);
     for k = 2:size(F,1)
         w0 = p(:,1) - p(:,k);  b = q(:,1).'*q(:,k);
-        sx(k-1) = (b*(q(:,k).'*w0) - q(:,1).'*w0) / (1 - b^2);
+        sx(k-1) = (b*(q(:,k).'*w0) - q(:,1).'*w0) / sin2_(q(:,1), q(:,k));
     end
     s = median(sx);
+end
+
+function s2 = sin2_(d1, d2)
+% sin^2 of the angle between two unit vectors, as |d1 x d2|^2.  Not
+% 1 - dot(d1,d2)^2: for two chief rays 1e-5 rad apart that difference keeps
+% five of sixteen digits, and the crossing point computed from it moved by
+% tens of micrometers with the last bit of the dot product; a solve's path
+% then differed from machine to machine (measured 2026-12-28).
+    cx = d1(2)*d2(3) - d1(3)*d2(2);
+    cy = d1(3)*d2(1) - d1(1)*d2(3);
+    cz = d1(1)*d2(2) - d1(2)*d2(1);
+    s2 = cx*cx + cy*cy + cz*cz;
 end

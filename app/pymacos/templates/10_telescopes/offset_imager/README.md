@@ -111,14 +111,20 @@ is left (`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md`, item C12).
 
 ## What a result means on a hard instance
 
-On the small instance the solve path is numerically chaotic: a change of one unit in the last place of one input
-changes the result at the iteration cap. Stage 1's merit after its seven iterations, with nothing changed but one such
-bit or the machine: 878, 19.6, 228 and 52.9 nm on Linux; 49.1, 60.1 and 42.2 nm on the Mac; 38.6 nm in the MATLAB
-library's own record. Python equals that record through the first iteration and no further, and MATLAB on another
-machine could not follow it either. The stages that converge further end close on every run. So a result of a stage
-that stops at its iteration cap is one sample, not the design's value: give the solve more iterations (`--iters`)
-and compare runs before a number is quoted. On the default instance stages 1 and 2 reproduce to the printed digit on
-both machines; the later stages do not. The fix list has it (item A69).
+On the small instance the solve path depends far less on the last place of one input than it did. Until 2026-12-28 the
+exit-pupil anchor was the crossing of two chief rays 1e-5 rad apart, formed with a denominator `1 - b^2` that kept five
+of sixteen digits, and a change of one unit in the last place of one input changed the result at the iteration cap.
+Stage 1's merit after its seven iterations, with nothing changed but one such bit or the machine, was 878, 19.6, 228
+and 52.9 nm on Linux and 38.6 nm in the MATLAB library's own record. The denominator is now `|d1 x d2|^2` (`sin2_`, in
+the MATLAB library and in `pymacos.design.oi`): the same four runs give 22.27, 22.10, 22.32 and 22.36 nm on Linux (a spread of 1.2 %: the last iteration there is in
+mid-descent, 2,000 nm to 22 nm in one step), and
+the MATLAB library's record, remade on the fixed library, 22.296 nm. Run to the solver's own stall rule (9
+iterations) the four give 18.128807, 18.128764, 18.128809 and 18.128799 nm, equal to 2.5 parts in a million. After ONE iteration Python and MATLAB
+agree to 2e-10 relative in all seven stored cases. Not repeated on the Mac since the fix; the Mac values of 49.1, 60.1 and
+42.2 nm belong to the old denominator. A stage that stops at its iteration cap is still one sample of a search, not the
+design's value: give the solve more iterations (`--iters`) before a number is quoted. The statement that on the default
+instance stages 1 and 2 reproduce to the printed digit on both machines and the later stages do not was measured with
+the old denominator and has not been repeated. The fix list has it (item A69).
 
 ## Tests
 

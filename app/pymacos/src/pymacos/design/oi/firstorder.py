@@ -28,7 +28,7 @@ from ..mlab import msum, msum_dim
 from ..mlsolve import solve as _mlsolve
 from ..telescope.mlinalg import dot3, norm3, normv
 from .deck import deck_text, write
-from .geometry import atan2d, mround, oi_standoff, tand
+from .geometry import atan2d, mround, oi_standoff, sin2_, tand
 from .geometry import nonempty as _nonempty
 
 
@@ -499,7 +499,7 @@ def fex_cross_(p1, d1, p2, d2):
     d2 = d2 / norm3(d2)
     w0 = p1 - p2
     b = dot3(d1, d2)
-    den = 1 - (b * b)
+    den = sin2_(d1, d2)
     if abs(den) < 1e-14:
         return p1
     s1 = (b * dot3(d2, w0) - dot3(d1, w0)) / den

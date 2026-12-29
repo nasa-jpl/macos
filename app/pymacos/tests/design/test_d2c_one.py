@@ -2,13 +2,16 @@
 with MATLAB's logged exit-pupil anchors given to the score in call order, against MATLAB's log of the same iteration
 (`REF.(run).(stage)` of ref/d2/d2_replay.mat, see export_d2_replay.m).
 
-Why a replay: the exit-pupil anchor (`fex_cross_`) is the crossing of two chiefs 1e-5 rad apart; its `1 - b^2` is
-formed from a dot product b within 1e-11 of 1, so its last place decides the anchor to tens of micrometres, and the
-solver's finite-difference Jacobian turns that into differences after one iteration (up to 16 % in d2a s3) that no
-port can remove.  With MATLAB's anchors the Python iteration IS MATLAB's: the first three assertions (the same
-calls, the same first residual vector, the same Jacobian) are the proof of the port; the later ones follow the
-conditioning of the linear solve.  BEFORE the solve (the first residual, the Jacobian's calls, the merit at the start)
-the replay is an identity on a machine whose rays are MATLAB's (`strict()`; measured 0 and 3e-16): the bound there is
+Why a replay: it is the proof that the Python solver is MATLAB's line for line, whatever the anchors do.  The exit-pupil
+anchor (`fex_cross_`) is the crossing of two chiefs 1e-5 rad apart.  Until 2026-12-28 its denominator `1 - b^2` was formed
+from a dot product b within 1e-11 of 1 (five of sixteen digits kept), so its last place decided the anchor to tens of
+micrometers, and the solver's finite-difference Jacobian turned that into differences after one iteration (up to 16 % in
+d2a s3) that no port could remove; the replay of MATLAB's own anchors was then the only way to compare the iterations.
+Since 2026-12-28 the denominator is |d1 x d2|^2 (`sin2_`), the anchors of the two codes agree to 1.6e-11 m at the worst
+(measured on Linux, 2026-12-28) and a free-running iteration agrees with MATLAB's (`test_d2_anchor.py`).  The replay
+stays: with MATLAB's anchors given in call order the first three assertions (the same calls, the same first residual
+vector, the same Jacobian) are the proof of the port; the later ones follow the conditioning of the linear solve.
+BEFORE the solve (the first residual, the Jacobian's calls, the merit at the start) the replay is an identity on a machine whose rays are MATLAB's (`strict()`; measured 0 and 3e-16): the bound there is
 1e-13, and that is where a return to a less exact arithmetic is caught.  On another machine the bounds are 10 times the
 Mac's worst (2026-12-28), rounded up to one digit (ray noise); the first residual is compared in two parts, its last row
 (the exit-direction error, an arccosine near 1) and the others.  AFTER the solve the numbers differ by the solver's own

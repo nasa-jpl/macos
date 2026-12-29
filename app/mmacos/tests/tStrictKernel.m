@@ -137,5 +137,40 @@ classdef tStrictKernel < matlab.unittest.TestCase
                     f{1}, p, want));
             end
         end
+
+        function test_sin2_is_one_text_in_five_files(tc)
+        %  The exit-pupil crossing divides by sin^2 of the angle between two
+        %  chief rays.  Since 2026-12-28 that is |d1 x d2|^2, in a local
+        %  function sin2_ at the end of five library files (a local function
+        %  cannot be shared).  The five must stay ONE text, each file must
+        %  call it, and the form it replaced, 1 - b^2, which kept five of
+        %  sixteen digits for rays 1e-5 rad apart, must not come back.
+            src = fileparts(which('strict_wfe_deck'));          % design/src
+            mm  = fileparts(fileparts(src));                    % app/mmacos
+            files = {fullfile(src, 'oi_score.m'), ...
+                     fullfile(src, 'strict_wfe_deck.m'), ...
+                     fullfile(src, 'strict_ladder_deck.m'), ...
+                     fullfile(src, 'ctb_stop_image.m'), ...
+                     fullfile(mm, 'templates', '10_telescopes', ...
+                              'offset_imager', 'oi_close.m')};
+            first = '';
+            for k = 1:numel(files)
+                t = fileread(files{k});
+                i = strfind(t, 'function s2 = sin2_(d1, d2)');
+                tc.assertNumElements(i, 1, sprintf( ...
+                    '%s: sin2_ must be defined once', files{k}));
+                body = strtrim(t(i:end));
+                head = t(1:i-1);
+                if k == 1, first = body; end
+                tc.verifyEqual(body, first, sprintf( ...
+                    '%s: its sin2_ is not oi_score.m''s text', files{k}));
+                tc.verifyNotEmpty(strfind(head, 'sin2_('), sprintf( ...
+                    '%s: sin2_ is not called', files{k}));
+                tc.verifyEmpty(regexp(head, '1\s*-\s*b\s*\^\s*2', 'once'), ...
+                    sprintf('%s: the denominator 1 - b^2 is back', files{k}));
+            end
+            tc.verifyNotEmpty(strfind(first, 'cx*cx + cy*cy + cz*cz'), ...
+                'sin2_ is no longer the squared cross product');
+        end
     end
 end

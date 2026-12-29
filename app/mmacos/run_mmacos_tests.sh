@@ -68,6 +68,18 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
+# A long TMPDIR hangs MATLAB's figures: its graphics helper keeps its profile
+# and sockets under TMPDIR, and a Unix socket path is limited to 108
+# characters.  A session then stops at its first plot ("Timed out waiting for
+# new window event") and a shard dies with no results.  Measured 2026-12-28
+# with a three-line plot script, only TMPDIR changed: 46 and 58 characters
+# work, 64 and 68 hang.  A warning only: a run that draws nothing is fine.
+_mm_tmp="${TMPDIR:-/tmp}"
+if [ "${#_mm_tmp}" -gt 58 ]; then
+    echo "warning: TMPDIR is ${#_mm_tmp} characters long ($_mm_tmp);" \
+         "MATLAB figures hang above about 60. Use a short, empty folder." >&2
+fi
+
 # -j N (or MM_JOBS=N): shard the batch over N MATLAB sessions.  1 = serial.
 JOBS="${MM_JOBS:-1}"
 if [ "${1:-}" = "-j" ]; then

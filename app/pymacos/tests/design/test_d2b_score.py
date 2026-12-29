@@ -81,9 +81,9 @@ def test_score_test1_catches_the_per_field_anchor(run, stage):
 def test_score_reported_call(run, stage):
     """Test 2: the default (per-field) call over the stored map's fields against OUT.map.wfe_cen_nm.  Read from the
     same oi_map call as test 5 (computed once); one assertion shows that oi_map's fields are MATLAB's map.fields.
-    Tolerance PERFIELD_TOL = 2e-7 relative (see test_d2b_common: MATLAB's per-field number is defined only to a few
-    parts in 1e8 at d2c s1 and s2, where moving the dot product b of fex_cross_ by one unit in its last place changes
-    it by 1.0e-8 and 1.7e-8; observed differences 3.1e-8 and 6.1e-8)."""
+    Tolerance perfield_tol() (see test_d2b_common): 4e-10 relative on a machine whose rays are MATLAB's (measured
+    largest difference 3.9e-11), 2e-7 on another.  Until 2026-12-28 the anchor's `1 - b^2` kept five of sixteen digits and
+    the strict bound was 2e-7 (observed differences up to 6.1e-8)."""
     S = stored(run, stage)
     mp = map_call(run, stage)
     assert abs_diff(mp["fields"], S.map["fields"], "map.fields", "other", 0.0) == 0      # the field angles: no ray in them
@@ -152,7 +152,10 @@ def test_score_lost_field(run, monkeypatch):
     """Test 10: a lost field.  The spec's example, YAN = offset + 60 deg, is NOT lost (the engine traces it: 252 rays,
     a wavefront of 7.8e7 nm).  Two fields are, by DIFFERENT branches, told apart by counting the calls of
     warn_complex_: YAN = 89.99 deg takes oi_score.m line 90 (fewer than 10 good rays: counter stays 0);
-    (XAN, YAN) = (89, 89) deg takes lines 107 to 110 (the rays miss the reference sphere, the complex path: counter 1).
+    (XAN, YAN) = (85, 85) deg takes lines 107 to 110 (the rays miss the reference sphere, the complex path: counter 1).
+    Since the exit-pupil crossing was fixed (2026-12-28) the field (89, 89) deg no longer misses the sphere on d2a's stage 3
+    (it has 105 good rays); (85, 85) deg misses it on both runs (found by trying a list of fields on both stored stage-3
+    designs; (89, 89) was the choice before).
     MATLAB (lines 100 to 104 and `out`): the field keeps NaN for the wavefront numbers, aim_miss, cFP and chief_dir,
     nrays 0, no ray states; with resid its rows are the wall 1e9 (the length of the other fields' rows, or 1 if there
     is none).  No stored answer: checked against the MATLAB text."""
@@ -161,7 +164,7 @@ def test_score_lost_field(run, monkeypatch):
     S = stored(run, "s3")
     off = offset_of(run, "s3")
     txt = deck_txt(run, "s3")
-    for fld, want in (([0.0, 89.99], []), ([89.0, 89.0], [1])):
+    for fld, want in (([0.0, 89.99], []), ([85.0, 85.0], [1])):
         del calls[:]
         o = oi_score(txt, S.G, [fld], resid=True)
         assert calls == want, (fld, calls)
@@ -171,7 +174,7 @@ def test_score_lost_field(run, monkeypatch):
         assert np.array_equal(o["resid"], np.array([1e9]))
     # a good field and a lost one (the complex branch): the lost one's rows are as long as the good one's
     del calls[:]
-    o2 = oi_score(txt, S.G, [[0.0, off], [89.0, 89.0]], resid=True, rays=True)
+    o2 = oi_score(txt, S.G, [[0.0, off], [85.0, 85.0]], resid=True, rays=True)
     n = len(o2["resid"]) // 2
     assert calls == [2]
     assert len(o2["resid"]) == 2 * n and n > 1

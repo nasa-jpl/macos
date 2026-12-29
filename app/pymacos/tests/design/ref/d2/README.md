@@ -1,9 +1,10 @@
 # Known answers for step D2: the library's offset imager
 
 Two runs of the MATLAB library's offset imager (`app/mmacos/templates/10_telescopes/offset_imager/`,
-`offset_imager.m`), all five stages each, made on 2026-12-25 with MATLAB R2026a on Linux and the library at
-commit 44c35e0d (its offset-imager files and engine sources are the same as the public `dev` branch at 161dfd0b).
-The Python tests read these files and never start MATLAB.
+`offset_imager.m`), all five stages each, made on 2026-12-28 with MATLAB R2026a on Linux and the library as of the
+commit that introduced the fixed exit-pupil anchor (`sin2_`, see observation 1); the engine sources are that
+commit's. The records made on 2026-12-25 with the earlier library (denominator `1 - b^2`) are
+replaced. The Python tests read these files and never start MATLAB.
 
 ## The two runs
 
@@ -51,28 +52,31 @@ folder the run used.
 
 ## What MATLAB printed (strict RMS wavefront error over the map, nm: maximum / average / standard deviation)
 
+Read from `d2a/d2a_REPORT.md` and `d2c/d2c_REPORT.md` (the "ladder" table of each).
+
 | stage | `d2a` (5 x 5 map) | `d2c` (3 x 3 map) |
 |---|---|---|
-| s1 | 57.5 / 41.4 / 8.5 | 9079.6 / 6538.1 / 2869.0 |
-| s2 | 939.0 / 323.0 / 304.7 | 22950.5 / 14620.4 / 6292.5 |
-| s3 | 164.9 / 115.4 / 28.4 | 2163.5 / 1856.3 / 200.6 |
-| s4 | 203.9 / 124.3 / 33.8 | 278.5 / 177.4 / 62.8 |
-| s5 | 240.5 / 166.8 / 51.3 | 174.6 / 101.8 / 39.3 |
+| s1 | 31.1 / 14.9 / 7.5 | 10466.7 / 7979.3 / 2688.5 |
+| s2 | 895.4 / 298.8 / 293.7 | 20390.0 / 11678.3 / 6541.4 |
+| s3 | 165.8 / 116.8 / 28.5 | 8908.4 / 6585.3 / 1561.1 |
+| s4 | 253.3 / 129.6 / 46.8 | 8856.8 / 6553.6 / 1548.6 |
+| s5 | 13141.8 / 11915.5 / 932.7 | 37289.1 / 34036.8 / 2398.8 |
 
-In every stage of both runs the exit gate printed PASS and the clearance gate FAIL (the driver's own advisory
-says this small instance blocks its beam). These are test instances, not designs.
+In every stage of both runs the clearance gate printed FAIL (the driver's own advisory says this small instance
+blocks its beam); in `d2c`, which pins the exit direction, the exit gate printed PASS in every stage (`d2a` pins none and
+reports the exit chief only). These are test instances, not designs.
 
 Facts about the stored states that the tests use:
 
 - `s1.X` has no field `stop_fixed`; `s2.X` to `s5.X` have `stop_fixed = 1`.
-- In neither run did `pose_stop_once_` print that it kept the carried pose, and at stage 3 both runs started from
-  the carried design, not the fresh seed.
+- At stage 3 both runs started from the carried design, not the fresh seed (`s3_start`: `q_carry` 61153.8 against
+  `q_fresh` 64670.5 nm in `d2a`, 16612.0 against 50234.8 nm in `d2c`).
 - `fo` holds `EFL_m`, `BFD_m`, `petzval`, `R`, `stop_semi_m`, `plate_um_per_amin`.
-- `d2a` took 5644 s and `d2c` 4430 s, on a machine that was running other jobs.
+- `d2a` took 2165 s and `d2c` 1542 s, on a machine that was running other jobs.
 
 ## `d2_parts.mat`
 
-Made on 2026-12-26 by `export_d2_parts.m` from the stored runs above, with the same library and MATLAB (1810 s).
+Made on 2026-12-28 by `export_d2_parts.m` from the stored runs above, with the same library and MATLAB (584 s).
 `REF.d2a` and `REF.d2c` each hold:
 
 | field | what it is |
@@ -83,14 +87,14 @@ Made on 2026-12-26 by `export_d2_parts.m` from the stored runs above, with the s
 | `one` | ONE iteration of the solver (`P.gn_iters = 1`) from the state the driver gave each stage: `Xe` (entry), `X1` (returned), `hist`. `d2c`: stages 1 to 5. `d2a`: stages 2 and 3 |
 
 In every one-iteration case MATLAB's first residual and its value after the iteration equal those of the full
-stored run (`rms0_run`, `rms1_run`) to the digits printed (nine): the entry states are the driver's.
-The start candidates of stage 3 equal the values the runs printed (to 0.1 nm).
+stored run (`rms0_run`, `rms1_run`) in every digit stored: the entry states are the driver's.
+`q_carry` of the start candidates of stage 3 equals the start the stage-3 solve printed (61153.8 and 16612.0 nm).
 
 ## `d2_replay.mat`
 
-Made on 2026-12-26 by `export_d2_replay.m` (781 s): the seven one-iteration solves of `d2_parts.mat` run again
+Made on 2026-12-28 by `export_d2_replay.m` (375 s): the seven one-iteration solves of `d2_parts.mat` run again
 with instrumented copies of two library files that only add records. Each solve returned the same `rms_path` and
-damping, to the last bit, as without the records. For `d2c` s1 to s5 and `d2a` s2, s3, `REF.(run).(stage)` holds:
+damping, to the last bit, as without the records (the exporter checks it and stores the answer: `same_as_parts`). For `d2c` s1 to s5 and `d2a` s2, s3, `REF.(run).(stage)` holds:
 `anchors` (3 x N: the shared exit-pupil anchor of every score call, in order), `calls` (one entry a residual call:
 the trial point `u` in scaled units, the wavefront quadratic mean `rq`, the length and the norm of the residual
 vector, the count of anchors so far; the first call also holds the whole vector), `hist`, `X1`.
@@ -100,41 +104,43 @@ To make the instrumented copies: apply `oi_score_log.diff` to `design/src/oi_sco
 folder as the third argument. The library itself is not changed.
 
 **What the replay shows.** Given MATLAB's anchors in call order, the Python solver's iteration is MATLAB's: the
-same count of calls and of anchors, every call of the Jacobian equal in `rq` and norm to better than 1e-9 in all
-seven cases, and the merit after the iteration equal to between 5e-15 and 2.2e-5. Left to compute its own
-anchors, Python differs from MATLAB after ONE iteration by up to 16 % (`d2a` s3: 5344.7 against 6394.5 nm),
-because its anchors differ from MATLAB's by up to 50 micrometres. See observation 1.
+same count of calls and of anchors, every call of the Jacobian equal in `rq` and norm to 8.6e-15 or better in all
+seven cases, and the merit after the iteration equal to between 0 and 6.0e-11 (measured on Linux, 2026-12-28). Left to
+compute its own anchors, which now differ from MATLAB's by 1.6e-11 m at the worst (replay), Python's merit after ONE
+iteration differs from MATLAB's by between 0 and 1.7e-10 relative (`tests/design/test_d2_anchor.py`, free-running, seven
+cases). Until 2026-12-28 it differed by up to 16 % (`d2a` s3), because the anchors differed by up to 50 micrometers.
+See observation 1.
 
-## Observations about the MATLAB library made during the port (not acted on)
+## Observations about the MATLAB library made during the port (the first was acted on, on 2026-12-28; the others were not)
 
-1. **The exit-pupil anchor is formed from two chief rays 1e-5 rad apart, and one iteration of the solver is
-   reproducible only to that construction's rounding** (`design/src/oi_score.m`, `fex_cross_`, used for the
-   per-field anchor and for the solver's shared anchor alike): `1 - b^2` is about 1.5e-11, taken from a `b`
-   that close to 1, so the anchor carries rounding noise: tens of micrometres along the chief ray. The solver
-   takes its Jacobian by finite differences of residuals that each have their own anchor, so the noise enters
-   every column; after one iteration the merit differs by up to 0.16 (by 1e-4 or more in four of the five
-   cases that vary the mirrors) between two codes whose traced rays are bit-identical (the replay above). This is the same construction as the exit-pupil row of the study's solver
-   (a study's own note, not in this repository).
-   In the reported (per-field) numbers the effect is small: one unit in the last place of `b` moves the
-   reported wavefront error by 1 to 2 parts in 1e8 at the two
-   stages with the largest errors (`d2c` s1 and s2; 1 part in 1e9 elsewhere). The size is harmless (0.001 nm in
-   23000 nm); it is the reason two tests compare at 2e-7 and not 1e-8. a study's own script (not in this repository)
-   repeats the measurement. The rays themselves are bit-identical between the Python and the MATLAB engine.
-   **A remedy, measured in the Python port only and applied nowhere:** forming the denominator as the squared
-   cross product of the two directions, `|d1 x d2|^2`, in place of `1 - b^2` (the same quantity without the
-   cancellation). One iteration of `d2a` s3, with `b` moved at random by up to one unit in its last place at
-   every score call:
+1. **The exit-pupil anchor was formed from two chief rays (1e-5 rad apart at the entrance) with a denominator that kept five of
+   sixteen digits. Fixed on 2026-12-28.** The anchor (`fex_cross_`, in `design/src/oi_score.m` and the other
+   files that hold the same crossing, used for the per-field anchor and for the solver's shared anchor alike) is the
+   crossing of two chief rays 1e-5 rad apart. Its denominator was `1 - b^2`, with `b` the dot product of the two
+   directions: about 1.5e-11, taken from a `b` within 1.5e-11 of 1, so the anchor carried rounding noise of tens of
+   micrometers along the chief ray. The solver takes its Jacobian by finite differences of residuals that each have
+   their own anchor, so the noise entered every column, and the same solve from inputs that differed by one unit in
+   the last place gave different results (below). The fix is the denominator `sin2_(d1, d2)` = `|d1 x d2|^2`, the same
+   quantity, which keeps about ten digits (what is left is the rounding of the two directions themselves): a local function at the end of `oi_score.m`, `strict_wfe_deck.m`,
+   `strict_ladder_deck.m`, `ctb_stop_image.m` and `templates/10_telescopes/offset_imager/oi_close.m`, and in Python
+   `sin2_` in `pymacos/design/oi/geometry.py`. The records of this folder were remade on the fixed library. Measured on
+   2026-12-28 (Linux; Python):
 
-   | denominator | merit after one iteration, three runs (nm) |
-   |---|---|
-   | `1 - b^2` (the library's) | 5344.7 (no jitter), 4774.0, 6144.8; MATLAB's own: 6394.5 |
-   | `|d1 x d2|^2` | 5165.301 (no jitter), 5165.312, 5165.287 |
+   | What | Before (`1 - b^2`) | After (`sin2_`) |
+   |---|---|---|
+   | Stage 1 of the small instance, cap 7, four runs whose inputs differ by one unit in the last place | 878.5, 19.6, 227.9, 52.9 nm | 22.27, 22.10, 22.32, 22.36 nm |
+   | The same four run to the solver's stall rule (9 iterations) | not run | 18.128807, 18.128764, 18.128809, 18.128799 nm |
+   | MATLAB against free-running Python, `d2a` stage 1 at the cap | 38.6 against 878 nm | 22.296 against 22.268 nm |
+   | MATLAB against free-running Python after ONE iteration, `d2c` stage 1 | 20949.8 (Python) | 20998.6273527 (MATLAB) and 20998.627353 (Python) |
 
-   The spread falls from 25 % to 5e-6. The change would move every stored number that passes through the anchor
-   by parts in 1e8 (reported values) and would change every solve's path, so it is a decision, not a correction.
+   In the reported (per-field) numbers the effect was small: one unit in the last place of `b` moved the reported
+   wavefront error by 1 to 2 parts in 1e8 at the two stages with the largest errors (`d2c` s1 and s2). After the fix the
+   per-field numbers of Python equal the records to 3.9e-11 relative at the worst (measured on Linux, all ten cases and
+   the map statistics, 2026-12-28), and the free-running first residual of every one-iteration case equals MATLAB's
+   exactly.
 2. **`per_elt_states_` under `'newton'` aiming does not aim** (`oi_score.m`, `per_elt_states_`: it launches from
-   the seed position and calls `macos.stop` only for `'native'`). The ray states it returns are then up to 6.7 mm
-   from the aimed ones in the stored cases. `oi_gates` and `oi_clear` use the default (`'native'`), so no stored
+   the seed position and calls `macos.stop` only for `'native'`). The ray states it returns are then up to 1.6 cm
+   from the aimed ones (measured at `d2c` s5, 2026-12-28; the one case the test compares). `oi_gates` and `oi_clear` use the default (`'native'`), so no stored
    number is affected. The port does the same as MATLAB.
 3. **`stop_for_exit_` returns NaN if the exit angle is NaN** (`oi_close.m`, its last `if`: `abs(NaN) > 1e-2` is
    false, so the seed is not restored). Its comment says the seed is returned for a bad candidate. Not seen in
@@ -143,20 +149,15 @@ because its anchors differ from MATLAB's by up to 50 micrometres. See observatio
 4. **The hull footprint of `oi_clear` depends on how many grid points lie on the footprint's edge.** MATLAB's
    `convhull` keeps the points that lie on an edge, and the hull is scaled by 1.15 about the mean of its listed
    points, so that mean moves with the ray grid. With the edge points dropped (as scipy's hull does) the M3-to-FP
-   against M1 clearance changes by 1.4 mm in the stored cases. The port keeps the edge points and agrees with
-   MATLAB to 6e-17 m. The disk footprint (the model of record) has no such dependence.
-   A study's own port of step D1 uses scipy's hull as it is: with
-   `clear_footprint = 'hull'` it would differ from MATLAB by that amount. The study's runs use the disk.
+   against M1 clearance changes (by 1.4 mm in the records of 2026-12-25; not re-measured on the new ones). The port keeps the edge points and agrees with
+   MATLAB to 3e-17 m (measured 2026-12-28). The disk footprint (the model of record) has no such dependence.
+   A port that uses scipy's hull as it is would differ from MATLAB by that amount with `clear_footprint = 'hull'`; the
+   runs here use the disk.
 5. **Stage 5 can end far worse than stage 4.** `oi_zern_seed` replaces each mirror's asphere by Zernike terms and
    drops the fit's `rho^2` part on purpose (its comment: power belongs to the radii and the focal plane's refit).
-   How much that costs depends on the stage-4 design. In MATLAB's `d2c` run stage 5 started at 1255 nm and ended
-   with a map maximum of 175 nm. The Python run of the same case (a study's own script, not in this repository, run on `d2c` as a chain, whose
-   path differs from MATLAB's as observation 1 says) reached a BETTER stage 4 (map maximum 203 nm against 278),
-   then started stage 5 at 22413 nm and after its five iterations ended at 10173 nm. MATLAB, given the Python
-   run's stage-4 design, computes the same start (22412.558 nm against Python's 22412.557) and its own first
-   iteration from there reaches 12069.0 nm; Python's, with MATLAB's anchors of that iteration replayed, 12069.4
-   (the whole Jacobian equal to better than 1e-9; checked once by the lead, the record is not stored here). The driver keeps the
-   stage-5 result whatever stage 4 had reached. The library's default is 12 iterations a stage; these test
-   runs use 5.
-6. **A test instance, not a library fault:** with 5 iterations a stage (`d2c`) stage 1 stops at 9080 nm; with 7
-   (`d2a`) it reaches 57 nm.
+   How much that costs depends on the stage-4 design. In MATLAB's `d2c` run stage 4 ended with a map maximum of
+   8856.8 nm; stage 5 started at 48060.6 nm (qmean over the solve set) and ended with a map maximum of 37289.1 nm.
+   In `d2a` the same happens: stage 4 ended at 253.3 nm and stage 5 at 13141.8 nm. The driver keeps the stage-5 result
+   whatever stage 4 had reached. The library's default is 12 iterations a stage; these test runs use 5 and 7.
+6. **A test instance, not a library fault:** with 5 iterations a stage (`d2c`) stage 1 stops at a map maximum of
+   10466.7 nm; with 7 (`d2a`) it reaches 31.1 nm.

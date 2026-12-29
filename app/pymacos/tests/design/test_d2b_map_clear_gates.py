@@ -26,9 +26,10 @@ def engine():
 @pytest.mark.parametrize("run,stage", cases("t25"))
 def test_map_numbers(run, stage):
     """Test 5: oi_map from the stored X and G against OUT.sK.map (the call is shared with test 2).  W and the four
-    statistics are per-field-anchor numbers: tolerance PERFIELD_TOL = 2e-7 relative (see test_d2b_common: MATLAB's own
-    per-field number moves by 1.0e-8 and 1.7e-8 at d2c s1 and s2 for ONE unit in the last place of the anchor's dot
-    product; observed 3.1e-8 and 6.1e-8)."""
+    statistics are per-field-anchor numbers: tolerance perfield_tol() relative (see test_d2b_common: 4e-10 on a machine
+    whose rays are MATLAB's, measured largest difference 3.9e-11; 2e-7 on another).  Until 2026-12-28 the anchor's `1 - b^2`
+    kept five of sixteen digits, MATLAB's own number moved by 1.0e-8 and 1.7e-8 at d2c s1 and s2 for one unit in the last
+    place, and the strict bound was 2e-7."""
     S = stored(run, stage)
     mp = map_call(run, stage)
     st = S.map

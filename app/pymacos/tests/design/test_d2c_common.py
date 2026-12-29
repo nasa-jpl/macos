@@ -79,7 +79,10 @@ def replay(run, stage):
 
 class Anchors:
     """Context manager: pymacos.design.oi.score.fex_cross_ returns MATLAB's logged anchors in call order (the real function
-    is called too; `dmax` is the largest difference of its result from the logged one, m; `n` the anchors used)."""
+    is called too; `dmax` is the largest difference of its result from the logged one, m; `n` the anchors used).  Since
+    2026-12-28 the real function agrees with the log to rounding, so this is a check that the solver is MATLAB's line for
+    line, not a repair; until then the two anchors differed by up to 50 micrometers (the denominator `1 - b^2` kept five of
+    sixteen digits) and the replay was the only way to compare the solver at all."""
 
     def __init__(self, anchors, first_only=False):
         self.a, self.first_only, self.n, self.dmax = anchors, first_only, 0, 0.0

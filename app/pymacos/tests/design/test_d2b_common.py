@@ -53,19 +53,22 @@ _FAST = {"t1": {("d2c", "s1"), ("d2c", "s3"), ("d2a", "s4")},
          "t6": {("d2c", "s4"), ("d2a", "s5")},
          "t7": {("d2c", "s3"), ("d2a", "s1")}}
 
-# Tolerance of the PER-FIELD anchor (tests 2 and 5), relative.  MATLAB's own per-field number is defined only to a few
-# parts in 1e8 at d2c s1 and s2: the two chief rays of the anchor (fex_cross_) are 1e-5 rad apart, so 1 - b^2 is about
-# 1.5e-11 and is formed from a b within 1.5e-11 of 1; moving b by ONE unit in its last place moves the per-field
-# wavefront error by 1.0e-8 (d2c s1) and 1.7e-8 (d2c s2) relative.  Observed differences from MATLAB: 3.1e-8 and
-# 6.1e-8, three to four such units (the last-place differences of numpy's and MATLAB's dot and norm).  The rays the
-# engine traces are bit-identical to MATLAB's, and with the shared anchor the agreement is 1e-13 to 8e-10.
-# Repeatable with a study's own script, not in this repository.  The lead's ruling: 2e-7.
-PERFIELD_TOL = 2e-7           # the strict machine's; `perfield_tol()` is the one a test holds
+# Tolerance of the PER-FIELD anchor (tests 2 and 5), relative.  Since 2026-12-28 the denominator of the anchor
+# (fex_cross_: the crossing of two chief rays 1e-5 rad apart) is |d1 x d2|^2 (`sin2_`), which has no cancellation, and the
+# stored MATLAB records were remade on that library.  On a strict machine (the engine's rays are MATLAB's to the last bit)
+# the largest difference of the per-field wavefront numbers from the record is now 3.9e-11 relative (d2a s4; 0 in most
+# cases, measured over all ten cases and the map statistics on 2026-12-28), so the bound is 4e-10, ten times that rounded
+# up to one digit.  Until 2026-12-28 the denominator was `1 - b^2`, about 1.5e-11 formed from a b within 1.5e-11 of 1
+# (five of sixteen digits kept): one unit in the last place of b moved the per-field number by 1.0e-8 (d2c s1) and 1.7e-8
+# (d2c s2), the observed differences from MATLAB were 3.1e-8 and 6.1e-8, and the bound was 2e-7.  The 2e-7 stays the
+# bound of another machine (not measured after the fix).
+PERFIELD_TOL = 2e-7           # the bound of a machine whose rays are not MATLAB's (strict() false); the strict one is 4e-10
+PERFIELD_TOL_STRICT = 4e-10
 
 
 def perfield_tol():
-    """The per-field anchor's bound on this machine (the strict bound: this comparison passed on the other machine)."""
-    return tol(PERFIELD_TOL)
+    """The per-field anchor's bound on this machine: 4e-10 where the engine's rays are MATLAB's, else 2e-7."""
+    return tol(PERFIELD_TOL_STRICT, PERFIELD_TOL)
 
 
 def cases(key):

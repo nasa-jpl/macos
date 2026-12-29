@@ -28,8 +28,8 @@ The binding's own tests alone: from `app/pymacos/tests`, `python -m pytest --ign
 
 On the machine that made the records (Linux x86-64) the engine's rays equal MATLAB's to the last bit
 (`d5_cases.strict()`); on another machine (an Apple-silicon Mac) they differ in the last bits. The offset imager's
-tests (`test_d2*.py`, with `test_d1b_strict.py` and `test_d1c_lm.py`) run on both: together with `test_b40_oi_arithmetic.py` they gave `323 passed` on Linux and `323 passed` on an
-Apple-silicon Mac on 2026-12-28 (before the second bounds the Mac gave `13 failed, 300 passed`). Every comparison of a number the engine makes with a number MATLAB stored goes
+tests (`test_d2*.py`, with `test_d1b_strict.py` and `test_d1c_lm.py`) run on both: together with `test_b40_oi_arithmetic.py` they gave `333 passed` on Linux and `333 passed` on an
+Apple-silicon Mac on 2026-12-28, after the exit-pupil anchor's denominator was fixed and the MATLAB records remade (before the fix `323 passed` on both; before the second bounds the Mac gave `13 failed, 300 passed`). Every comparison of a number the engine makes with a number MATLAB stored goes
 through `d5_cases.measure` (`PYDESIGN_MEASURE=FILE.csv`, summarized by `measure_spread.py`); the comparisons that do
 not are Python against Python, a deliberate break (a test that must see a difference), a round trip of a request, and
 the hand values. In every mode a shape or NaN-place mismatch, a count, a name, a flag and a bound of 0 are asserted
@@ -52,6 +52,11 @@ the file had before the Mac was measured, on another machine the second bounds b
 | `test_score_solver_call`: `wfe_cen_nm`, `wfe_chf_nm` | ray noise | 3.7e-8 relative | 4e-7 | yes |
 | `test_score_solver_call`: `resid` | ray noise | 1.2e-7 of the largest element | 2e-6 | yes |
 | `test_first_residual_with_matlabs_first_anchor`: `rq` | ray noise | 3.8e-11 relative | 4e-10 | yes |
+| the per-field wavefront numbers (`perfield_tol()`: `test_score_reported_call`, `test_map_numbers`) | ray noise | 1.3e-8 relative (measured after the anchor fix) | 2e-7 (the bound both machines had before the fix; the strict bound is now 4e-10) | yes |
+| `test_first_residual_equals_matlabs`: `rq`, free-running | ray noise | 9.0e-12 relative | 1e-6 (as before the fix; strict 1e-13) | yes, loosely |
+| `test_first_residual_of_a_built_entry_state`: `rq` | ray noise | 6.6e-10 relative | 1e-6 (as before the fix; strict 2e-13) | yes, loosely |
+| `test_start_candidates_of_stage_3` | ray noise | 1.1e-12 relative | 1e-6 (as before the fix; strict 1e-13) | yes, loosely |
+| `test_free_running_one_iteration_is_matlabs` (`test_d2_anchor.py`): the merit after one iteration with Python's own anchors | the solve | 2.0e-4 relative (d2c stage 3) | 2e-3 (strict 2e-9) | weak |
 | replay, first residual, all rows but the last | ray noise | 1.5e-10 of the largest element | 1e-9 (the bound it had before; not weakened) | yes |
 | replay, first residual, last row (the exit-direction error, an arccosine near 1) | ray noise | 3.4e-7 of the largest element | 4e-6 | yes |
 | replay, Jacobian `rq`, `norm` | ray noise | 7.7e-11, 4.9e-11 | 8e-10, 5e-10 | yes |

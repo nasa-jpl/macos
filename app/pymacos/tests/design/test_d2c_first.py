@@ -42,13 +42,16 @@ ID = lambda c: "%s-%s" % (c[1], c[0])
 @pytest.mark.parametrize("case", CASES, ids=ID)
 def test_first_residual_equals_matlabs(case):
     """Test 2: residual_ at u = 0 from one.Xe: rq equals one.hist.rms0 to relative 1e-6, the vector has MATLAB's
-    length.  1e-6 and not tighter, free-running: one unit in the last place of the dot product of the exit-pupil
-    anchor (fex_cross_) moves rq by 1.28e-7 in d2a and 1.3e-8 in d2c (measured: MATLAB's d2a value is Python's with
-    that dot product one unit lower).  With MATLAB's own anchor the agreement is 1e-11: the next test."""
+    length.  Free-running (Python computes its own exit-pupil anchor), the agreement on a machine whose rays are
+    MATLAB's is exact in all seven cases (measured 0 on 2026-12-28), so the bound there is 1e-13; on another machine it
+    stays 1e-6 (not measured after the fix).  Until 2026-12-28 the anchor's denominator was `1 - b^2`, which keeps five
+    of sixteen digits: one unit in the last place of b moved rq by 1.28e-7 in d2a and 1.3e-8 in d2c, and the bound was
+    1e-6.  With MATLAB's own anchor logged and given to the score the next test holds 1e-11."""
     run, stage = case
     o = one(run, stage)
     r, rq, V, F = first_residual(run, stage, o["Xe"])
-    assert below(rel(rq, o["hist"]["rms0"], "first_residual.rq", tol(1e-6)), tol(1e-6)), (rq, o["hist"]["rms0"])
+    assert below(rel(rq, o["hist"]["rms0"], "first_residual.rq", tol(1e-13, 1e-6)), tol(1e-13, 1e-6)), (
+        rq, o["hist"]["rms0"])
     assert len(r) == expected_length(run, stage)
     assert len(V) == len(o["hist"]["vars"])
 
@@ -56,8 +59,10 @@ def test_first_residual_equals_matlabs(case):
 @pytest.mark.parametrize("case", CASES, ids=ID)
 def test_first_residual_with_matlabs_first_anchor(case):
     """Test 2 with MATLAB's FIRST logged anchor of the case (d2_replay.mat) given to the score in place of
-    fex_cross_'s result: rq equals one.hist.rms0 to relative 1e-11.  The anchor is the one quantity the free-running
-    score cannot reproduce to rounding; everything else (closure, deck, rays, strict kernel) must."""
+    fex_cross_'s result: rq equals one.hist.rms0 to relative 1e-11.  Since 2026-12-28 the free-running anchor is MATLAB's
+    to rounding too (the test before), so this one shows that the logged anchors are the ones the score uses; until then
+    the anchor was the one quantity the free-running score could not reproduce, and this test was the proof that
+    everything else (closure, deck, rays, strict kernel) agrees."""
     run, stage = case
     o = one(run, stage)
     with Anchors(replay(run, stage)["anchors"], first_only=True) as A:
@@ -108,11 +113,13 @@ def test_entry_state_is_the_drivers(case):
 @pytest.mark.parametrize("case", [(r, s) for r in RUNS for s in STAGES if not has_one(r, s)], ids=ID)
 def test_first_residual_of_a_built_entry_state(case):
     """Test 3, the stages without a stored iteration (d2a s1, s4, s5): rq at u = 0 from the built entry state equals
-    the stored run's hist.rms0 to relative 1e-6 (the anchor's last place: see test 2)."""
+    the stored run's hist.rms0: 2e-13 relative on a machine whose rays are MATLAB's (ten times the largest measured on
+    2026-12-28, 1.4e-14, rounded up to one digit), 1e-6 on another (the bound from before the anchor's denominator was
+    fixed; not measured there since: see test 2)."""
     run, stage = case
     X = entry_state(run, stage)
     r, rq, V, F = first_residual(run, stage, X)
-    assert below(rel(rq, stored(run, stage).hist["rms0"], "built_entry.rq", tol(1e-6)), tol(1e-6)), (
+    assert below(rel(rq, stored(run, stage).hist["rms0"], "built_entry.rq", tol(2e-13, 1e-6)), tol(2e-13, 1e-6)), (
         rq, stored(run, stage).hist["rms0"])
     assert len(V) == len(stored(run, stage).hist["vars"])
 
@@ -132,7 +139,8 @@ def test_entry_test_can_fail():
 @pytest.mark.parametrize("run", RUNS)
 def test_start_candidates_of_stage_3(run):
     """Test 4: start_qmean_ of the carried and of the fresh candidate, built as offset_imager.m lines 111 to 117
-    build them from OUT.s2.X, against REF.(run).s3_start to relative 1e-6 (the anchor's last place: see test 2); the driver's choice (fresh only if its q
+    build them from OUT.s2.X, against REF.(run).s3_start: 1e-13 relative on a machine whose rays are MATLAB's (measured 0 on 2026-12-28), 1e-6 on
+    another (the bound from before the anchor's denominator was fixed: see test 2); the driver's choice (fresh only if its q
     is smaller) is the carried one in both runs."""
     P = P_of(run)
     Xc = copy.deepcopy(stored(run, "s2").X)
@@ -143,8 +151,8 @@ def test_start_candidates_of_stage_3(run):
     Xf["K"], Xf["asph"], Xf["R"] = Xs["K"], Xs["asph"], Xs["R"]
     qc, qf = start_qmean_(Xc, P), start_qmean_(Xf, P)
     R = ref()[run]["s3_start"]
-    assert below(rel(qc, R["q_carry"], "start.q_carry", tol(1e-6)), tol(1e-6)), (qc, R["q_carry"])
-    assert below(rel(qf, R["q_fresh"], "start.q_fresh", tol(1e-6)), tol(1e-6)), (qf, R["q_fresh"])
+    assert below(rel(qc, R["q_carry"], "start.q_carry", tol(1e-13, 1e-6)), tol(1e-13, 1e-6)), (qc, R["q_carry"])
+    assert below(rel(qf, R["q_fresh"], "start.q_fresh", tol(1e-13, 1e-6)), tol(1e-13, 1e-6)), (qf, R["q_fresh"])
     assert not (qf < qc)                              # the carry wins
     assert qc != qf and min(qc, qf) < 1e9
 

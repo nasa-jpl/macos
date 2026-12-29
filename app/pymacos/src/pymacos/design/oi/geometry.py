@@ -110,3 +110,14 @@ def oi_standoff(EPD_m):
     if not EPD_m > 0:
         raise DesignError("MATLAB:validators:mustBePositive", "oi_standoff: EPD_m must be positive")
     return max(0.75, 1.5 * EPD_m)
+
+
+def sin2_(d1, d2):
+    """sin2_ (the local function of that name at the end of oi_score.m, oi_close.m, strict_wfe_deck.m,
+    strict_ladder_deck.m and ctb_stop_image.m): sin^2 of the angle between two unit vectors (3,), as |d1 x d2|^2, the
+    three products and the sum in MATLAB's order.  Not 1 - dot(d1, d2)^2: for two chief rays 1e-5 rad apart that
+    difference keeps five of sixteen digits (see the MATLAB comment)."""
+    cx = d1[1] * d2[2] - d1[2] * d2[1]
+    cy = d1[2] * d2[0] - d1[0] * d2[2]
+    cz = d1[0] * d2[1] - d1[1] * d2[0]
+    return cx * cx + cy * cy + cz * cz

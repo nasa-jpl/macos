@@ -704,6 +704,23 @@ smaller envelope (1.51 D, was 1.68 D). What changed, each measured (the template
   the manual's gate (`regen_mmacos_transcripts.py <driver>`, no `--repin`: it writes nothing when a listing moved) on
   the end-to-end drivers; the test suite does not run those templates.
 
+### The crossing of two nearly parallel rays divides by `sin2_`, never by `1 - b^2` (2026-12-28)
+
+The exit-pupil anchor of `oi_score`, `oi_close`, `strict_wfe_deck`, `strict_ladder_deck` and the stop image of
+`ctb_stop_image` is where two chief rays come closest. The closest-point formula divides by sin^2 of the angle
+between them. Formed as `1 - b^2` (b = the dot product of the unit directions) it keeps five of sixteen digits
+for rays 1e-5 rad apart: the anchor moved by tens of micrometers with the last bit of b, a finite-difference
+Jacobian carried that into every column, and one solver iteration differed by up to 16 % between two codes
+with identical rays. It is now `sin2_(d1,d2)` = `|d1 x d2|^2`, a local function at the END of each of the five
+files (a local function cannot be shared; appended so that no cited line number moved). **A new crossing of
+this kind uses the same helper; a change to it goes into all five copies and into Python's
+`pymacos/design/oi/geometry.py`.** Gates: `tStrictKernel.test_sin2_is_one_text_in_five_files` (the five are
+one text, each file calls it, `1 - b^2` is not back) and, in Python, `tests/design/test_d2_anchor.py` (a
+free-running solver iteration equals MATLAB's record). The offset imager's MATLAB records
+(`app/pymacos/tests/design/ref/d2`) were remade with it; the frozen copies under `challenges/` keep the old line.
+What the fix does NOT change: at an iteration cap in mid-descent a result is still a sample of the path (four
+runs one last place apart: 22.1 to 22.4 nm at a cap of 7, 18.1288 nm from all four at the stall rule).
+
 ### Layout viewer — Telescope.diagram / view_layout (Sprint 4, 2026-06-19)
 For the off-axis-fold work (the coaxial TMA self-obscures — M1 + FP sit
 on the M2→M3 beam).  `Telescope.diagram()` = cheap marginal-beam side

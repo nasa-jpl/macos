@@ -54,7 +54,7 @@ def test_seed_pos_with_empty_stopC():
 
 
 def test_fex_cross_parallel_and_crossing():
-    """oi_close.m lines 305 to 312: parallel lines (1 - b^2 < 1e-14) return p1; two crossing lines return the
+    """oi_close.m lines 305 to 312: parallel lines (sin^2 of the angle below 1e-14; until 2026-12-28 the test was 1 - b^2 < 1e-14) return p1; two crossing lines return the
     crossing."""
     p1 = np.array([0.0, 0.0, 0.0])
     d = np.array([0.0, 0.0, 2.0])

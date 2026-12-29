@@ -36,7 +36,7 @@ from ..mlab import mmean
 from ..mlsolve import solve as _mlsolve
 from ..strict import strict_refs, strict_rungs
 from ..telescope.mlinalg import dot3, norm3, normv
-from .firstorder import emit_src_, standoff_, tancomp_
+from .firstorder import emit_src_, sin2_, standoff_, tancomp_
 
 
 def oi_score(txt0, G, fields_deg, aiming="native", anchor="perfield", rays=False, resid=False):
@@ -283,7 +283,7 @@ def fex_cross_(p1, d1, p2, d2):
     d2 = d2 / norm3(d2)
     w0 = p1 - p2
     b = dot3(d1, d2)
-    den = 1 - (b * b)
+    den = sin2_(d1, d2)
     if abs(den) < 1e-14:
         return p1 - 1e3 * d1
     s1 = (b * dot3(d2, w0) - dot3(d1, w0)) / den
