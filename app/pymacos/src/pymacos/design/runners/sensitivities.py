@@ -59,11 +59,13 @@ import json
 import os
 import re
 import time
+import warnings
 
 import numpy as np
 
 from . import grid as _grid
 from .. import session
+from ..errors import DesignError, DesignWarning
 
 DOFS = ("Rx", "Ry", "Rz", "Tx", "Ty", "Tz")
 FIELD_NAMES = ("C", "UL", "UR", "LL", "LR")
@@ -82,13 +84,47 @@ def _deck_stop(txt):
     return None
 
 
+def _fex_failure(m):
+    """Which of MATLAB's two failures of `fex` this is (app/mmacos/src/+macos/fex.m:33-67): 'noPupilElt' when element nElt-1 is
+    not a Reference or Return surface, else 'noStop'; None when the failure is neither (fewer than four elements)."""
+    n = int(m.num_elt())
+    if n <= 3:
+        return None
+    try:
+        typ = m.elt_info(n - 1)["type"]
+    except Exception:                     # MATLAB's try block: the type stays empty and ep > 0 stands
+        return "noPupilElt"
+    return "noStop" if typ in ("Reference", "Return") else "noPupilElt"
+
+
+def _ep_powered(m):
+    """app/mmacos/src/+macos/private/reset_xp_guard.m:'is_powered' (:84-91): element nElt-1 is a powered optic (not a Reference
+    or Return surface, and curved)."""
+    ep = int(m.num_elt()) - 1
+    if m.elt_info(ep)["type"] in ("Reference", "Return"):
+        return False
+    return bool(abs(float(np.asarray(m.elt_kr(ep)).ravel()[0])) < 1e22)
+
+
+def _ep_equal(a, b):
+    """reset_xp_guard.m:213-215 ep_states_equal_: the exit-pupil element states equal to round-off (vpt, psi, rad)."""
+    va, vb = np.asarray(a[0], float).ravel(), np.asarray(b[0], float).ravel()
+    pa, pb = np.asarray(a[1], float).ravel(), np.asarray(b[1], float).ravel()
+    ra, rb = float(np.asarray(a[2]).ravel()[0]), float(np.asarray(b[2]).ravel()[0])
+    return bool(np.linalg.norm(va - vb) <= 1e-9 * max(1.0, np.linalg.norm(vb))
+                and np.linalg.norm(pa - pb) <= 1e-12 and abs(ra - rb) <= 1e-9 * max(1.0, abs(rb)))
+
+
 class _Hooks:
     """State of the per-field hooks for one driver call."""
 
     def __init__(self, m, stop, reset, axis, opd_ref):
         self.m, self.stop, self.reset, self.axis, self.opd_ref = m, stop, reset, axis, opd_ref
         self.xp0 = None
-        self.moved = False
+        self.moved = False             # the finder moved the exit pupil of some field, over every harvest of the call of `run_sensitivities`
+        self.leg_moved = False         # ... in the harvest being made (one channel: MATLAB's reset_xp_guard keeps one per supervisor)
+        self.powered = False
+        self.no_effect = False         # a channel's harvest ended with `leg_moved` False (MATLAB's stamp 'no-effect')
         self.n_fields = 0
 
     def wrap(self, orig):
@@ -96,6 +132,8 @@ class _Hooks:
             m = self.m
             if self.xp0 is None:                       # first field: after the driver's load
                 self.xp0 = tuple(np.array(v, float, copy=True) for v in m.xp())
+                self.leg_moved = False
+                self.powered = _ep_powered(m) if self.reset == "fex" else False
                 if self.opd_ref and m.opd_ref() != self.opd_ref:
                     m.opd_ref(self.opd_ref)
             if self.stop is not None:                  # hook 1
@@ -104,20 +142,40 @@ class _Hooks:
                 else:
                     m.stop(int(self.stop[1]))
             m.modify()
-            if self.reset == "fex":                    # hook 2
-                before = [np.array(v, float, copy=True) for v in m.xp()]
-                m.fex(1 if self.axis == "chief" else 0)
-                after = m.xp()
-                if any(not np.array_equal(b, np.asarray(c, float)) for b, c in zip(before, after)):
-                    self.moved = True
+            if self.reset == "fex":                    # hook 2: reset_xp_guard 'fex' and 'check' (reset_xp_guard.m:98-114, :124-145)
+                try:
+                    m.fex(1 if self.axis == "chief" else 0)
+                except Exception as e:
+                    kind = _fex_failure(m)
+                    if kind == "noStop":
+                        raise DesignError("macos:dw_dx_multi:noStop", "reset_xp=true re-references the exit pupil per field "
+                                          "via FEX, which needs an aperture stop, but none is set.  Add \"ApStop= 0 0 1\" to the "
+                                          "Rx header (or 0 0 0 for a stop at the primary), pass a stop, or set reset_xp='none' "
+                                          "to keep the prescription's frozen EP.") from e
+                    if kind != "noPupilElt":      # the no-pupil-element failure is ABSORBED: `finalize` reports it once
+                        raise
+                if not _ep_equal(m.xp(), self.xp0):
+                    self.moved = self.leg_moved = True
+                    if self.powered:
+                        m.xp(*[np.array(v, float, copy=True) for v in self.xp0])      # undo before abort
+                        m.modify()
+                        raise DesignError("macos:dw_dx_multi:resetClobbersOptic", "reset_xp wrote a pupil reference onto elt %d, "
+                                          "a POWERED optic -- this replaces a real mirror with a reference sphere.  Put a "
+                                          "dedicated Reference/Return surface at nElt-1, or use reset_xp='none'."
+                                          % (int(m.num_elt()) - 1))
             self.n_fields += 1
             return orig(channels, wf_func, delta, *a, **k)
         return per_field
 
-    def restore(self):
+    def restore(self, report=True):
         if self.xp0 is not None and self.reset == "fex":
             self.m.xp(*[np.array(v, float, copy=True) for v in self.xp0])
             self.m.modify()
+            if report and not self.leg_moved:        # reset_xp_guard 'finalize' (:116-127): the finder wrote nothing in this harvest
+                self.no_effect = True
+                warnings.warn(DesignWarning("macos:dw_dx_multi:noPupil", "reset_xp=true but this Rx carries no exit-pupil "
+                              "element at nElt-1 (elt %d is not a Return/Reference surface), so FEX wrote nothing and reset_xp "
+                              "behaved as FROZEN.  Add a pupil or set reset_xp='none'." % (int(self.m.num_elt()) - 1)))
         self.xp0 = None          # the next driver call loads its own deck: its pupil is saved and the OPD reference re-applied
                                  # on its first field (MATLAB re-applies it after every load, app/mmacos/src/+macos/dw_dgrid.m:79-83)
 
@@ -225,7 +283,9 @@ def run_sensitivities(rx, fov_rad, out_dir, name, channels=("dwdx", "dwdz"), mod
     dofs      subset of Rx Ry Rz Tx Ty Tz.  zmodes (first, last) figure mode.  elts: element subset (None = all).
     fields    None = the 5-field set, or a list of (name, dx_rad, dy_rad, tile_row, tile_col) (a test / reduced set).
     stop      None = the deck's own ApStop= (required), or ('obj', (x, y, z)) / ('elt', n) when the deck has none.
-    reset_xp  'fex' (the MATLAB default) | 'none' (frozen pupil).
+    reset_xp  'fex' (the MATLAB default) | 'none' (frozen pupil).  The result's `meta` carries MATLAB's stamps of the harvest
+              (`reset_xp` True | False | 'no-effect', `reset_xp_method`, `fex_axis`, `stop_elt`, `stop_obj_pos`: both stops
+              empty when the deck's own ApStop= was used), which `run_compare` reads.
     Returns a dict: per channel c: c+'_J', c+'_w0', c+'_names', c+'_field_table', c+'_field_names', c+'_i', c+'_j',
     c+'_row_field'; plus 'meta'.  Columns: translations per OPD-BaseUnit, rotations per rad, OPD in BaseUnits,
     piston kept (see the module docstring)."""
@@ -309,7 +369,7 @@ def run_sensitivities(rx, fov_rad, out_dir, name, channels=("dwdx", "dwdz"), mod
                 res["dwdgrid"] = _read_driver_mat(os.path.join(drv_dir, f"dwdzall_{name}_grid.mat"), "dwdzall")
                 hooks.restore()
         except SystemExit as e:                        # the drivers refuse with SystemExit("** message")
-            hooks.restore()
+            hooks.restore(report=False)
             raise RuntimeError(f"a sensitivity driver refused: {e}") from None
     meta = dict(deck=rx, model_size=int(model_size), delta_x=float(delta_x), delta_z=float(delta_z),
                 delta_g=float(delta_g), grid_deck=("" if grid_deck is None else os.path.abspath(str(grid_deck))),
@@ -321,6 +381,14 @@ def run_sensitivities(rx, fov_rad, out_dir, name, channels=("dwdx", "dwdz"), mod
                 time=time.strftime("%Y-%m-%d %H:%M:%S"), seconds=round(time.time() - t0, 1),
                 binding=os.path.abspath(m.__file__),
                 drivers_dir=drv_dir)
+    # The stamps MATLAB's supervisor writes into its harvest (app/mmacos/src/+macos/private/dw_multi_core.m:577-581), which
+    # `run_compare` reads (`exit_pupil.py`): what the function above already did, recorded.  reset_xp: True when the finder
+    # moved the exit pupil of some field, 'no-effect' when it moved none (reset_xp_guard 'finalize'), False for 'none';
+    # stop_elt / stop_obj_pos: the explicit stop the caller gave (`stop=`), both empty when the deck's own ApStop= was used.
+    meta.update(reset_xp=(("no-effect" if hooks.no_effect else True) if reset_xp == "fex" else False),
+                reset_xp_method="fex", fex_axis=fex_axis,
+                stop_elt=(int(stop[1]) if stop is not None and stop[0] == "elt" else []),
+                stop_obj_pos=([float(v) for v in stop[1]] if stop is not None and stop[0] == "obj" else []))
     out = {"meta": meta}
     for c, d in res.items():
         out[c + "_J"] = d["J"]

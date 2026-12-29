@@ -2,7 +2,8 @@
 
 The twin of MATLAB's `design/runners` (`app/mmacos/design/runners`). It moves in one stage at a time: first
 `run_sensitivities`, with its grid-influence channel and the multi-field drivers it calls (below), then `run_met`, the
-laser-metrology stage with its layout search (the last section).
+laser-metrology stage with its layout search, then `run_compare`, the comparison of the linear model with the engine (the
+last section).
 
 ```python
 from pymacos.design.runners import run_sensitivities
@@ -155,3 +156,112 @@ relative; the baseline fails the separation gate in both; the corner-pairs bench
 launchers to the polygon difference above. On one Apple-silicon Mac (2026-12-29) the Jacobians of the gauges are within
 1.8e-9 and the gain and its products within 1.3e-6 of their largest element; the bounds off a strict machine are ten times
 the Mac's worst (the rows are in `tests/design/README.md`).
+
+# The comparison stage: `run_compare`
+
+```python
+from pymacos.design.runners import run_compare
+
+art = run_compare("e2e_pie.in", "e2e_pieHx.m", "h_sens.npz", met_art, "out_dir", "e2e_pie",
+                  metopt_in="e2e_pie_metopt.in", model_size=128,
+                  bodies=[1, 8], dofs=[1, 4], z_pokes=["Elt 1 MonZern4"])      # a few pokes
+art["worst"]["x"]["w"], art["table"][0]["w_rel"]
+```
+
+The twin of `app/mmacos/design/runners/run_compare.m`, with `app/mmacos/src/+macos/+design/dmet_dfig.m` and `zern_seg_eval.m`, in
+`compare.py`. Every function names its MATLAB file and lines in its docstring.
+
+## What `run_compare` does, returns and writes
+
+The linear model is `w = dwdx x + dwdz z + dwdgrid g + dwdu u + w0` for the wavefront and `m = [l; e] = dmdx x + dmdz z + dmdgrid g + m0`
+for the laser lengths and the edge readings. `run_compare` pokes every degree of freedom of it in the engine, one at a time, and
+compares the engine's response with the model's: the rigid-body motions of the sensed bodies (100 nrad, 100 nm), the figure modes of
+the segments (100 nm) and the grid-influence maps (100 nm), in that order (`channels="auto"` takes the channels the Jacobian has).
+For each poke the table holds the engine's response (`w_rms_t`, `l_max_t`, `e_max_t`), the model's (`l_max_m`, `e_max_m`) and `rel`
+for `w`, `l`, `e`: the residual over the engine's response (rms for the wavefront, largest for the others), and NaN, "null", where
+the response is below the null floor (`w_floor`, 1e-12 m, for `w` and `l`; exactly zero for `e`). The wavefront piston is taken off
+both sides. The edge readings of the engine side are the finite-rotation kinematics at the sensor points of the Hx file (the full
+rotation matrix), so `rel` of `e` for a rotation is the second-order term, and for a translation it is rounding.
+
+It returns `table` (one dictionary per poke), `worst` (the largest `rel` by channel and overall), `dwdu` (the columns of the control
+bodies, in metres of OPD per rad or per metre), `u_bodies`, `u_cols`, the figure-sensing blocks `dldz`, `dedz`, `dmdz` and, with the grid
+channel, `dldg`, `dedg`, `dmdgrid` (made by `dmet_dfig` from the mode, or the influence map, at each mount point), `nover` (the
+pupil mismatch below) and the paths. It writes `<name>_compare.npz`, `<name>_compare.mat` (v5, readable by MATLAB's `load`) and
+`<name>_compare_report.txt`. It takes the Jacobian from a `run_sensitivities` file or from MATLAB's record, and the metrology from
+`run_met`'s dictionary or file or from MATLAB's record (`metopt_in=` names the optimized truss when the file does not).
+
+The engine is put at exactly `model_size` through `engine_at` of `sensitivities.py`, as in the other two runners: started at that
+size, or restarted at it when the session runs at another (the caller's deck is then gone). The whole comparison of the record's
+deck, 152 pokes, takes about five seconds at size 128.
+
+## What it does not do
+
+- the movie, the frames, the graphics and the options `visible`, `dwell`, `gif`;
+- the rebuild of a missing influence basis (a jac without `sgb` raises) and `pm_ref_elt`;
+- MATLAB's check that the `reset_xp` stamps of the legs agree.
+
+Not tested: the stage has been run in this repository only on a deck in meters (a unit factor of 1 everywhere), so the steps that
+multiply or divide by the deck's unit have never run at another value. The labels and headers of the figure and grid pokes print
+the poke in the deck's own unit as `poke_fig*1e9` nm, as MATLAB's do.
+
+What is 1-BASED, as in MATLAB: the `bodies` and `dofs` arguments (`bodies=[1, 8]` are the first and the eighth sensed body,
+`dofs=[1, 4]` are `Rx` and `Tx`), `control`, and the exported `u_cols`. The element numbers in `u_bodies` and in the labels are the
+deck's. `z_pokes` (names of figure channels) is an addition for tests. The grid channel pokes EVERY map of the Jacobian and cannot be
+subset: `bodies`, `dofs` and `z_pokes` do not apply to it (a few grid pokes need a Jacobian harvested with few grid channels).
+
+## The grid pokes: an open question
+
+The library lists an open engine question for the grid channel (`run_compare.m:509-522`), and the runner prints it in its report: "the
+engine's grid-surface response is NOT proportional across sub-um amplitudes ... flagged for engine review". The truth is a forward poke
+of 100 nm and the Jacobian is a central difference at 1e-6; the two disagree by far more than for the other channels. On the record's
+deck (model size 128) the worst `rel` of the wavefront is 1.476e-2 for the 42 grid pokes,
+against 2.977e-3 for the 54 rigid-body pokes and 9.362e-4 for the 56 figure modes (MATLAB's record has the same numbers to 3e-15).
+It is not a difference between the two codes.
+
+## The exit-pupil step
+
+A harvest made with `reset_xp` reads each field's wavefront on the exit-pupil sphere the finder placed for that field's chief
+ray. The engine side has to read on the same sphere, so `run_compare` takes MATLAB's step (`exit_pupil.py`, the twin of
+`harvest_exit_pupil.m`) after the load of the poked deck and again after the load of the grid deck: it re-issues the stop (the
+harvest's stamped `stop_elt` or `stop_obj_pos`, else the deck's own `ApStop=`), calls the finder once on the harvest's axis, and
+says what it did: `'finder'`, `'file'` (the deck's own sphere: the harvest did not move it) or `'file (...)'` with a `DesignWarning`
+`run_compare:exitPupil` (the harvest used `pupil_find`, or the finder cannot run here). The report has MATLAB's "exit pupil" lines
+with the engine's baseline against the harvest's nominal map, and the result has `exit_pupil`, `baseline_vs_harvest_nm`,
+`exit_pupil_grid` and `baseline_vs_harvest_grid_nm`. Without the step the wavefront truth is read on another sphere: on the
+record's deck `w_rms_t` of the 54 rigid-body pokes differs by 3.9e-6 of its largest and `rel` by 1.6e-2, over all pokes 4.5e-3 and
+0.54. A test with a made-up stamp `reset_xp=False` on the 54 rigid-body pokes measures 3.9e-6 and 1.6e-2 and asserts the
+gaps are above 1e-6 and 1e-3 of the largest.
+
+The stamps come from the harvest, as MATLAB's supervisor writes them (`dw_multi_core.m:577-581`): `reset_xp` (True, False, or
+'no-effect' when the finder moved no pupil), `reset_xp_method`, `fex_axis`, `stop_elt`, `stop_obj_pos` (both empty when the
+deck's own stop was used). `run_sensitivities` writes the same stamps into the `meta` of its `.npz` and `.mat`, so a Python
+harvest takes the `'finder'` branch as MATLAB's does; a file made before has no stamp and is read on the deck's own sphere. One
+difference in the stop: MATLAB's runner writes its stop into a new deck and passes the supervisor only `stop_elt`, so its
+`stop_obj_pos` is always empty; `run_sensitivities` here, given `stop=('obj', (x, y, z))`, stamps that position (and `stop_elt`
+stays empty), and `harvest_exit_pupil` handles both. The harvest's guard is MATLAB's `reset_xp_guard`: the finder's refusal for a
+deck without a pupil element is absorbed and the harvest is stamped 'no-effect' with a warning (`macos:dw_dx_multi:noPupil`), a
+missing stop is an error (`...:noStop`), a pupil written onto a powered optic is undone and an error (`...:resetClobbersOptic`),
+and the pupil counts as moved when it differs beyond round-off (1e-9 of the position and radius, 1e-12 of the direction). The
+stamp is one for all the channels of a call: 'no-effect' if the finder moved no pupil in some channel's harvest.
+
+The pupil of the Jacobian against the engine's mask: the report's "jac mask mismatch N px" counts the pixels where the Jacobian's
+center-field rows and the engine's `opd_mask` differ (0 on the record's deck; `nover` in the result).
+
+## How it was held to MATLAB
+
+`app/pymacos/tests/design/ref/chain/` holds MATLAB's record of the stage (`s6_ref.mat`, `s6_report.txt`) and its inputs;
+`test_runners_compare.py` runs `run_compare` on them (the Jacobian `s4_ref.mat`, the metrology `s5_ref.mat`, the deck, the Hx file,
+the optimized truss and the grid deck), all three channels, and compares through `d5_cases.measure` the whole table, `dwdu`, the
+figure-sensing blocks, the `worst` values and the count of null pokes, and the numbers of the printed report to the digit printed.
+
+On the Linux machine that made the record: `dwdu` is equal to the last bit (it is the record's columns
+times the deck's unit); `dmdz`, `dldz`, `dedz`, `dmdgrid`, `dldg`, `dedg` are within 1.8e-15 of their largest element; the table's
+columns within 4e-15 of their largest (the laser lengths' response and `rel` are equal to the last bit; `rel` of `e` is rounding
+noise for the translations, 3.5e-9 of its largest); the `worst` values within 2.2e-15 of themselves (1.7e-9 for the one of `e`, a
+difference of two close numbers); the four null pokes and the NaN places of every column equal. The baseline against the harvest's nominal map is 0 nm, as in the record. A second route is tested as the
+example above shows it, every input made by the Python stages (`run_sensitivities` on the three channels of the nine bodies,
+`run_met` on MATLAB's truss, then `run_compare` on a few pokes and the 42 grid maps; the finder is taken from the harvest's
+stamps): its l and e columns are the record's (`rel` of `e` to 3e-9 of its largest), `w_rms_t` to 4.9e-10 and `w_rel` to 9.8e-7 of
+their largest, the figure-sensing blocks within 1.5e-15, and the columns of `dwdu` within 9.1e-7 of their largest
+(the harvest pokes in another order than MATLAB's). On another machine the bounds are a hundred times these, NOT measured; the
+rows are in `tests/design/README.md`, and `PYDESIGN_MEASURE=FILE.csv` measures them.

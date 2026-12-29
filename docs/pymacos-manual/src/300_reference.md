@@ -4218,7 +4218,7 @@ Engine: traces (see :func:`std_scene`); leaves the ray history off.
 
 ### The design layer (pymacos.design)
 
-This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 72 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
+This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 74 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
 
 ### Design layer: the Telescope class
 
@@ -6250,6 +6250,24 @@ beams' end points (3 x n, BaseUnits).  Returns the Jacobian (n beams x 6 bodies)
 (MATLAB's default unit_to_m is 1e-3, the mm heritage; the e2e decks pass the deck's metres-per-BaseUnit.)
 ```
 
+#### dmet\_dfig
+
+```python
+pymacos.design.runners.compare.dmet_dfig(seg, es, gm, z_names=(), unit_to_m=1.0, g_names=(), sgb=None)
+```
+
+app/mmacos/src/+macos/+design/dmet\_dfig.m:78-136 and :138-159 (the z branch) with \`grid\_eval\` (the grid branch: g\_names \'Elt \<e\> Grid\<k\>\'
+and the influence basis sgb give dldg, dedg, dmdgrid).  Figure-state measurement
+Jacobians of the laser gauges l and the edge sensors e to the segment MonZernike modes.
+A figure DOF moves a point MOUNTED on the surface at world position p by n\_hat f(p) (mode shape along the face normal):
+\* an edge-sensor row reads (a . n\_hat) f(p\_q) at its Hx SensorPos (the piston axis in full; gap / shear vanish);
+\* a gauge beam whose launcher rides segment s reads -u\_hat . n\_hat f(p\_src) (u\_hat = beam direction).
+seg: seg\_from\_rx dict (frames, seg\_elts, nseg); es: edge\_sensors dict (UNSCALED dedx, 6-dof); gm: met\_geom dict
+(src\_pts, tgt\_pts, src\_elt, n; None or n == 0 skips the l rows); z\_names \'Elt \<e\> MonZern\<j\>\' (column order).
+unit\_to\_m = cbm.  Returns dict dldz (nl x nz), dedz (ne x nz), dmdz = \[dldz; dedz\], dldg, dedg, dmdgrid (the same for
+the grid columns, zero columns when g\_names is empty), z\_names, g\_names, src\_seg (nl,) 1-based
+segment of each launcher, 0 = not on a segment.  Columns of non-segment elements are zero.
+
 #### dmet\_dx
 
 ```python
@@ -6528,6 +6546,24 @@ i), \`sv\` (singular values of the last pass), \`rank\`, \`modes\`, \`elts\`, \`
 array per entry of \`elts\`).  The coefficients are written to the elements\' \`freeform\`; the telescope is
 rebuilt with them.  Refusals: the argument checks (\`MATLAB:validators:\*\`, \`MATLAB:validation:\*\`) and \'\' for
 the asserts and the zero-Jacobian error.
+
+#### zern\_seg\_eval
+
+```python
+pymacos.design.runners.compare.zern_seg_eval(frame, mode, P)
+```
+
+app/mmacos/src/+macos/+design/zern\_seg\_eval.m:29-47 (all of it).  Engine-exact segment MonZernike mode value at the 3 x n world
+points P on the segment whose face frame is \`frame\` (rpt, xhat, yhat, lmon): local x = xhat.(p - rpt)/lMon,
+y = yhat.(p - rpt)/lMon, then the UN-normalized ANSI Zernike (NORM\_RMS applies only to the Norm\* types):
+
+```text
+    jj = mode - 1;  n = ceil((-3 + sqrt(9 + 8 jj)) / 2);  m = 2 jj - n (n + 2);
+    R = sum_{s=0}^{(n-|m|)/2} (-1)^s (n-s)! / (s! ((n+|m|)/2 - s)! ((n-|m|)/2 - s)!) rho^(n-2s)
+    z = R cos(m th) for m >= 0, R sin(|m| th) for m < 0.
+
+Returns the mode value at each of the n points, shape (n,).
+```
 
 ### Design layer: the offset imager
 
