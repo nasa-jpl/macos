@@ -109,6 +109,93 @@ def fill_opaque(b, ref):
     return b
 
 
+# --- MATLAB's stage-1 record as the input of stage 2 -------------------------------------------------------------------
+S1_RECORD_ORDER = ("P", "R", "tsp", "lay", "bias", "r3", "r4", "lz", "fa", "rpt", "pm", "r_hole")
+
+
+def write_s1_record_json(path, order=S1_RECORD_ORDER):
+    """Write MATLAB's `s1_telescope.mat` (the record of stage 1, `ref/e2e/templates/s1_telescope/`) as the file
+    `s1_telescope.py` writes, `s1_telescope.json`: the key `spec` (`specio`'s JSON of the saved spec, `format` and `version`
+    beside it) and, in the order of `order` (the order `s1_telescope.py` saves them in), the variables MATLAB saved beside
+    it.  Every number is MATLAB's, bit for bit (a JSON number is the shortest text that reads back to the same double), so
+    a stage-2 run that reads this file starts from MATLAB's stage-1 numbers.  The MATLAB `string` values of `P` (a class
+    scipy cannot decode) are read from `REF.ws.P` of the stage-1 record, where the recorder wrote them as char.  Returns
+    `path`."""
+    import json
+    from pymacos.design import geometry
+    from pymacos.design.telescope import specio
+    mpath = os.path.join(ref_dir("s1_telescope"), "s1_telescope.mat")
+    mat = scipy.io.loadmat(mpath, squeeze_me=True, struct_as_record=False, mat_dtype=True)
+    doc = json.loads(specio.spec_to_json_text(specio.read_spec(mpath)))
+    for name in order:
+        v = geometry._from_mat(mat[name])
+        if name == "P":
+            v = fill_opaque(v, geometry._from_mat(load_ws("s1_telescope").P))
+        doc[name] = geometry._to_json(v)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(doc, fh, indent=1, allow_nan=False)
+        fh.write("\n")
+    return path
+
+
+def layout_signature(v):
+    """The nesting and shape of a value read from a JSON file by `geometry._from_json` (a list of one is that element, a list
+    of numbers an array): a dict by its sorted keys, a list by its length and each element, an array by its shape, a number,
+    a flag and a text by its kind."""
+    if isinstance(v, dict):
+        return {k: layout_signature(v[k]) for k in sorted(v)}
+    if isinstance(v, list):
+        return [layout_signature(x) for x in v]
+    if isinstance(v, np.ndarray):
+        return ("array", v.shape, v.dtype.kind)
+    if isinstance(v, (bool, np.bool_)):
+        return "bool"
+    if isinstance(v, (int, float, np.integer, np.floating)):
+        return "number"
+    return type(v).__name__
+
+
+def _first_layout_difference(a, b, path):
+    """The first place where two layout signatures (`layout_signature`) differ, as a text; '' when equal."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if sorted(a) != sorted(b):
+            return "%s: keys %s vs %s" % (path, sorted(a), sorted(b))
+        for k in a:
+            m = _first_layout_difference(a[k], b[k], path + "." + k)
+            if m:
+                return m
+        return ""
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return "%s: %d elements vs %d" % (path, len(a), len(b))
+        for i, (x, y) in enumerate(zip(a, b)):
+            m = _first_layout_difference(x, y, "%s[%d]" % (path, i))
+            if m:
+                return m
+        return ""
+    return "" if a == b else "%s: %s vs %s" % (path, a, b)
+
+
+def layout_differences(path_a, path_b):
+    """What differs in the layout (keys and their order, nesting, shapes, kinds of the values as `geometry._from_json` reads
+    them) between two `s1_telescope.json` files: a list of texts, empty when the layouts are the same."""
+    import json
+    from pymacos.design import geometry
+    with open(path_a, "r", encoding="utf-8") as fh:
+        a = json.load(fh)
+    with open(path_b, "r", encoding="utf-8") as fh:
+        b = json.load(fh)
+    out = []
+    if list(a) != list(b):
+        out.append("keys %s vs %s" % (list(a), list(b)))
+    for k in b:
+        if k in a:
+            m = _first_layout_difference(layout_signature(geometry._from_json(a[k])), layout_signature(geometry._from_json(b[k])), k)
+            if m:
+                out.append(m)
+    return out
+
+
 # --- the replay of the focal plane's fit -----------------------------------------------------------------------------
 # `Telescope.align_focal_plane` ends in a singular value decomposition of the foci; its third left singular vector is the
 # focal plane's normal `psi`.  numpy's library is not MATLAB's: the vector differs in the last bit (4.4e-16 measured), and

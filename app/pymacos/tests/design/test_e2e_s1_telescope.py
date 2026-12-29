@@ -767,6 +767,14 @@ def test_free_running_saved_json_at_its_bounds(run1, out1):
     assert not errs, "%d difference(s):\n%s" % (len(errs), "\n".join(errs[:40]))
 
 
+# --- the record of stage 1 as the input of stage 2 ------------------------------------------------------------------------
+def test_the_s1_record_json_has_the_layout_of_this_runs_json(run2, out2, tmp_path):
+    """`e2e_common.write_s1_record_json` (MATLAB's `s1_telescope.mat` written as stage 1's JSON, the input of the stage-2 test)
+    has the keys, their order, the nesting and the shapes of the `s1_telescope.json` this file's stage-1 run wrote."""
+    p = E.write_s1_record_json(str(tmp_path / "s1_telescope.json"))
+    assert E.layout_differences(p, os.path.join(out2, "s1_telescope.json")) == []
+
+
 # --- 7. the script's own behavior ------------------------------------------------------------------------------------
 def test_unknown_override_and_nonempty_out(tmp_path):
     code = ("import importlib.util, sys\n"

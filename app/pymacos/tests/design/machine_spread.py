@@ -48,6 +48,11 @@ MACHINE_SPREAD = {       # template name -> the largest relative difference from
     # checks and without `r4b.chief_turn_deg` (2^-26 rad: zero but for rounding, held by an absolute bound of its own in
     # the test), is 8.35e-4, set by `dmap.pv_astig` (4.8e-6 against a scale of 5.75e-3 waves).
     "s1_telescope": 2.50e-3,
+    # the end-to-end example's stage 2 (`test_e2e_s2_instrument.py`), one Apple-silicon Mac, 2026-12-29, started from MATLAB's own stage-1
+    # numbers: the Mac kept MATLAB's path (every printed decision equal).  3 x the largest ratio over the numeric leaves that are not
+    # path records, 9.09e-5, set by `dq.rms_focus` (1.77e-5 against a scale of 0.194 waves); the wavefront numbers in meters
+    # are held by a bound of their own in the test (`IN_METERS`).
+    "s2_instrument": 2.73e-4,
     # the lens and camera templates (step D8d), by the tag of the recorded run (None would mean "not measured": the run's
     # other-machine tests are then skipped).  Measured on one Apple-silicon Mac, 2026-12-27, radii compared as
     # curvatures and path records left out: the largest ratios were 8.37e-3 (small_camera_off: the exit pupil's

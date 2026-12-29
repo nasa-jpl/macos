@@ -38,3 +38,12 @@ Why: measured with it, the conic solve before the fit is Python's to the last bi
 too, and its plane normal `psi` differs by 4.4e-16 (numpy's SVD is not MATLAB's); the solve after the fit then ends
 6.7e-7 from MATLAB's, and with MATLAB's `psi` put in it equals MATLAB's exactly.  The tests replay MATLAB's `psi`
 (`e2e_common.run_replay`) for the exact comparison, and bound the free-running run (`test_e2e_s1_telescope.py`).
+
+## `templates/s2_instrument/` (stage 2, recorded 2026-12-29, 4192 s, no error)
+
+Same files as stage 1 (`s2_instrument.txt`, `s2_instrument_ws.mat` with `REF.ws` and `REF.seconds`, `s2_instrument.in`,
+`s2_instrument.mat`, `s2_report.txt`, three figures), without the instrumented copy. Its input was MATLAB's own
+`s1_telescope.mat` above. The test for stage 2 writes that file as the JSON of a stage-1 run
+(`e2e_common.write_s1_record_json`; the MATLAB `string` values of `P` are read from `REF.ws.P` of stage 1), so that stage 2
+starts from MATLAB's stage-1 numbers bit for bit. The record keeps the stage's `s1.spec.rx_path` empty and its `.mat` holds
+the file name only; the test compares neither.
