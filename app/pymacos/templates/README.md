@@ -76,6 +76,21 @@ The camera's figure holds the field
 curves; its two layout panels are not drawn in Python yet. Tests: `app/pymacos/tests/design/test_d8c_*.py` against eight recorded MATLAB
 runs (`app/pymacos/tests/design/ref/d8/templates/`).
 
+## Bench examples (`40_benches/`)
+
+The MATLAB library's two worked examples of the bench class (`templates/40_benches/NAME/example_NAME.m`), each one
+function with MATLAB's options and a script: `python 40_benches/bench_layout/example_bench_layout.py --out DIR
+[--no-figures]`. Each folder's README says what it writes. MATLAB s and Python s as above (Python: 2026-12-28, one
+engine at a time).
+
+| Folder | Script | Designs | MATLAB s | Python s |
+|---|---|---|---|---|
+| `40_benches/bench_layout/` | `example_bench_layout.py` | a 13-element folded bench laid out with the bench class, then optimized in three stages: collimate one lens, focus a second, put the detector at the image of a pupil | 61.6 | 31.6 |
+| `40_benches/bench_ifo/` | `example_bench_ifo.py` | a Twyman-Green interferometer from two bench prescriptions: seven phase-shifted frames from the engine's propagation, the surface recovered by two phase-shifting formulas and fitted to a truth model | 53.4 | 3.5 |
+
+Tests: `app/pymacos/tests/design/test_bench_example_*.py` (with `bench_common.py`) against two recorded MATLAB runs
+(`app/pymacos/tests/design/ref/benches/templates/`; `ref/benches/README.md` says how they were made).
+
 ## Tests
 
 Each template is tested by running it in a new process (`app/pymacos/tests/design/d5t_common.py`, the shared harness) and comparing what
