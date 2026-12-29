@@ -193,6 +193,16 @@ def _row_field(d):
     return np.array([key[(int(a), int(b))] for a, b in zip(tr, tc)], dtype=np.int64)
 
 
+def engine_at(model_size):
+    """The binding with the engine at EXACTLY `model_size`, as MATLAB's `macos.Session(model_size)` always initializes
+    it: started at that size, or restarted at it when the session runs at another (the caller's deck is then gone).
+    Used by `run_sensitivities` and `run_met`."""
+    m = session.macos(model_size)
+    if session.size() != int(model_size):
+        session.restart(model_size)
+    return m
+
+
 def run_sensitivities(rx, fov_rad, out_dir, name, channels=("dwdx", "dwdz"), model_size=512,
                       delta_x=1e-8, delta_z=1e-6, method="central", fp_mode="track", reset_xp="fex",
                       fex_axis="chief", opd_ref="chief", dofs=DOFS, zmodes=(4, 11), elts=None, fields=None,
@@ -239,9 +249,7 @@ def run_sensitivities(rx, fov_rad, out_dir, name, channels=("dwdx", "dwdz"), mod
     out_dir = os.path.abspath(str(out_dir))
     drv_dir = os.path.join(out_dir, f"_{name}_drivers")
     os.makedirs(drv_dir, exist_ok=True)
-    m = session.macos(model_size)
-    if session.size() != int(model_size):        # as MATLAB's Session: the engine at the asked size
-        session.restart(model_size)
+    m = engine_at(model_size)
     from .drivers import dw_dx_multi as mx, dw_dz_zernike_multi as mz
     argv_common = ["--rx", rx, "--field-x-rad", repr(float(fov_rad)), "--field-y-rad", repr(float(fov_rad)),
                    "--model-size", str(int(model_size)), "--method", method, "--tag", name, "--out-dir", drv_dir,

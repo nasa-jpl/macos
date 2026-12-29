@@ -4218,7 +4218,7 @@ Engine: traces (see :func:`std_scene`); leaves the ray history off.
 
 ### The design layer (pymacos.design)
 
-This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 64 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
+This part is generated from the docstrings of the package `pymacos.design` (`app/pymacos/src/pymacos/design`), read with `ast` like the first part. It lists 72 functions and 4 classes, with the classes' 97 methods and 5 properties, and the text of 5 modules that those docstrings refer to. A name is listed when the package defines a function or class of that name and the MATLAB library has a public function or class file of the same name in one of four folders: `app/mmacos/src/+macos/+design` (in MATLAB, `macos.design.NAME`), the top level of `app/mmacos/src/+macos` (`macos.NAME`), `app/mmacos/design/src` and the offset imager's template folder `app/mmacos/templates/10_telescopes/offset_imager` (both plain `NAME`). The match is by name and nothing else: the docstring says what the Python function does and where it differs from MATLAB's, and it is the authority. `tools/reference_design.txt` holds the list. Element numbers are 1-based as in MATLAB. A method is listed under its class, inherited ones included, when its name has no leading and no trailing underscore. To print an entry's text in a session, import its module first: `import pymacos.design.sens`, then `help(pymacos.design.sens.dw_dx)`. 1 name of this part (`fex`) is also in the first part. The two are Python functions of one name; the heading here carries (design layer), and each docstring says what its function does.
 
 ### Design layer: the Telescope class
 
@@ -6105,6 +6105,27 @@ arguments block refuses a value.
 
 ### Design layer: Reports and helpers
 
+#### add\_met
+
+```python
+pymacos.design.runners.met_layout.add_met(in_path, seg, hub, r_fid, nf=3, extra_sources=(), r_extra=None, r_launch_frac=None, edge_off=5.0, launch_clock=math.pi / 6, extra_clock=None, extra_pair_map=None, fid_clock=0.0, launch_pts=None, pair_map=None, out_in=None)
+```
+
+Port of app/mmacos/src/+macos/+design/add\_met.m (all of it, lines 54-225): append the engine\'s metrology keywords
+(nMetPos / tMetElt / metBeamFlg) to a segmented prescription.  6 launchers on each segment (equal arc-length
+points on the segment\'s boundary grown by edge\_off, phased by launch\_clock) beamed to nf fiducials on the hub
+element; 6 launchers ringed about each extra\_sources element beamed to the same fiducials.  One gauge per
+launcher\.  The text is spliced after each element\'s EltName line.
+seg: dict nseg, seg\_elts (1-based element numbers), frames (rpt, xhat, yhat, zhat, lmon), in.  Element indices
+are 1-based as in MATLAB.  r\_launch\_frac (legacy interior ring, fraction of lMon) is ported; the default is the
+boundary route, which here needs PolyApVec in every segment (see seg\_boundary).
+Returns dict in, n\_beams, src\_pts, tgt\_pts (3 x n\_beams, global, BaseUnits, engine buffer order), hub\_pv, hub\_ps,
+hub\_rad.
+in\_path: the segmented prescription; out\_in: the deck written; r\_fid: the fiducial ring\'s radius; fid\_clock: its
+clocking (rad); r\_extra: the extra rings\' radius (None: each element\'s own radius plus edge\_off); launch\_pts: the
+launchers per segment (a list of 3 x 6, None: placed on the boundary); pair\_map: the fiducial each launcher
+beams to, per segment (nseg x 6, 1-based); extra\_clock, extra\_pair\_map: the clocking and the map of the extra ring.
+
 #### aoi\_report
 
 ```python
@@ -6209,6 +6230,52 @@ spec's pupil dict, or None), `shroud_over_D`, `train_length_m`, `clear_ok` (bool
 names), `aoi` (list of dicts: the rows of `aoi_report`), `text`.
 ```
 
+#### dldx\_analytic
+
+```python
+pymacos.design.runners.met_layout.dldx_analytic(bodies, src_pts, tgt_pts, src_body, tgt_body, unit_to_m=0.001)
+```
+
+Port of app/mmacos/src/+macos/+design/dldx\_analytic.m (lines 40-60).  Closed-form Jacobian of straight-line gauge lengths
+l = \|s - t\| to the rigid DOFs of the bodies that carry the endpoints.
+
+```text
+    dl = u.(ds - dt),  u = (s - t)/|s - t|;  a body point p moves by T*del + (T*th) x (p - rpt)
+    trans columns   sgn * u' T                       (per metre)
+    rot columns     sgn * u . (T(:,d) x arm),  arm = (p - rpt)*unit_to_m     (per rad)
+
+bodies: list of dict(rpt (3,), T (3x3, columns = the body's local axes)); src_body / tgt_body: 1-based body index
+per beam (0 = ground).  Columns per body: [rot_x rot_y rot_z trans_x trans_y trans_z].  src_pts, tgt_pts: the
+beams' end points (3 x n, BaseUnits).  Returns the Jacobian (n beams x 6 bodies).
+(MATLAB's default unit_to_m is 1e-3, the mm heritage; the e2e decks pass the deck's metres-per-BaseUnit.)
+```
+
+#### dmet\_dx
+
+```python
+pymacos.design.runners.met.dmet_dx(m, elts, dstep_rot=1e-06, dstep_trans=1e-06)
+```
+
+app/mmacos/src/+macos/+design/dmet\_dx.m (lines 32-60): engine finite-difference gauge Jacobian over per-element rigid DOFs.
+Forward difference off the unperturbed baseline: poke +h, read met, poke -h (restore).  Column order per element
+\[rot\_x rot\_y rot\_z trans\_x trans\_y trans\_z\] in the element\'s LOCAL (TElt) frame; x in rad / SI metres; l in SI
+metres\.  Needs a loaded deck with met blocks.  Returns dict dldx, l0, nmeas, elts.
+dstep\_rot (rad), dstep\_trans (metres): the poke sizes.
+
+#### edge\_sensors
+
+```python
+pymacos.design.runners.met_layout.edge_sensors(hx_path)
+```
+
+Port of app/mmacos/src/+macos/+design/edge\_sensors.m (the whole function, lines 43-104).  Returns a dict with the MATLAB field
+names: dedx (nmeas x nstate), nmeas, nstate, dof, nseg, meas\_to\_seg (2 x nmeas), axis, loc (1 x nmeas),
+sensor\_pos (3 x nmeas, NaN where not given), has\_anchor, dof\_names.
+Rows are DIFFERENTIAL edge readings (relative motion of the two adjacent segments at the sensor point); per
+segment s the columns (s-1)\*dof+(1..dof) are \[rot.xhat rot.yhat rot.zhat trans.xhat trans.yhat trans.zhat\] in
+that segment\'s face triad (app/mmacos/src/+macos/+design/edge\_sensors.m:24-27).  Readings in BaseUnits per rad / per BaseUnit.
+hx\_path: the Hx.m sidecar.
+
 #### find\_grid\_elts
 
 ```python
@@ -6246,6 +6313,38 @@ intervals, m; > 0: a fold fits between them).  Errors (`DesignError`): 'macos:de
 + `noMirror`, `mirror`, `legs`, `trace`, `overlap`.
 ```
 
+#### met\_bodies
+
+```python
+pymacos.design.runners.met.met_bodies(m, elts)
+```
+
+app/mmacos/src/+macos/+design/met\_bodies.m (all of it): per element the perturbation pivot RptElt (BaseUnits) and the local
+triad T = TElt(1:3,1:3) (columns = the element\'s local x, y, z axes in the global frame) from the ENGINE state.
+Requires TElt = blkdiag(R, R) (the local DOFs must not mix rotation and translation).
+m: the engine binding with the deck loaded; elts: element numbers (1-based).  Returns a list of dict(rpt, T), one
+per element.
+
+#### met\_layout\_opt
+
+```python
+pymacos.design.runners.met_layout_opt.met_layout_opt(seg, E, X, G, nw, bodies, hub, aft=None, r_extra=None, sig_edge=1e-09, sig_met=1e-09, edge_off=0.0, min_sep=0.0, fid_inset=None, rfid_grid=None, nf_grid=(3, 6), families=('spread', 'cluster'), phi_grid=None, psi_grid=None, c0_grid=(0.0, math.pi), delta_grid=None, fclk_coarse=None, fclk_fine=None, nrefine=12, topk=6, pattern_frame='segment', unit_to_m=None, extra_layouts=(), corner_pairs=True, sym_assign=True, say=None)
+```
+
+app/mmacos/src/+macos/+design/met\_layout\_opt.m:62-475 (the search).  Arguments as MATLAB\'s options (geometry in the deck\'s BaseUnits, noise in
+SI metres).  seg: seg\_from\_rx dict (frames, seg\_elts, in, grid); E: edge Jacobian rows to include (0 x 6 nb for the
+MET-only layout merit); X: prior (6 nb x 6 nb); G, nw: the Gram of the wavefront merit and its row count (MATLAB\'s
+\'gram\', \'nw\' options; the plain \`D\'\*D\` of the finite rows is \`G = Dk.T \@ Dk\`); bodies: met\_bodies of
+\[segments, hub(, aft)\] (rpt, T).  Returns the dict of MATLAB\'s \`out\` (best, launch\_pts, classes, class\_of,
+pmap\_per\_seg, dang, src\_aft, r0, w0m, rb, wb, n\_layouts, n\_eval, feasible\_frac, rfid\_grid, base, base\_launch\_pts,
+extras, hub\_frame, preset, rank, bodies, unit\_to\_m).
+r\_extra: the aft ring\'s radius; sig\_edge, sig\_met: the sensor noises (SI); edge\_off: launcher clearance off the segment
+edge; min\_sep: the launcher separation gate; fid\_inset: the fiducial ring\'s inset from the hub rim; nf\_grid: the
+fiducial counts tried; families, phi\_grid, psi\_grid, c0\_grid, delta\_grid: the pattern grids (MATLAB\'s defaults when
+None); fclk\_coarse, fclk\_fine: the fiducial clockings of the sweep and of the refinement (rad); nrefine, topk: the
+refinement\'s variations and the joint cross\'s width; pattern\_frame: \'segment\'; extra\_layouts: benchmark layouts to
+score; corner\_pairs: add the corner-pairs benchmark; sym\_assign: assign fiducials with the member\'s clocking; say: a callable that receives the progress text.
+
 #### offner\_layout
 
 ```python
@@ -6280,6 +6379,35 @@ Beams come from the two DRAW meridian fans (data-only); bodies from the realized
 (`Telescope.aperture_center`) when present, else the element's beam footprint: run `realize_apertures` first
 for honest body sizes.  Keyword-only: `quiet` (default False).
 ```
+
+#### seg\_boundary
+
+```python
+pymacos.design.runners.met_layout.seg_boundary(seg, off=0.0, source='auto', arc_step_deg=2.0)
+```
+
+Port of app/mmacos/src/+macos/+design/seg\_boundary.m for the \'rxpoly\' source (lines 56-95): each segment\'s boundary is its
+declared PolyApVec polygon, projected into the tiling plane (u = center segment x-hat, normal = its z-hat,
+v = n x u, origin = mean of the segment pivots), grown outward by \`off\`, and mapped back into that plane.
+Returns dict poly (list of 3 x m closed arrays, global), u, v, n, c0, kind, and sample(s, npts, phase)
+(s is 0-based here; MATLAB\'s is 1-based).  seg: as \`add\_met\`\'s.
+NOT ported: source \'tiling\' (hex / pie reconstruction, app/mmacos/src/+macos/+design/seg\_boundary.m:97-165) and a PolyObsVec obscuration
+(subtract, lines 71-74): both raise NotImplementedError.
+arc\_step\_deg: the discretisation of the round joins (2 degrees = the default every earlier check was made with; the
+layout search uses 0.5, which puts its launcher points within 4.3e-8 m of MATLAB\'s on the record\'s deck; at 2 the
+as-built launchers are within 2.1e-7 m on five segments and 7.2e-5 m on two).
+
+#### seg\_from\_rx
+
+```python
+pymacos.design.runners.met.seg_from_rx(m, in_path, hx='', load=True)
+```
+
+app/mmacos/src/+macos/+design/seg\_from\_rx.m (lines 38-91): rebuild the segment\_rx struct from a segmented .in alone.
+in\_path: the segmented prescription; load: load it into the engine first (False: it is loaded already).
+Segment elements: engine type scan (\'Segment\'); frames: met\_bodies (pivot + triad) + lMon; names from the EltName=
+lines; tiling from the source header (src\_seg: grid\_type 3 Hex, 4 Pie).  Returns dict in, nseg, seg\_elts (1-based),
+n\_elt, frames (name, rpt, xhat, yhat, zhat, lmon), hx, width, gap, grid.
 
 #### segment\_grid\_basis
 
