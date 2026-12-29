@@ -26,6 +26,18 @@ SKIP = {"b": "the bench object: MATLAB's record holds its class name only (the c
 #   pv_focus_out 1.69e-16 (of bfA)
 _BF0 = {"defocus": 2e-15, "rms_focus_out": 7e-15, "pv_focus_out": 1e-12, "curvature": 8e-15, "to_focus": 2e-15}
 _BFA = {"pv_focus_out": 2e-15}
+# Another machine (one Apple-silicon Mac, 2026-12-29: its rays differ from MATLAB's in the last bits).  A number with no
+# bound above is within 1e-6 relative there; two are not, and are named here, relative to the largest |MATLAB's|:
+#   bfA.pv 3.72e-6, bfA.pv_focus_out 2.74e-6 (and the same two in `out.dm_focus`): the wavefront of a beam of a few 1e-5
+#   waves, read from a fit over rays that differ in the last bits; second bounds ten times the measured value, one digit up.
+# Two are zero but for rounding, so they get an ABSOLUTE second bound, in mm, ten times the measured worst, one digit up:
+#   `dchief`, the distance between the chief ray the engine traced and the vertex the builder placed (13 elements): the
+#   builder and the engine agree to rounding; measured difference 3.4e-13 mm, bound 4e-12 mm;
+#   `out.chief_err`, the largest of `dchief`: measured difference 5.4e-14 mm (MATLAB's value 1.4e-12), bound 6e-13 mm.
+OTHER = {"bfA.pv": 4e-5, "bfA.pv_focus_out": 3e-5, "out.dm_focus.pv": 4e-5, "out.dm_focus.pv_focus_out": 3e-5,
+         "dchief": B.Abs(4e-12), "out.chief_err": B.Abs(6e-13)}
+# the printed line made of `chief_err` (zero but for rounding: its number is masked off a strict machine)
+ZERO_LINES = (r"^builder-vs-engine chief agreement:",)
 BOUNDS = {}
 for _v in ("bf0", "out.dm_focus_seed"):
     BOUNDS.update({"%s.%s" % (_v, k): x for k, x in _BF0.items()})
@@ -53,13 +65,13 @@ def test_printed_text_equals_matlabs(run1, out1):
     ref = C.norm_text(B.ref_text(SCRIPT), "")
     assert len(ref) > 25 and not any("Warning" in x for x in ref)
     # off a strict machine the lines from Stage A on hold numbers the optimizers made
-    B.text_same(py, ref, "layout text", solved_from=r"^=== Stage A")
+    B.text_same(py, ref, "layout text", solved_from=r"^=== Stage A", zero_lines=ZERO_LINES)
 
 
 def test_every_variable_equals_matlabs(run1, out1):
     ref = B.load_ref(SCRIPT).ws
     assert "L1s" in ref._fieldnames and "bfA" in ref._fieldnames and "out" in ref._fieldnames
-    n = B.same(run1[1], ref, "layout ws", skip=SKIP, bounds=BOUNDS, here=out1)
+    n = B.same(run1[1], ref, "layout ws", skip=SKIP, bounds=BOUNDS, here=out1, other=OTHER)
     assert run1[1]["b"] == {"class": "Bench", "n_elt": 13, "name": "bench_layout"}
     print("\nlayout: %d variables compared, %d skipped by name; bounded leaves that differ: %s"
           % (n, len(SKIP), B.seen_report("layout ws")))
@@ -75,7 +87,7 @@ def test_saved_deck_equals_matlabs(run1, out1, deck, solved):
 
 def test_saved_output_equals_matlabs(run1, out1):
     B.json_equals_mat(os.path.join(out1, "bench_layout.json"), B.ref_out(SCRIPT, "bench_layout.mat"),
-                      "layout out", BOUNDS)
+                      "layout out", BOUNDS, OTHER)
     assert not os.path.exists(os.path.join(out1, "bench_layout.mat"))
 
 

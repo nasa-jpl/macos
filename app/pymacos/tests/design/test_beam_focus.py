@@ -11,10 +11,33 @@ ten times that, rounded up to one digit.  The cause is one: the least-squares fi
 LAPACK's QR in `mlab.lsq`, which is not MATLAB's last bit (its own sums are in another order); every figure that
 comes out of a fit, or out of the residual of a fit, carries that, and the smaller the figure (a few 1e-5 waves in
 the worst calls: a beam almost exactly flat) the larger the relative difference.  Everything before the fit (rays,
-radius, the chief ray, the index found from the trace) is MATLAB's to the last bit.  For another machine each bound
-is 100 times the first through the suite's `tol(a, b)`: that is NOT measured.  The finding rule (no field differs by
-1e-6 relative or more) is asserted only where `strict()` is true: the second bounds of `pv` (1e-4) and `pv_focus_out`
-(2e-4) are above it by design.
+radius, the chief ray, the index found from the trace) is MATLAB's to the last bit.  For another machine the bounds
+are those of the table below.
+The finding rule (no field differs by 1e-6 relative or more) is asserted only where `strict()` is true: the second
+bounds below are above it by design.
+
+Another machine, measured on one Apple-silicon Mac, 2026-12-29 (the rays differ from MATLAB's in the last bits; see the
+header of `machine_spread.py`), over the 156 results of the 172 calls.  Every compared number goes through
+`d5_cases.measure` (label `beam_focus.CALL.FIELD`).  A number that comes out of a fit carries the rays' rounding, which is
+about the same in waves whatever the value, so a RELATIVE bound is right for a large value and an ABSOLUTE one for a small
+value (a flat beam: values from 8.9e-9 to 7.8e-6 waves occur, in calls with and without `within`).  Off a strict machine
+each of `rms`, `pv`, `defocus`, `rms_focus_out`, `pv_focus_out` and `curvature` is held, where |MATLAB's| is at least a
+threshold (1e-6 waves; 1e-4 per unit length for `curvature`, below which its absolute differences are all under 1.1e-13
+whatever the value), to a relative bound, below it to an absolute one; each bound is ten times the Mac's worst on its side
+of the threshold, one digit up:
+
+| field | threshold | worst relative | bound | worst absolute | bound |
+|---|---|---|---|---|---|
+| `rms` | 1e-6 | 6.8e-6 | 7e-5 | 3.0e-11 | 4e-10 |
+| `pv` | 1e-6 | 4.1e-5 | 5e-4 | 1.8e-10 | 2e-9 |
+| `defocus` | 1e-6 | 1.1e-5 | 2e-4 | 1.1e-10 | 2e-9 |
+| `rms_focus_out` | 1e-6 | 3.0e-6 | 4e-5 | 1.5e-10 | 2e-9 |
+| `pv_focus_out` | 1e-6 | 1.5e-4 | 2e-3 | 2.4e-10 | 3e-9 |
+| `curvature` | 1e-4 | 3.4e-11 | 4e-10 | 1.1e-13 | 2e-12 |
+| `to_focus` | none | 1.1e-5 | 2e-4 | (not needed) | |
+
+`to_focus` is a ratio, `radius ** 2 / (2 lam defocus)`, so it has no small values and only the relative bound.  The fields
+before the fit (`radius`, `index`, `chief_pos`, `chief_dir`) differed by at most 1.8e-14 relative: the stand-in 1e-9 holds.
 
 Hand tests (marked "not compared with MATLAB") at the end: the errors the record does not reach, the argument checks,
 and a face that leads into glass."""
@@ -25,8 +48,8 @@ import numpy as np
 import pytest
 import scipy.io as sio
 
-from d5_cases import strict
-from test_d2a_common import tol
+from d5_cases import measure, strict
+from test_d2a_common import passes, tol
 from where import REF as REFDIR
 from pymacos.design import session
 from pymacos.design.beam import beam_focus, beam_from_rays
@@ -48,6 +71,11 @@ _BOUND = {"rms": 2e-8, "pv": 1e-6, "defocus": 4e-8, "rms_focus_out": 2e-8, "pv_f
 # fields that are MATLAB's to the last bit on this machine (nothing before the fits differs); on another machine the
 # rays differ in the last bits and the same 1e-9 relative stands in, NOT measured
 _SAME = ("radius", "index", "chief_pos", "chief_dir")
+# another machine only (see the module text): field -> (threshold on |MATLAB's|, relative bound at or above it, absolute
+# bound below it)
+_OTHER = {"rms": (1e-6, 7e-5, 4e-10), "pv": (1e-6, 5e-4, 2e-9), "defocus": (1e-6, 2e-4, 2e-9),
+          "rms_focus_out": (1e-6, 4e-5, 2e-9), "pv_focus_out": (1e-6, 2e-3, 3e-9), "curvature": (1e-4, 4e-10, 2e-12),
+          "to_focus": (0.0, 2e-4, 0.0)}
 _EXACT = ("rays", "elt", "allowed", "lam")
 _FIELDS = ["rms", "pv", "defocus", "rms_focus_out", "pv_focus_out", "radius", "curvature", "index", "to_focus",
            "allowed", "collimated", "rays", "elt", "lam", "chief_pos", "chief_dir"]
@@ -131,14 +159,26 @@ def test_every_call_of_the_record(i):
     if "index" in kw:
         assert got["index"] == kw["index"] == float(ref.index)
     for f in _SAME:
+        measure("beam_focus.%s.%s" % (label, f), got[f], getattr(ref, f))
         d = _diff(got[f], getattr(ref, f))
-        assert d <= tol(0.0, 1e-9), (label, f, d)
+        assert passes(d, tol(0.0, 1e-9)), (label, f, d)
     for f, bound in _BOUND.items():
         a, b = got[f], float(getattr(ref, f))
+        measure("beam_focus.%s.%s" % (label, f), a, b, None, bound)
         if a == b or (math.isnan(a) and math.isnan(b)):
             continue
+        if not strict():
+            thr, relb, absb = _OTHER[f]
+            if not (math.isfinite(a) and math.isfinite(b)):
+                d, lim = math.inf, absb
+            elif b != 0 and abs(b) >= thr:
+                d, lim = abs(a - b) / abs(b), relb
+            else:
+                d, lim = abs(a - b), absb
+            assert passes(d, lim), (label, f, d, lim, a, b)
+            continue
         d = _diff(a, b)
-        assert d <= tol(bound, 100 * bound), (label, f, d, a, b)
+        assert passes(d, bound), (label, f, d, a, b)
         if strict():
             assert d < 1e-6, ("a finding: more than 1e-6 relative", label, f, a, b)
 

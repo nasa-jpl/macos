@@ -67,6 +67,33 @@ the file had before the Mac was measured, on another machine the second bounds b
 | replay, after the solve: the design but `fpa_refit` | the solve | 3.8e-4 of the largest element | 4e-3 | weak |
 | replay, after the solve: `fpa_refit` | the solve (a 2-variable solve) | 3.2e-2 | 0.4 | no: checks the structure only |
 
+The second row's tests (the bench examples, `beam_focus`, `zern_jacobian_solve` and the end-to-end example's stage 1) have
+second bounds too, measured on one Apple-silicon Mac, 2026-12-29 and a second run of these files the same day (the same
+rule: ten times the worst, one digit up; a number that is zero but for rounding gets an ABSOLUTE bound). A number not listed
+keeps the default of its file (100 times its strict bound, or 1e-6 relative for the bench examples).
+
+| comparison | cause | Mac's worst | second bound | still a real check |
+|---|---|---|---|---|
+| `test_beam_focus`: `rms`, `pv`, `defocus`, `rms_focus_out`, `pv_focus_out`, where \|MATLAB's\| >= 1e-6 waves | ray noise through a fit | relative 6.8e-6, 4.1e-5, 1.1e-5, 3.0e-6, 1.5e-4 | relative 7e-5, 5e-4, 2e-4, 4e-5, 2e-3 | yes |
+| the same, where \|MATLAB's\| < 1e-6 waves | the rays' rounding is about the same in waves whatever the value | absolute 3.0e-11, 1.8e-10, 1.1e-10, 1.5e-10, 2.4e-10 waves | absolute 4e-10, 2e-9, 2e-9, 2e-9, 3e-9 waves | weak |
+| `test_beam_focus`: `curvature`, \|MATLAB's\| >= 1e-4 | ray noise through a fit | 3.4e-11 relative | 4e-10 | yes |
+| `test_beam_focus`: `curvature`, \|MATLAB's\| < 1e-4 | the same | 1.1e-13 absolute | 2e-12 | weak |
+| `test_beam_focus`: `to_focus` | ratio of `defocus` | 1.1e-5 relative | 2e-4 | yes |
+| `example_bench_layout`: `bfA.pv`, `out.dm_focus.pv` | a fit over rays on a beam of 4e-5 waves | 3.7e-6 relative | 4e-5 | yes |
+| `example_bench_layout`: `bfA.pv_focus_out`, `out.dm_focus.pv_focus_out` | the same | 2.7e-6 relative | 3e-5 | yes |
+| `example_bench_layout`: `dchief` | builder against engine chief ray, zero but for rounding | 3.4e-13 mm, absolute | 4e-12 mm | yes |
+| `example_bench_layout`: `out.chief_err` | the largest of `dchief` | 5.4e-14 mm, absolute | 6e-13 mm | yes |
+| `example_bench_ifo`: `dphi` | two phase estimators, equal but for rounding | 1.5e-9 rad, absolute | 2e-8 rad | yes |
+| `example_bench_ifo`: `tilt_hat`, `out.tilt_hat` | injected 0 | 8.2e-17 rad, absolute | 9e-16 rad | yes |
+| `example_bench_ifo`: `h_res`, `rmap` | the fit's residual (the processing error, 1.4e-3 nm rms), not zero | 1.7e-4 relative | 2e-3 | yes |
+| `example_bench_ifo`: `out.resid_nm` | rms of that residual | 1.7e-6 relative | 2e-5 | yes |
+| both bench examples: three printed numbers (the layout's "chief agreement", the interferometer's "agreement" and "tilt term") | zero but for rounding | differ in the last printed digits | masked off a strict machine (words and count of numbers kept) | yes |
+| `test_e2e_zernsolve`: first row of `wfe` | ray noise in the wavefront column | 1.4e-7 relative | 2e-6 | yes |
+| `test_e2e_s1_telescope`: replay's fit checks `foci_dev`, `fp_vpt_own_dev`, `fp_vpt_replay_dev`, `psi_dev` (worse of the two calls) | ray noise | 3.6e-9, 3.0e-9, 3.0e-9 m, 1.9e-7 | 4e-8, 3e-8, 3e-8 m, 2e-6 | yes |
+| `test_e2e_s1_telescope`: the wavefront numbers in meters (`wi`, `wc`, `wfe_before` and `wfe_after` of `r3`, `r4`, `r4b`, `sv.rmsWFE`) | the engine's own rays, amplified by the conic solve | 2.1e-7 to 1.3e-4 relative | 3e-6 to 2e-3, each its own (`IN_METERS` in the test); at most 1.5 times MATLAB's | yes |
+| `test_e2e_s1_telescope`: `r4b.chief_turn_deg` | 2^-26 rad, the arc cosine of the first double below 1; MATLAB has 0 | 8.5e-7 degrees, absolute | 9e-6 degrees | yes |
+| `test_e2e_s1_telescope`: every other number, replay and free-running | the engine's own rays, amplified by the conic solve (free run, absolute differences: `K` 4.3e-6, `rpt.wfe_raw` 1.9e-6 waves, `rpt.wfe_pv_raw` 2.0e-5 waves) | 8.3e-4 of max(scale, 1e-3) (`dmap.pv_astig`) | `machine_spread.MACHINE_SPREAD["s1_telescope"]` = 2.50e-3; path records not compared, printed text by words | weak: structure, the wavefront rule in waves, and the bounds above |
+
 `test_score_test1_catches_the_per_field_anchor`: MATLAB's own two anchors differ by about 2e-6 in the chief-ray
 wavefront figure and less in the centroid one. On a strict machine test 1 (bound 1e-8) is caught by `wfe_cen_nm`, more
 than 1e-7 off; on another machine (bound 4e-7) the test asks that at least one wavefront quantity (`wfe_cen_nm` or

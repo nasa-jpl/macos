@@ -254,7 +254,11 @@ def run_replay(script, out_dir):
 # a free run with MATLAB's record, every number at the bound of a table (label -> absolute bound, made by the measuring
 # mode, `PYDESIGN_MEASURE=file.csv`: every compared array is written, nothing fails for its size).  A label missing from
 # the table is EXACT where the engine's rays are MATLAB's (`d5_cases.strict()`); on another machine it is held to
-# `d5_cases.near.atol`, the harness's rule for a number the engine made.  The labels in `skip` are not compared: a path
+# `d5_cases.near.atol`, the harness's rule for a number the engine made, unless the running test names a template in
+# `machine_spread.MACHINE_SPREAD` (`d5_cases.SPREAD_TEMPLATE`): then a number is also accepted within that template's
+# machine spread, a wavefront number may not be much worse than MATLAB's, a path record (`n_iter`, `stop`, `hist`) is not
+# compared and a printed text is compared by its words and its count of numbers (rules 2 to 5 of machine_spread.py).
+# The labels in `skip` are not compared: a path
 # record (`n_iter`, `stop`: `d5_cases.is_path_record`), which the harness leaves out of a run that is not MATLAB's.
 import d5_cases  # noqa: E402
 from d5_cases import measuring, measure  # noqa: E402
@@ -289,8 +293,13 @@ def _numeric(v):
 
 
 class Bounded(object):
-    def __init__(self, bounds, skip=()):
+    def __init__(self, bounds, skip=(), held=None, printed=()):
+        """`held(a, b, key)` (another machine only): `(handled, message)`; a message is an error, `handled` ends the
+        comparison of that array (a bound of its own that replaces the spread).  `printed`: names of ws variables that are
+        printed text (a string, or a list of strings): off a strict machine the lines of them that differ are compared by
+        their words and their count of numbers (rule 5 of machine_spread.py), the others exactly."""
         self.bounds, self.skip = dict(bounds), frozenset(skip)
+        self.held, self.printed = held, tuple(printed)
 
     # -- one array of numbers --
     def num(self, a, b, key, errs):
@@ -317,7 +326,23 @@ class Bounded(object):
             return
         if key in self.skip:
             return
+        s = d5_cases.spread()                       # another machine, a template of the table: None otherwise
+        if s is not None and d5_cases.is_path_record(key):
+            return
+        if s is not None and self.held is not None:
+            handled, msg = self.held(a, b, key)
+            if msg:
+                errs.append(msg)
+            if handled:
+                return
         bound = self.bounds.get(key, 0.0 if d5_cases.strict() else float(d5_cases.near.atol))
+        if s is not None:
+            within, why, worse = d5_cases.spread_check(a, b, key, s)
+            if worse:
+                errs.append(worse)
+                return
+            if within:
+                return
         if d > bound:
             k = np.unravel_index(int(np.argmax(dd)), dd.shape) if dd.ndim else ()
             errs.append("%s: python %r vs matlab %r (difference %.3g, bound %.3g)" % (key, a[k], b[k], d, bound))
@@ -334,6 +359,18 @@ class Bounded(object):
             return
         if isinstance(b, str) or isinstance(a, str):
             if a != b:
+                if measuring():
+                    d5_cases.measure_text(key, str(a), str(b))
+                s = d5_cases.spread()
+                if s is not None and d5_cases.is_path_record(key):          # a stop reason of a search: not compared
+                    return
+                if s is not None and isinstance(a, str) and isinstance(b, str) and any(
+                        p in ("text", "addtxt", "add") for p in key.split(".")):       # printed text: words and count of numbers
+                    try:
+                        d5_cases.masked_lines_equal(a.split("\n"), b.split("\n"), key)
+                    except AssertionError as e:
+                        errs.append(str(e))
+                    return
                 errs.append("%s: %r vs MATLAB's %r" % (key, a, b))
             return
         if isinstance(b, (bool, np.bool_)) or (isinstance(b, np.ndarray) and b.dtype.kind == "b") \
@@ -377,10 +414,21 @@ class Bounded(object):
         """`d5t_common.ws_same_subset` with every number at its bound."""
         saved = (C._leaf, d5_cases.spec_equal_solved)
         C._leaf, d5_cases.spec_equal_solved = self._leaf, self._spec
+        undo = []
+        if self.printed and d5_cases.spread() is not None:
+            ws = dict(ws)
+            for n in self.printed:
+                if n in ws and hasattr(ref_ws, n):
+                    new_a, new_b = mask_differing(ws[n], getattr(ref_ws, n), "ws." + n)
+                    undo.append((n, getattr(ref_ws, n)))
+                    ws[n] = new_a
+                    setattr(ref_ws, n, new_b)
         try:
             C.ws_same_subset(ws, ref_ws, names, "ws", here=here)
         finally:
             C._leaf, d5_cases.spec_equal_solved = saved
+            for n, v in undo:
+                setattr(ref_ws, n, v)
 
     def spec(self, py, ref, label):
         """Two specs (dicts) at the bounds; `label` is `NAME.part` (the key's first part is dropped)."""
@@ -438,6 +486,45 @@ class Bounded(object):
                 p_val["text"], m_val["text"] = mask_blur(p_val["text"]), mask_blur(m_val["text"])
             self.walk(p_val, m_val, "saved." + name, errs)
         return errs
+
+
+def _mask_numbers(line):
+    return " ".join(d5_cases._MASK.sub("#", line).split())
+
+
+def _mask_pair(x, y, label):
+    """Two printed texts (strings): a line that differs has its numbers masked on both sides (rule 5 of machine_spread.py:
+    the words and the count of numbers are what is compared); lines that are equal stay as they are."""
+    if x == y:
+        return x, y
+    lx, ly = x.split("\n"), y.split("\n")
+    if len(lx) != len(ly):
+        return x, y                                      # the structure differs: compared as it is, and it fails
+    ox, oy = [], []
+    for i, (p, q) in enumerate(zip(lx, ly)):
+        if p != q:
+            if measuring():
+                d5_cases.measure_text("%s line %d" % (label, i + 1), p, q)
+            p, q = _mask_numbers(p), _mask_numbers(q)
+        ox.append(p)
+        oy.append(q)
+    return "\n".join(ox), "\n".join(oy)
+
+
+def mask_differing(a, b, label):
+    """A printed variable of the workspace (`a`: a string or a list of strings; `b`: MATLAB's, a string or an array or list
+    of strings) with the numbers of the lines that differ masked on both sides.  The containers are kept."""
+    if isinstance(a, str) and isinstance(b, str):
+        return _mask_pair(a, b, label)
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple, np.ndarray)) and len(a) == np.size(b) \
+            and all(isinstance(x, str) for x in a):
+        bl = list(np.asarray(b, dtype=object).reshape(-1))
+        if all(isinstance(y, str) for y in bl):
+            pairs = [_mask_pair(x, y, "%s[%d]" % (label, i)) for i, (x, y) in enumerate(zip(a, bl))]
+            nb = [q for _p, q in pairs]
+            nb = np.array(nb, dtype=object).reshape(np.shape(b)) if isinstance(b, np.ndarray) else type(b)(nb)
+            return [p for p, _q in pairs], nb
+    return a, b
 
 
 def within_last_digit(py_lines, ref_lines, label):

@@ -18,11 +18,13 @@ import numpy as np
 import pytest
 import scipy.io
 
+import d5_cases
 from pymacos.design.errors import DesignError
 from pymacos.design.telescope import Telescope
 from pymacos.design.zernsolve import zern_jacobian_solve
 from align_bounds import RTOL_WAVE
-from test_d2a_common import tol
+from d5_cases import measure
+from test_d2a_common import passes, tol
 
 pytestmark = pytest.mark.needs_macos
 
@@ -42,7 +44,13 @@ def _tol2(strict_bound, suite_bound):
 #   first row of wfe, relative: 3.6e-16 measured (one last bit), ten times rounded up to one digit.  Cause: the product
 #   of the projector (n by n, n = 1,168 to 2,336 lit rays) with the wavefront column has more than 257 columns, a shape
 #   whose order of adding `mlab.mtimes` does not reproduce (its README: MTIMES_UNSPLIT); numpy's product is used.
-WFE0_RTOL = _tol2(4e-15, float(RTOL_WAVE))
+#   On another machine (one Apple-silicon Mac, 2026-12-29: the engine's rays, which make the wavefront column, differ from
+#   MATLAB's in the last bits): 1.42e-7 measured (`m1_default` and `m3_one_pass`), 1.93e-8 (`all_nine_fields`); the other
+#   three runs passed at the earlier second bound, 1e-9.  Second bound ten times the largest, one digit up: 2e-6.  The
+#   later rows, `sv`, `coef` and the freeform state passed there at the bounds below (their values on that Mac: NOT
+#   recorded).  Every compared array goes through
+#   `d5_cases.measure` (label `zjs.RUN.FIELD`), so a run with PYDESIGN_MEASURE=FILE.csv records them all.
+WFE0_RTOL = tol(4e-15, 2e-6)
 #   later rows of wfe, relative: 5.6e-7 measured.  Cause: the singular-value decomposition.  Bound by ruling at 2e-6
 #   and not at ten times the measured value.
 WFE_RTOL = _tol2(2e-6, float(RTOL_WAVE))
@@ -104,7 +112,7 @@ _NUM = re.compile(r"[-+]?\d+\.?\d*(?:[eE][-+]?\d+)?")
 TEXT_RTOL = 2e-4            # the suite's number-aware rule for printed text (d5_cases.text_equal_near)
 
 
-def _lines_near(py, ml, sv_atol_rel):
+def _lines_near(py, ml, sv_atol_rel, label="zjs"):
     """Printed text, line for line.  A line equal to MATLAB's passes.  A line that differs holds a number that depends
     on the decomposition: the words and the integers must be equal and every other number within
     `atol + TEXT_RTOL * |MATLAB's|` (the rule of `d5_cases.text_equal_near`, which cannot be called here: it refuses any
@@ -115,6 +123,7 @@ def _lines_near(py, ml, sv_atol_rel):
     for i, (x, y) in enumerate(zip(pl, ml_)):
         if x == y:
             continue
+        d5_cases.measure_text("%s line %d" % (label, i + 1), x, y)
         assert "(sv " in y, (i, x, y)                    # only the lines that print singular values may differ
         assert _NUM.sub("#", x) == _NUM.sub("#", y), (i, x, y)
         sv1 = float(re.search(r"\(sv ([-+0-9.eE]+)\.\.", y).group(1))
@@ -122,7 +131,7 @@ def _lines_near(py, ml, sv_atol_rel):
             if u == v:
                 continue
             assert "." in v or "e" in v.lower(), (i, x, y)               # an integer (a count, a rank) is exact
-            assert abs(float(u) - float(v)) <= sv_atol_rel * sv1 + TEXT_RTOL * abs(float(v)), (i, x, y)
+            assert passes(abs(float(u) - float(v)), sv_atol_rel * sv1 + TEXT_RTOL * abs(float(v))), (i, x, y)
 
 
 def _check_name(name):
@@ -158,7 +167,8 @@ def test_first_row_of_wfe_before_any_solve(name):
     out, _txt, _spec = _run(name)
     ref = np.atleast_2d(c.out.wfe)[0]
     d = _rel(out["wfe"][0], ref)
-    assert d <= WFE0_RTOL, (name, d, out["wfe"][0], ref)
+    measure("zjs.%s.wfe_row1" % name, out["wfe"][0], ref)
+    assert passes(d, WFE0_RTOL), (name, d, out["wfe"][0], ref)
 
 
 @pytest.mark.parametrize("name", CASES)
@@ -169,13 +179,16 @@ def test_later_rows_sv_and_coef(name):
     ref = np.atleast_2d(o.wfe)
     if ref.shape[0] > 1:
         d = _rel(out["wfe"][1:], ref[1:])
-        assert d <= WFE_RTOL, (name, "wfe", d)
+        measure("zjs.%s.wfe_rows_after_row1" % name, out["wfe"][1:], ref[1:])
+        assert passes(d, WFE_RTOL), (name, "wfe", d)
     d = _rel_max(out["sv"], np.atleast_1d(o.sv))
-    assert d <= SV_RTOL, (name, "sv", d)
+    measure("zjs.%s.sv" % name, out["sv"], np.atleast_1d(o.sv))
+    assert passes(d, SV_RTOL), (name, "sv", d)
     ne = np.atleast_1d(o.elts).size
     for k, (a, b) in enumerate(zip(out["coef"], _cells(o.coef, ne))):
         d = _rel_max(a, b)
-        assert d <= COEF_RTOL, (name, "coef", k, d)
+        measure("zjs.%s.coef[%d]" % (name, k), a, b)
+        assert passes(d, COEF_RTOL), (name, "coef", k, d)
 
 
 @pytest.mark.parametrize("name", CASES)
@@ -190,7 +203,8 @@ def test_freeform_state_after_the_call(name):
         assert g["type"] == str(f.type)
         assert g["lmon"] == float(f.lmon)
         d = _rel_max(g["coef"], np.atleast_1d(f.coef))
-        assert d <= COEF_RTOL, (name, e, d)
+        measure("zjs.%s.freeform[%d].coef" % (name, e), g["coef"], np.atleast_1d(f.coef))
+        assert passes(d, COEF_RTOL), (name, e, d)
 
 
 @pytest.mark.parametrize("name", CASES)
@@ -198,7 +212,7 @@ def test_printed_text(name):
     c = REF[NAMES.index(name)]
     _out, txt, _spec = _run(name)
     ml = str(c.text) if np.size(c.text) else ""
-    _lines_near(txt, ml, SV_RTOL)
+    _lines_near(txt, ml, SV_RTOL, "zjs.%s.text" % name)
 
 
 def test_quiet_prints_nothing_and_the_others_print_two_lines_a_pass():
