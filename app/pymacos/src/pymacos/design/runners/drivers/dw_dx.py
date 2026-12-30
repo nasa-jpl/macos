@@ -475,7 +475,7 @@ def main(argv: list[str] | None = None) -> int:
         dwdx_for_current_source(channels, wf_func, args.delta,
                                  method=args.method,
                                  output_scale_fn=_output_scale,
-                                 verbose=True))
+                                 verbose=True, mask_func=m.opd_mask))
     Nw = w_nom_vec.size
     Nz = len(channels)
 
@@ -577,7 +577,7 @@ def main(argv: list[str] | None = None) -> int:
 def dwdx_for_current_source(channels, wf_func, delta,
                               method: str = "central",
                               output_scale_fn=None,
-                              verbose: bool = False):
+                              verbose: bool = False, mask_func=None):
     """Compute dwdx for ``channels`` at the macos source state CURRENTLY
     loaded.  Caller owns: load_rx + STOP / src_fov / channel setup.
 
@@ -602,7 +602,8 @@ def dwdx_for_current_source(channels, wf_func, delta,
             return 1.0
 
     w_nom_2d = wf_func()
-    indx, w_nom_vec, nz_flat = _m2v_first_call(w_nom_2d)
+    mask_2d = None if mask_func is None else np.asarray(mask_func(), dtype=bool)   # right after the nominal trace
+    indx, w_nom_vec, nz_flat = _m2v_first_call(w_nom_2d, mask_2d)
     Nw = w_nom_vec.size
     Nz = len(channels)
     if verbose:
@@ -637,11 +638,17 @@ def dwdx_for_current_source(channels, wf_func, delta,
 # m2v.m equivalents (column-major; matches the dw/dz driver)
 # ---------------------------------------------------------------------------
 
-def _m2v_first_call(mat: np.ndarray) -> tuple[dict, np.ndarray, np.ndarray]:
-    """Replicate MATLAB [vec, indx] = m2v(mat) on a 2D OPD matrix."""
+def _m2v_first_call(mat: np.ndarray, mask=None) -> tuple[dict, np.ndarray, np.ndarray]:
+    """Replicate MATLAB [vec, indx] = m2v(mat) on a 2D OPD matrix.
+
+    With ``mask`` (the engine's valid-ray mask of the same map, ``opd_mask``) the rows are the
+    mask's True pixels, as MATLAB does (app/mmacos/src/+macos/dwdx_for_current_source.m:76-83;
+    app/mmacos/src/+macos/private/dw_multi_core.m:435-439): under the chief-ray reference a valid
+    ray at the chief's path reads exactly 0, so the nonzeros of the map are not the pupil.
+    Without it, the nonzero pixels (the legacy rule)."""
     nrows, ncols = mat.shape
     flat_F = mat.flatten(order="F")
-    nz_flat = np.nonzero(flat_F)[0]
+    nz_flat = np.nonzero(flat_F if mask is None else np.asarray(mask, dtype=bool).flatten(order="F"))[0]
     vec = flat_F[nz_flat].astype(np.float64)
     # All numeric fields saved as float64 -- MATLAB prefers loaded
     # scalars/arrays as doubles (see CLAUDE.md).
@@ -804,3 +811,11 @@ def _plot_jacobian_panels(dwdx, indx, names, mat_shape, delta,
 
 if __name__ == "__main__":
     sys.exit(main())
+
+
+def mask_of_indx(indx):
+    """The valid-ray mask a per-field result's `indx` stands for (MATLAB's `mask_2d`, app/mmacos/src/+macos/dw_dx.m:333-334)."""
+    n = np.asarray(indx["size"]).ravel().astype(int)
+    mask = np.zeros((n[0], n[1]), dtype=bool)
+    mask[np.asarray(indx["i"]).ravel().astype(int) - 1, np.asarray(indx["j"]).ravel().astype(int) - 1] = True
+    return mask

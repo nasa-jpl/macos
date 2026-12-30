@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         freeform_monzern_channels, freeform_ffzern_channels,
         zernike_channels)
     from .dw_dz_zernike import (             # noqa: E402
-        dwdz_for_current_source, _m2v_first_call)
+        dwdz_for_current_source, _m2v_first_call, mask_of_indx)
 
     # ---- Load + initial setup --------------------------------------
     print(f"[setup] init({args.model_size}); load {args.rx}")
@@ -306,6 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     # source state by construction.
     per_field_dwdz = []
     per_field_w_nom_2d = []
+    per_field_mask_2d = []                  # the valid-ray masks (MATLAB's per_field_mask_2d)
     names = None
     for (name, dx, dy, tr, tc) in fields:
         new_dir = field_to_chfraydir(src_dir_nom, dx, dy)
@@ -315,11 +316,12 @@ def main(argv: list[str] | None = None) -> int:
 
         dwdz_f, w_nom_2d_f, w_nom_vec_f, indx_f, nz_flat_f, names_f = \
             dwdz_for_current_source(channels, wf_func, args.delta,
-                                     method=args.method, verbose=False)
+                                     method=args.method, verbose=False, mask_func=m.opd_mask)
         if names is None:
             names = names_f
         per_field_dwdz.append(dwdz_f)
         per_field_w_nom_2d.append(w_nom_2d_f)
+        per_field_mask_2d.append(mask_of_indx(indx_f))
         col_rms_mean = float(np.mean(np.sqrt((dwdz_f * dwdz_f).mean(axis=0))))
         print(f"[field {name}] dwdz shape {dwdz_f.shape}, "
               f"mean col-RMS {col_rms_mean:.3e}")
@@ -331,23 +333,26 @@ def main(argv: list[str] | None = None) -> int:
     # ---- Tile OPDall + stack dwdzall -------------------------------
     N = per_field_w_nom_2d[0].shape[0]
     OPDall = np.zeros((tile_rows * N, tile_cols * N), dtype=np.float64)
-    for (name, _dx, _dy, tr, tc), w_nom in zip(fields, per_field_w_nom_2d):
+    MASKall = np.zeros((tile_rows * N, tile_cols * N), dtype=bool)
+    for (name, _dx, _dy, tr, tc), w_nom, w_mask in zip(fields, per_field_w_nom_2d, per_field_mask_2d):
         OPDall[tr*N:(tr+1)*N, tc*N:(tc+1)*N] = w_nom
+        MASKall[tr*N:(tr+1)*N, tc*N:(tc+1)*N] = w_mask
 
-    indxall, w0_stacked, nz_flat_all = _m2v_first_call(OPDall)
+    # the rows are the valid-ray mask's, the values the map's (MATLAB, dw_multi_core.m:435-439)
+    indxall, w0_stacked, nz_flat_all = _m2v_first_call(OPDall, MASKall)
     Nw = w0_stacked.size
     print(f"[stack] OPDall {OPDall.shape}; non-zero pixels = {Nw}")
 
     dwdzall = np.zeros((Nw, Nz), dtype=np.float64)
     indx_i = indxall["i"].ravel().astype(np.int64) - 1
     indx_j = indxall["j"].ravel().astype(np.int64) - 1
-    for (name, _dx, _dy, tr, tc), dwdz_f, w_nom_f in zip(
-            fields, per_field_dwdz, per_field_w_nom_2d):
+    for (name, _dx, _dy, tr, tc), dwdz_f, w_nom_f, w_mask_f in zip(
+            fields, per_field_dwdz, per_field_w_nom_2d, per_field_mask_2d):
         in_tile = ((indx_i >= tr*N) & (indx_i < (tr+1)*N)
                    & (indx_j >= tc*N) & (indx_j < (tc+1)*N))
         i_local = indx_i[in_tile] - tr * N
         j_local = indx_j[in_tile] - tc * N
-        _, _, nz_flat_field = _m2v_first_call(w_nom_f)
+        _, _, nz_flat_field = _m2v_first_call(w_nom_f, w_mask_f)
         flat_local = j_local * N + i_local  # column-major
         row_in_field = np.searchsorted(nz_flat_field, flat_local)
         assert (row_in_field < dwdz_f.shape[0]).all(), \

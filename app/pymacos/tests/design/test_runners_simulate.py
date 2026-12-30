@@ -144,7 +144,7 @@ OTHER = {
     "own.route.rms_wfe_corr": 7e-3,      # 6.1e-4, each frame to its own value: the Mac's harvest is not MATLAB's Jacobian
     #                                      (2.5e-6 of its largest), and the corrected residual is nanometers of 100 micrometers
     "own.route.pv_wfe_corr": 3e-2,       # 2.4e-3
-    "report.units": 1.0,                 # NOT measured (the Mac's report failed on the exit-pupil line): a rounding flip of the last digit
+    "report.units": 1.0,                 # 0 (one Apple-silicon Mac, 2026-12-29); one unit allows a rounding flip of the last printed digit
 }
 OFF_STRICT_ZERO = 1e-5      # NOT measured: where the strict bound is 0 and an engine run makes the number
 OFF_STRICT_FACTOR = 100     # NOT measured

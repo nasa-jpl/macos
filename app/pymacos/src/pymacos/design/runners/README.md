@@ -3,7 +3,8 @@
 The twin of MATLAB's `design/runners` (`app/mmacos/design/runners`). It moves in one stage at a time: first
 `run_sensitivities`, with its grid-influence channel and the multi-field drivers it calls (below), then `run_met`, the
 laser-metrology stage with its layout search, then `run_compare`, the comparison of the linear model with the engine, and
-`run_simulator`, a time history played through the engine (the last section).
+`run_simulator`, a time history played through the engine, and `run_budget`, the covariance and Monte Carlo wavefront error
+budget of a harvest (the last section).
 
 ```python
 from pymacos.design.runners import run_sensitivities
@@ -391,3 +392,170 @@ between the passes) each fail the comparison of the corrected rms and `u_hist`.
 
 Not tested: the stage has been run in this repository only on a deck in meters (a unit factor of 1 everywhere), as `run_compare`
 (see above).
+
+# The error budget: `run_budget`
+
+```python
+import math
+import os
+from pymacos.design.runners import run_budget, run_sensitivities
+
+nan = float("nan")
+deck, out = os.path.abspath("e5hex1.in"), os.path.abspath("out")
+# the rigid-body Jacobian of the example's eleven bodies on its five fields (the library's `e5hex1_budget` example)
+run_sensitivities(deck, 1e-4, out, "e5hex1", channels=("dwdx",), model_size=128, elts=list(range(1, 11)) + [13])
+
+# the example's group table (`budget_spec_e5hex1.m`): the primary segments and the secondary are the controlled bodies
+kinds = [("Tilt", "tilt", "normal", 50, "nrad", nan, nan), ("Clocking", "clock", "normal", 100, "nrad", nan, nan),
+         ("Decenter", "decenter", "normal", 100, "nm", nan, nan), ("Despace", "despace", "uniform", nan, "nm", -200, 200)]
+bodies = [("PM Seg", "1 2 3 4 5 6 7", "Piston", "WFC", "Primary Mirror"), ("SM", "8", "Despace", "WFC", "Secondary Mirror"),
+          ("Lens", "9 10", "Despace", "", "Lens"), ("FPA", "13", "Despace", "", "Detector")]
+table = [dict(Name="%s %s" % (b, k if k != "Despace" else despace), Elements=els, DOFs=d, Channel="dwdx", Dist=dist, Sigma=s,
+              Units=u, Min=lo, Max=hi, Control=ctl, Section=sec)
+         for (b, els, despace, ctl, sec) in bodies for (k, d, dist, s, u, lo, hi) in kinds]
+r_seg, r_sm, e = (2666.666666666667 - 50) / math.sqrt(3) * 1e-3, 615e-3, 1e-9        # edge radii (m); 1 nm of edge motion
+act = [("%s %s" % (b, k if k != "Despace" else despace), e / r * 1e9 if d in ("tilt", "clock") else 1,
+        "nrad" if d in ("tilt", "clock") else "nm")
+       for (b, els, despace, ctl, sec), r in zip(bodies[:2], (r_seg, r_sm)) for (k, d, dist, s, u, lo, hi) in kinds]
+
+art = run_budget(os.path.join(out, "e5hex1_sens.mat"), table, name="e5hex1", out_dir=out, control=True,
+                 wfs_sigma=(3, "nm"), act_sigma=act, ndraw=1000)
+tonm = art.M.cbm * 1e9
+art.cov.total_pre * tonm, art.cov.total * tonm, art.mc.total * tonm      # nm: before control, after it (covariance), after it (Monte Carlo)
+```
+
+This example is run by `test_runners_budget.py` (the block is read from this file), so it cannot go stale.  The deck is a
+millimeter deck (`BaseUnits=mm`): the unit steps of the budget are exercised, which the other runners' records (decks in meters)
+do not.
+
+The twin of `app/mmacos/design/runners/run_budget.m` with the package `app/mmacos/src/+macos/+budget/` (`read_spec.m`,
+`spec_from_table.m`, `select_columns.m`, `suggest_groups.m`, `assemble.m`, `covariance_model.m`, `cov_budget.m`, `mc_budget.m`,
+`project_control.m`, `project_met.m`, `mc_met.m`, `to_coef.m`, `rollup.m`, `write_csv.m`) and `app/mmacos/src/+macos/piston.m`, in
+`budget.py`.  Every function names its MATLAB file and lines in its docstring.
+
+## What `run_budget` does, returns and writes
+
+It makes the covariance and the Monte Carlo budget of Redding 2014 (SPIE) from a harvest of Jacobians: a properly formed RSS budget
+is a covariance analysis, `var_g = trace(Sigma_g (Pu D_g)'(Pu D_g)) / nw`, and the Monte Carlo is the same answer when the
+assumptions match.  The kernel works on the Gram `G = Jk'Jk` (66 by 66 here) and never forms a rays-by-rays matrix.  Its steps are
+MATLAB's, with MATLAB's words printed:
+
+1. `assemble`: the harvest's channels in one Jacobian, the wavefront piston removed per field (the rows assigned to the fields by
+   the harvest's `indxall` and field table; `piston="keep"` leaves it), the translation columns put per SI metre
+   (`trans_output='base'`: divided by `cbm`), the rows with a NaN out, the Gram;
+2. the group table (`read_spec`, `spec_from_table`): each row selects columns by element, degree of freedom, mode, parameter or
+   channel and carries a distribution (normal, uniform, worst case), a sigma or a range in engineering units, and `Control`; with no
+   table `suggest_groups` proposes one with placeholder sigmas of 1;
+3. the control mask (`control=True`: the groups tagged `Control`; or a logical array) and the controller `pinv(Ju)`;
+4. `cov_budget` (the groups before and after control, the sensing-noise row `trace(Gu pinv(Gu))/nw`, one actuator row per control
+   group) and `mc_budget` (the controller in the loop); with `met=` the metrology stage (`project_met`, `mc_met`);
+5. `to_coef` (one line per budget line, both stages), `rollup` (the table, the section subtotals, the payload and the margin),
+   and the files.
+
+`sens` is what MATLAB's takes: a `<name>_sens.mat` path (MATLAB's, with `ox`, `oz`, `os`, `og`; or this package's, written by
+`run_sensitivities`), a struct with those fields, a single `dw_dx_multi` struct, also this package's `.npz` and the dictionary
+`run_sensitivities` returns.  `spec` is a table: a list of row dicts, a dict of columns, a `.csv` path.  `act_sigma` is a table
+(`Name`, `Sigma`, `Units`) or rows; `wfs_sigma` is `(sigma, units)` or a number of nm; `met` is a dict `drift`, `H`, `R`, with
+`hcols`, `gauge_units`, `gauge_per_eng` as options.  It returns what MATLAB's `art` holds: `M`, `spec`, `cov`, `mc`, `mc_met`,
+`table`, `coef`, `total_nm`, `control`, `met`, and the paths `csv`, `mat`, `report`, plus `npz` and `wbjson`.  It writes
+`<name>_budget.csv` (MATLAB's `writetable` layout, 15 digits), `<name>_budget_report.txt` (MATLAB's lines), `<name>_budget.mat`
+(`coef`, readable by MATLAB's `load`), and besides MATLAB's files `<name>_budget.npz` (the model, the budget and the table as
+arrays) and `<name>_budget_wb.json` (the lines and totals a spreadsheet could be built from).  No spreadsheet is written:
+MATLAB's `write_xlsx.m` (the two-sheet export) and `write_workbook.m` (the calculator with live formulas) have no twin here.
+
+## What it does not do
+
+- the spot metric (`metric="spot"`, `dcdx`): `NotImplementedError` (the Python harvest has no centroid channel);
+- the surface and grid channels (`dwdsurf`, `dwdgrid`): `assemble` takes them from a struct that carries them, and a channel list
+  built by hand, but the harvest of `run_sensitivities` is read for `dwdx` and `dwdz` only, and nothing here was checked against
+  MATLAB for those two channels;
+- spreadsheet and `.m` group tables (`read_spec` reads rows, columns and `.csv`), a flat `save_dw_flat` file as input;
+- the Zernike decomposition (`zernike_decomp.m`, which needs `macos.noll_mode`);
+- the bar figure (`run_budget.m:174-188`; the options `visible` and `figures`), and the spreadsheets (above);
+- a warning of `macos.piston` (`macos:piston:rows`, when the rows of a multi-field harvest cannot be assigned to their fields):
+  such a harvest is treated as one field, silently.
+
+What the Python has that MATLAB's budget has not:
+- `image_motion=` (off by default): the per-field image-motion basis taken out of every column with the piston, for an imager whose
+  pointing loop holds the image (MATLAB's budget counts a wavefront tilt as error);
+- `cov_data=`, a covariance matrix per group for `Cov = full` or `psd` in a table: MATLAB's table path cannot carry one;
+- a singular `psd` matrix is sampled through an eigen-factor; MATLAB's `chol` errors;
+- `seed=` of the Monte Carlo (numpy's `default_rng`; MATLAB's `rng(1)` stream is not reproducible here);
+- the files `<name>_budget.npz` and `<name>_budget_wb.json`.
+
+What was brought up to MATLAB after the first port (all matching MATLAB's code, none of them a departure): the inputs `sens`
+takes (`channels_from_sens`: a `_sens.mat` path with `ox`, `oz`, `os`, `og`, a single `dw_dx_multi` struct, `row_field` rebuilt from
+`indxall` and the field table as `piston.m:93-109` does); `act_sigma` as a table; `name` and `out_dir` from the `_sens.mat` path
+(`run_budget.m:194-205`) and the numeric scalar of `control` as none (`:207-220`); the `wrote` lines and the `artifacts:` line of
+the run; `Inf` and `NaN` in the report as `%12.4g` prints them; the unit words `metre` and `meter` (`covariance_model.m:145`); the
+actuator rows of the metrology Monte Carlo from the spec, not the stage (`run_budget.m:134-137`); MATLAB's tolerance of `pinv` and
+`rank`, `max(size) * eps(norm)` (here `_pinv`, `_rank`; numpy's defaults are 1e-15 of the largest singular value and machine
+epsilon times it; on the record's `Gu` no singular value lies between them); and the line total of `to_coef` as `sqrt(a^2 + b^2)`.
+
+What MATLAB has gained since the code was first written, and is here: a table row with `Cov = full` or `psd` and no matrix warns
+(`budget:spec:covNoData`, `spec_from_table.m:97-101`; it is still treated as iid).  The line total of `to_coef` is written as
+MATLAB writes it, `sqrt(wfe^2 + wfe_met_post^2)` (`to_coef.m:127`), not through `hypot`.
+
+MATLAB behavior that looks like a surprise, kept as it is:
+- a table cannot carry a covariance matrix: `spec_from_table.m:233` sets `g.cov_data = []`, so `Cov = full` or `psd` in a table is
+  an iid group (now with the warning above), whatever the table says;
+- a group that selects no columns warns (`spec_from_table.m:79-81`) and then errors in `covariance_model.m:108-110`: `unique` of an
+  empty cell is not a scalar, and the message reads "a group mixes unit classes () -- split it" (read from the code, not run);
+- a `psd` covariance is accepted (`covariance_model.m:40-41`) but `chol(Sig + 0*eye(nc), 'lower')` at `:51` fails on a singular one;
+- `app/mmacos/templates/50_sensitivities/e5hex1_budget/README.md:98-99` quotes the workbook's payload as MATLAB's `coef.total`,
+  3.15580786565109 nm, which is the total of the run with the piston kept (`'piston', 'keep'`: 3.156 nm in the same README, lines
+  73-76), not of the default, piston removed (2.567 nm on the example's grid, `:67-72`).
+
+## How it was held to MATLAB
+
+`app/pymacos/tests/design/ref/chain/budget/` holds MATLAB's record of the example (engine model size 128, a 32-point ray grid, 2,785
+rows by 66 columns, a deck in millimeters; its README says how it was made), saved stage by stage: the harvest, the resolved spec, the
+assembled model, the covariance budget, the control stage, the Monte Carlo, the table, the coefficients, the csv and the report,
+and a metrology leg the example does not run.  `test_runners_budget.py` compares each stage on MATLAB's own harvest, through
+`d5_cases.measure`, and then the route of the example above (the Python harvest) against the record's totals.
+
+On the Linux machine that made the record, with MATLAB's own harvest as the input and each number relative to its own value unless
+said (the rows are in `tests/design/README.md`):
+
+- equal to the last bit: the group table's numbers, the columns each group selects, the resolved covariance models (`sigma_native`,
+  `var`, `per_eng`, `sigma_eng` of the groups, the actuator records and the sensing noise), the Jacobian after the unit and piston
+  steps (every column), the nominal wavefront, the drift groups' models, the metrology matrices `X`, `H`, `R`;
+- the Gram `G = Jk'Jk`: 3.1e-15 of `sqrt(G_ii G_jj)` per entry (the products are in another order than MATLAB's);
+- the budget per group: 3.4e-12 after control (alpha, wfe) and 1.6e-15 before, the actuator rows 8.9e-16, the totals 2.2e-16 before
+  control and 1.4e-7 after it; the controller (`Gp`, `T`, `Gu`) 1.2e-12, 8.9e-11 and 2.5e-15 of their largest elements; the 25 lines
+  of the coefficient struct 3.4e-12; the table and the csv (written to 15 digits) the same numbers, with the sensing row's own cells
+  at the 5.9e-6 below and the subtotals and totals made with it at 1.4e-7; the report in units of its last printed digit: 0;
+- the sensing-noise row 5.9e-6 (alpha) and 1.2e-5 (variance), and the trace it is made of: the row is `trace(Gu pinv(Gu))/nw`, the
+  trace of a nearly singular product, which scatters around the rank (48) by its rounding, and MATLAB's and numpy's differ by 1.2e-5
+  of it.  The sensing row is 2.3 % of the total variance here (1.3e-3 in the 51,225-row run the first check of this code was made
+  on), so the totals after control differ by 1.4e-7: before control 235.560937671 nm in both, after control 2.58534661669 nm here and
+  2.58534626125 nm in MATLAB;
+- the eight groups the controller actuates are zero after control but for rounding (their residual after `pinv` is 1e-9 of the
+  pre-control value or less, and MATLAB's and numpy's differ by whole factors): held by role, relative to the largest number of
+  their kind, 7.4e-8 (alpha), 4.6e-8 (wfe);
+- the metrology leg: the five drift groups 4.3e-12, the gauge and actuator rows 2.1e-12, `K`, `post`, `Q` 2.9e-16, 2.4e-16 and
+  1.6e-10 of their largest elements, the totals before and after metrology 2.2e-16 and with the first stage 4.4e-10.
+
+The Monte Carlo is not MATLAB's (`rng(1)` and numpy's generator): it is held to the covariance budget within five standard errors
+(the standard error of each number measured from eight runs with other seeds) and by the library's own limits (8 % for the total,
+15 % for each non-null group and noise row), and to MATLAB's Monte Carlo within five standard errors of a difference of two samples
+(sqrt(2) times the standard error).  The largest Z measured: 1.4 (a group), 2.3 (a noise row) and 1.0 (the total) against the
+covariance, 1.4 and 0.4 against MATLAB's sample; the standard error of the total of 1,000 draws is 0.43 % of it.  Measured: the total 2.5969 nm against the covariance's 2.5853 nm (0.45 %) and MATLAB's 2.5909 nm (0.23 %), a
+non-null group at most 3.0 % from the covariance and 4.9 % from MATLAB's, a noise row 1.9 % and 2.8 %; the metrology Monte Carlo
+(400 draws) 0.44 % in total.
+
+The route of the example above (the engine's harvest) has the record's 2,785 rows and its Jacobian is MATLAB's to the last bit on
+the Linux machine (0 of the largest in every column; `w0` 0).  It did not at first: the harvest took the pixels of the map that are
+nonzero as rows, where MATLAB takes the engine's valid-ray mask (`app/mmacos/src/+macos/private/dw_multi_core.m:435-439`: under the
+chief-ray reference a valid ray at the chief's path reads exactly 0), and so lost the one such ray of each corner field (2,781 rows).
+The drivers (`runners/drivers/`) now take `opd_mask` for the rows, as MATLAB does, and nowhere else changed.  The totals of the
+route are the stage numbers: before control 2.2e-16, after control 1.4e-7 (the sensing row, below), a group's value 3.4e-12.
+On an Apple-silicon Mac (2026-12-29) every stage number above is within the second bounds in `tests/design/README.md` (ten times
+the Mac's worst).  The route there has the same 2,785 rows; its totals are the record's to 2.2e-10 before control and 8.2e-7 after,
+one post-control line differs by 5 % and the Jacobian's worst column by 7.8 % of its own norm (a weak column; the test's bound
+on the columns, 0.8, is weak, `devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md` B67), and `w0` by 1.3e-6 of its largest value.  The sensing row's 6e-6 is the same arithmetic as MATLAB's on a matrix of condition 4e12: the scatter of
+`trace(Gu pinv(Gu))` is eps times that condition, 9e-4 on 48.  `PYDESIGN_MEASURE=FILE.csv` measures the bounds on another machine.
+
+A hand test of every kernel (the answers are derived in the comments), the library's own tolerances for the Monte Carlo
+(`app/mmacos/tests/tRunBudget.m:132-146`), and three deliberate breaks (the piston removal skipped in `assemble`; the control
+projection left out of `cov_budget`; a group's units conversion dropped) each fail the comparison with the record.

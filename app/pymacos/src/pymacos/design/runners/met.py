@@ -432,8 +432,12 @@ def _run(say, seg_in, hx, jac, out_dir, name, pth, hub, aft, r_extra, r_fid, fid
             D, idx, missing = dwdx_cols(jc, belts, cbm)
             if missing:
                 raise ValueError(f"run_met:jac missing dwdx channels for elements: {missing}")
-            # UNITS FAULT (on a mm deck): the columns are OPD in BaseUnits per rad | per metre, while x, the
-            # sigmas and the merits are SI (an earlier run_met.m had the same omission, cbm = 1 on the e2e decks hid it).  Today's MATLAB (app/mmacos/design/runners/run_met.m:808-838, opd_to_metres_) multiplies by the harvest's OWN unit factor `ox.cbm` when the harvest records one (a warning if it differs from the deck's) and by the deck's otherwise, and does nothing for a harvest already stamped `opd_units = 'si'`; this port multiplies by the deck's factor (from BaseUnits=) always, and its harvest files record none.
+            # Units: the columns are OPD in the deck's BaseUnits per rad | per metre, while x, the sigmas and the
+            # merits are SI (on a deck in meters the factor is 1 and the step cannot be seen).  MATLAB
+            # (app/mmacos/design/runners/run_met.m:808-838, opd_to_metres_) multiplies by the harvest's OWN unit
+            # factor `ox.cbm` when the harvest records one (a warning if it differs from the deck's) and by the
+            # deck's otherwise, and does nothing for a harvest already stamped `opd_units = 'si'`; this port
+            # multiplies by the deck's factor (from BaseUnits=) always, and its harvest files record none.
             # x cbm puts the whole block in metres of OPD per SI unit.
             D = D * cbm
             if piston == "remove" and jc["piston"] != "removed":
