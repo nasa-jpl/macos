@@ -219,10 +219,16 @@ model size 512 to 128, the grid-influence basis 256 to 64, and the promoted pres
 not into the library. A Jacobian's 59,750 rows are five fields times the rays of the grid, so the ray grid is what
 shrinks the data. Stage 7 runs as the variant that also saves the simulator's inputs and a third scenario.
 
-**Steps**, each one a written spec, a builder, a measuring run on the Mac BEFORE the review, a review, and a
-commit: (a) the small record; (b) `sensitivities`, `grid` and the drivers; (c) the three metrology modules; (d)
+**Steps**, each one written to a specification, measured on a second machine (an Apple-silicon Mac) BEFORE its
+review, reviewed, and committed: (a) the small record; (b) `sensitivities`, `grid` and the drivers; (c) the three metrology modules; (d)
 `compare`; (e) `simulate`; (f) `budget`, with a small record of its own on the seven-hexagon deck at model size
 128; (g) the one comparison at model size 512; (h) the end-to-end stages 4 to 7 as templates (slice 6) and the
-manual's Sections 4 to 7. In every step: the private names and pointers of the working copy are removed (about
+manual's Sections 4 to 7. In every step: the names and pointers that belong to the working copy are removed (about
 fifty lines in the package, twenty-five in its tests), the engine goes through `pymacos.design.session`, and the
 manual's tool tests and reference are regenerated with the gates.
+
+**State, 2026-12-29 (evening):** steps (a) to (f) are in: the five runners are in `pymacos.design.runners`, each held to
+MATLAB's small record on the Linux machine that made it and to bounds measured on one Apple-silicon Mac, and the
+manual has Sections 4 to 6. Open: (g) the comparison at model size 512; (h) the end-to-end stages 4 to 7 as
+templates and the manual's Section 7 (the error budget). What each step found is in
+`devnotes/FIXLIST_PYTHON_DESIGN_LAYER.md` (A76 to A78, B62 to B67).
