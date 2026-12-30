@@ -380,7 +380,7 @@ def load_jac_compare(jac):
         out[tag] = _chan_sens(jac[c + "_J"], _names(jac[c + "_names"]), jac[c + "_i"], jac[c + "_j"],
                               jac[c + "_row_field"], jac[c + "_field_table"], _names(jac[c + "_field_names"]),
                               "base", str(meta.get("piston", "keep")).replace("keep", "kept"),
-                              str(meta.get("opd_ref", "chief")), w0=jac.get(c + "_w0"),
+                              str(meta.get("opd_ref") or ""), w0=jac.get(c + "_w0"),
                               reset_xp=_stamp(meta.get("reset_xp"), "flag"), reset_xp_method=_stamp(meta.get("reset_xp_method"), "text"),
                               fex_axis=_stamp(meta.get("fex_axis"), "text"), stop_elt=_stamp(meta.get("stop_elt"), "elt"),
                               stop_obj_pos=_stamp(meta.get("stop_obj_pos"), "pos"))

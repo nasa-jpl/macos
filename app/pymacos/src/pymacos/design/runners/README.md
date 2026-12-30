@@ -2,8 +2,8 @@
 
 The twin of MATLAB's `design/runners` (`app/mmacos/design/runners`). It moves in one stage at a time: first
 `run_sensitivities`, with its grid-influence channel and the multi-field drivers it calls (below), then `run_met`, the
-laser-metrology stage with its layout search, then `run_compare`, the comparison of the linear model with the engine (the
-last section).
+laser-metrology stage with its layout search, then `run_compare`, the comparison of the linear model with the engine, and
+`run_simulator`, a time history played through the engine (the last section).
 
 ```python
 from pymacos.design.runners import run_sensitivities
@@ -265,3 +265,129 @@ stamps): its l and e columns are the record's (`rel` of `e` to 3e-9 of its large
 their largest, the figure-sensing blocks within 1.5e-15, and the columns of `dwdu` within 9.1e-7 of their largest
 (the harvest pokes in another order than MATLAB's). On another machine the bounds are a hundred times these, NOT measured; the
 rows are in `tests/design/README.md`, and `PYDESIGN_MEASURE=FILE.csv` measures them.
+
+# The simulator: `run_simulator` and `make_history`
+
+```python
+import math
+import os
+import numpy as np
+from pymacos.design.runners import make_history, run_met, run_sensitivities, run_simulator
+from pymacos.design.runners.met_layout import edge_sensors
+from pymacos.design.runners.simulate import center_block, dwdx_cols
+
+# absolute paths: the stages work in their output folders
+deck, hx, out = (os.path.abspath(p) for p in ("e2e_pie.in", "e2e_pieHx.m", "out"))
+met_in, metopt_in = os.path.abspath("e2e_pie_met.in"), os.path.abspath("e2e_pie_metopt.in")
+jac = os.path.join(out, "h_sens.npz")
+
+run_sensitivities(deck, 2 * math.pi / 180 / 60, out, "h", channels=("dwdx", "dwdz"), model_size=128, elts=list(range(1, 10)))
+met = run_met(deck, hx, jac, os.path.join(out, "met"), "e2e_pie", layout="preset", preset=met_in, opt_in=metopt_in,
+              model_size=128, hub=8, aft=9, r_extra=0.232, hole_r=0.232, fid_inset=0.025, edge_off=0.005, min_sep=0.05, nf=6,
+              sig_rot=1e-10, sig_trans=1e-10, sig_edge=1e-11, sig_met=1e-12)
+
+cbm = 1.0                                   # metres per BaseUnit of the deck (a deck in meters)
+bodies, nseg = met["bodies"], met["seg"]["nseg"]
+nb = len(bodies)
+Jx = center_block(jac, "dwdx", "remove", cbm)
+Bc, _ = dwdx_cols(Jx["B"], Jx["names"], bodies)          # OPD per rad and per unit of translation, the bodies' columns
+es = edge_sensors(hx)
+dedx = np.zeros((es["nmeas"], 6 * nb))
+dedx[:, :6 * nseg] = es["dedx"]
+for s in range(nseg):
+    dedx[:, 6 * s:6 * s + 3] *= cbm                      # the rotation columns of the edge sensors, as the runner does
+dmdx = np.vstack([met["dldx_opt"], dedx])                # the measurement matrix [dldx; dedx]
+
+h = make_history("A", Bc * cbm, dmdx, nb, nseg, T=5, dt=10.0)           # 5 frames; the example's stage 7 uses T=50
+art = run_simulator(deck, hx, jac, met, h["ts"], os.path.join(out, "sim"), "s7A", met_rx=metopt_in, use_opt=True,
+                    model_size=128, meas_bias=h["meas_bias"], **dict(h["run_kw"], wfc_reset_times=[40.0]))
+art["rms_wfe_unc"], art["rms_wfe_corr"], art["strehl_corr"]
+```
+
+This example is run by `test_runners_simulate.py` (the block is read from this file), so it cannot go stale.  `met` is the
+dictionary `run_met` returns; the file it writes (`out/met/e2e_pie_met.npz`) gives the same result, as MATLAB's `met_struct_`
+takes a struct or a file.
+
+The twin of `app/mmacos/design/runners/run_simulator.m`, with `app/mmacos/templates/80_end_to_end/e2e/s7_simulate.m` (the two
+scenarios) in `simulate.py`.  Every function names its MATLAB file and lines in its docstring.
+
+## What `run_simulator` does, returns and writes
+
+It plays a history of states, `ts.x` (the rigid-body motions of the metrology bodies, rad and m), `ts.z` (the segment figure
+modes) and `ts.g` (the grid-influence maps), through the engine and reports the wavefront at the centre field.  It is played
+TWICE: pass 1 is the whole history UNCORRECTED, then the deck is loaded again for a clean state, and pass 2 plays it CORRECTED.
+The two passes are not a convenience: the engine's perturbation is incremental, and single-axis rotation increments applied in
+a fixed loop order do not commute, so toggling the correction on and off every frame would leave a systematic residue of the order
+of the square of the rotation per cycle, growing into a phantom rotation of the control bodies.  Within a pass the large state
+is applied once and the per-frame increments are nanometers, where the residue is negligible.
+
+The correction is MATLAB's: at frame `wfc_on_frame` an image-based wavefront control, a ridge solve for the control bodies'
+rigid motions from the engine's wavefront of pass 1 (`u = -V diag(s/(s^2 + lam^2)) U' w`, `lam = wfc_tol * max(s)`), refined
+by `wfc_iters - 1` Gauss-Newton steps on the engine; then a metrology loop (a weighted least-squares estimator of the pose from
+the gauges and edge sensors, and an integrating controller, `met_loop`), and at the times `wfc_reset_times` a repeat of the
+image-based control with its own ridge `wfc_reset_tol` (the WF maintenance), which also re-references the loop.  The engine is
+put at the harvest's exit-pupil sphere after each load of the deck (`exit_pupil.py`, as `run_compare`): the result's
+`exit_pupil` says how, `baseline_vs_harvest_nm` is the engine's nominal map less the harvest's.
+
+It returns `t`, `rms_wfe_unc`, `rms_wfe_corr`, `pv_wfe_unc`, `pv_wfe_corr` (nm, the centre field's change from the baseline over
+the rays both traces pass, the mean removed under `piston="remove"`), `strehl_unc`, `strehl_corr` (the exact aperture Strehl at
+the centre wavelength), `strehl_bb`, `u`, `u_full`, `u_hist` (the control at every frame), `m_hist` (the metrology readings),
+`table` (one row a frame: the rms and peak to valley of both legs, `w_rel`, the Strehl, the largest gauge readings, `l_rel`),
+`units`, `exit_pupil`, `baseline_vs_harvest_nm`, and as MATLAB's result holds them `ts` (the history as given), `wavelengths`,
+`npix`, `pix_dx`, `dmdz` (when figure states and `dmdz` are given) and `dmdgrid` (when grid states are), and the paths.  It
+writes `<name>_sim_report.txt` (with MATLAB's UNITS block), `<name>_sim.npz` and `<name>_sim.mat` (v5, readable by MATLAB's
+`load`; `ts` and `units` are flattened to `ts_x`, `units_base_unit` and so on).  MATLAB's `frames_dir`, `gif` and `mat` belong
+to the movie and are not here.  The engine is put at exactly `model_size` through `engine_at` of `sensitivities.py`, as in the
+other runners (restarted when the session runs at another size; the caller's deck is then gone).
+
+`make_history("A" | "B", Bc, dmdx, nb, nseg, ...)` builds the two scenarios of `s7_simulate.m`: A, a metrology-bias drift (rigid
+states and a `meas_bias` that hides a slow true drift from the loop), and B, a focus and astigmatism figure drift (figure
+states, the loop senses the rigid pose only), with `Bg` also the static grid-figure floor.  It returns `ts`, `meas_bias` and
+`run_kw`, the options `s7_simulate.m` passes for the scenario.
+
+## What it does not do, and the differences
+
+- the movie (the frames and the GIF) and the point-spread panels; the options `visible`, `dwell`, `gif`, `psf_crop`, `psf_floor`;
+- the broadband Strehl (`strehl_bb`, the peak of the `compose` image over the nominal peak, three propagations a frame) is OFF
+  by default: `strehl_bb` is NaN unless `broadband=True` (MATLAB always computes it);
+- `dmdz`, the metrology's response to the figure modes, is an INPUT (`dmdz=`, from the compare stage; MATLAB makes it in the
+  run); `dmdgrid` is made in the run from the harvest's influence basis unless given;
+- the random draws: `make_history` uses numpy's generator.  MATLAB's scenarios draw from `rng(7)` and that stream is not
+  reproducible here, so the histories of the recorded runs come from the record (`s7_inputs_ref.mat`), and only the structure
+  and the statistics of `make_history` are compared.
+
+What the Python has that MATLAB's runner has not:
+- `use_opt`: take the optimized truss's `dldx_opt` also when `met_rx` is given (MATLAB takes it only when it picks the deck);
+- the metrology deck falls back to the `<base>.in` beside a metrology file that records none;
+- a second load of the segmented deck (`seg_from_rx`) to make `dmdgrid` when it is not given;
+- a refusal (`ValueError`) when the history has figure states, the loop senses the figure and no `dmdz` is given (MATLAB
+  makes `dmdz` itself);
+
+## How it was held to MATLAB
+
+`app/pymacos/tests/design/ref/chain/` holds MATLAB's record of the example's stage 7 (model size 128, 50 frames of 10 s: scenario
+A, scenario B and B0, B with the grid states zero; `s7_ref.mat`, `s7_inputs_ref.mat` with the histories and every option, and
+MATLAB's random draws in them; the three printed reports); `test_runners_simulate.py` runs `run_simulator` on those inputs
+(the Jacobian `s4_ref.mat`, the metrology `s5_ref.mat`, `dmdz` and `dmdgrid` of `s6_ref.mat`, the optimized truss, the grid deck
+for B, the broadband Strehl on, as MATLAB's run had it) and compares through `d5_cases.measure`.  A run takes 10 to 20 seconds here.
+
+On the Linux machine that made the record, relative to each frame's own value, the largest differences over the 51 frames are:
+`rms_wfe_unc` 3.3e-16, `pv_wfe_unc` 0 (equal), `strehl_unc` 1.5e-14; `rms_wfe_corr` 4.9e-7, `pv_wfe_corr` 4.4e-6, `strehl_corr`
+3.6e-7, `strehl_bb` 3.7e-8; `u_hist` and `m_hist` 8.6e-9 and 1.1e-8 of their largest elements; the figure-sensing block `dmdgrid`
+made in the run 3.7e-16 of its largest; the baseline against the harvest's map 0 nm.  The printed reports are compared line by
+line (the words, the `null` places, the ray count, the state sizes, the band, the whole numbers) and every number in units of its
+last printed digit: all 0 units, on every line but two, which are not compared: the `times:` line and the `artifacts:` line
+(different words: the Python writes no frames or GIF).  The corrected series differ more than the uncorrected from frame 2
+(t = 20 s) on: the first wavefront correction is a ridge solve through a singular-value decomposition, and numpy's is not
+MATLAB's to the last bit (before frame 2 the corrected rms is MATLAB's to 1.2e-12, at frame 2 it differs by 3.4e-7, 5.9e-8 and
+2.6e-8 in A, B0 and B).
+
+The bound on `rms_wfe_corr` is 1e-6, the limit the code this was ported from held for that series; the same code measured 8.7e-8
+for that series at the larger size and 7.7e-7 as the worst of all its series.  Here 4.9e-7 was measured for `rms_wfe_corr`, so
+the margin is a factor of two.  On another machine the bounds are ten times the worst of one Apple-silicon Mac (2026-12-29) or,
+for a number it did not measure, a hundred times the strict bound, NOT measured; the rows are in `tests/design/README.md`, and
+`PYDESIGN_MEASURE=FILE.csv` measures them.  Three deliberate breaks (the sign of the controller's step, no reset, no reload
+between the passes) each fail the comparison of the corrected rms and `u_hist`.
+
+Not tested: the stage has been run in this repository only on a deck in meters (a unit factor of 1 everywhere), as `run_compare`
+(see above).
