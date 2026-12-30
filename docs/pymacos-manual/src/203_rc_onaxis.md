@@ -23,15 +23,15 @@ python app/pymacos/templates/10_telescopes/rc_onaxis/rc_onaxis.py --out DIR
 
 ![](media/p2_rc_onaxis_fig.png)
 
-**FIGURE 17** RMS wavefront error against field for the as-built aplanat and the field-balanced design (`rc_onaxis_wfe.png`), with the λ/14 line.
+**FIGURE 25** RMS wavefront error against field for the as-built aplanat and the field-balanced design (`rc_onaxis_wfe.png`), with the λ/14 line.
 
 ![](media/p2_rc_onaxis_layout.png)
 
-**FIGURE 18** The final design (`rc_onaxis.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 26** The final design (`rc_onaxis.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_rc_onaxis_wfe.png)
 
-**FIGURE 19** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_rc_onaxis_wfe_wvl%; its rms and peak to valley are %pin:p2_rc_onaxis_wfe_rms_waves% and %pin:p2_rc_onaxis_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
+**FIGURE 27** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in nm (at %pin:p2_rc_onaxis_wfe_wvl%; its rms and peak to valley are %pin:p2_rc_onaxis_wfe_rms_waves% and %pin:p2_rc_onaxis_wfe_pv_waves% at that wavelength). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
 
 **The number it reproduces.** The aplanat is diffraction-limited on axis. The template samples the field out to FOV_ARCMIN, and %pin:p2_rc_onaxis_dl0% arcmin is the largest sampled field angle at which its rms wavefront error (piston and tilt removed, N - 1 in the divisor) is within its limit of about λ/14 (the knob DIFFRACTION_LIMIT); beyond it the astigmatism two conics cannot null takes the error past λ/14. Balancing the radius and conic over ±4′ trades a little on-axis quality for a design that is within that limit out to the edge of the scanned field, %pin:p2_rc_onaxis_dl1% arcmin. The map's figures below use the convention stated with them. The secondary's central obscuration is %pin:p2_rc_onaxis_obsc% of the aperture. The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, on axis, is %pin:p2_rc_onaxis_wfe_rms% rms (%pin:p2_rc_onaxis_wfe_rms_waves%) and %pin:p2_rc_onaxis_wfe_pv% peak to valley (%pin:p2_rc_onaxis_wfe_pv_waves%), both over the same %pin:p2_rc_onaxis_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 

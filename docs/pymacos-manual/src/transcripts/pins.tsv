@@ -211,6 +211,192 @@ ch02_chk_diff	< 0.001
 ch02_chk_rep_rms	0.039
 ch02_chk_rep_pv	0.156
 ch02_chk_rep_unit	0.001
+ch04_rows	3326
+ch04_dwdx_cols	90
+ch04_dwdz_cols	56
+ch04_dwdgrid_cols	42
+ch04_nfields	5
+ch04_rays_center	666
+ch04_rays_corner	665
+ch04_fov_arcmin	2
+ch04_fov_rad	0.0005818
+ch04_nbodies	15
+ch04_last_body	17
+ch04_seg_modes	8
+ch04_dwdx_cond	> 1e+06
+ch04_dwdx_svmin	< 1e-05
+ch04_dwdx_rank	88
+ch04_dwdz_rank	56
+ch04_dwdgrid_rank	42
+ch04_dwdz_cond	6.931
+ch04_dwdz_svmax	46.27
+ch04_dwdgrid_cond	1.457
+ch04_dwdgrid_svmax	40.76
+ch04_dwdx_svmax	46.85
+ch04_dwdx_segcond	> 1e+06
+ch04_seg_cols	42
+ch04_n_strong	20
+ch04_cliff	96.5
+ch04_strong_last	0.271
+ch04_weak_first	0.0028
+ch04_zero_cols	2
+ch04_fold_rx	< 1e-12
+ch04_fold_ty	< 1e-12
+ch04_seg1_rz	< 1e-6
+ch04_seg2_tz	0.704
+ch04_seg1_tz	0.643
+ch04_seg2_rx	0.316
+ch04_seg2_rz	9.53e-05
+ch04_seg2_tx	0.0192
+ch04_hand_tz	0.70
+ch04_cmp_dwdx	< 3e-05
+ch04_cmp_dwdz	< 6e-08
+ch04_cmp_dwdgrid	< 7e-08
+ch04_cmp_dwdx_bound	3e-05
+ch04_cmp_dwdz_bound	6e-08
+ch04_cmp_dwdgrid_bound	7e-08
+ch04_cmp_dwdx_max	2
+ch04_cmp_dwdz_max	7.766
+ch04_cmp_dwdgrid_max	6.16
+ch05_obs_zero	< 1e-15
+ch05_beams	48
+ch05_hole_margin	0.005712
+ch05_edge_rows	72
+ch05_dofs	54
+ch05_dldx_fd	1.11e-07
+ch05_dwdx_cols	54
+ch05_prior_nm	0.2162
+ch05_frac_edge	0.4363
+ch05_frac_met	0.1355
+ch05_frac_edgemet	0.0945
+ch05_nm_edge	0.09435
+ch05_nm_met	0.02931
+ch05_nm_edgemet	0.02044
+ch05_prior_tilt_nm	0.1075
+ch05_prior_ntilt_nm	0.1876
+ch05_floor_met	0.0732
+ch05_floor_edgemet	0.0001
+ch05_wem_tilt_edgemet	3.207
+ch05_wem_tilt_met	7.688
+ch05_asbuilt_met	15.296
+ch05_asbuilt_met_nt	13.223
+ch05_asbuilt_emet	3.876
+ch05_asbuilt_emet_nt	2.175
+ch05_optimized_met	3.694
+ch05_optimized_met_nt	3.257
+ch05_optimized_emet	1.739
+ch05_optimized_emet_nt	1.286
+ch05_corner_met_nt	3.510
+ch05_mc_draws	200
+ch05_mc_nm	0.022
+ch05_mc_analytic_nm	0.020
+ch05_frac_opt	0.09278
+ch05_n_layouts	64248
+ch05_n_eval	1029696
+ch05_feasible_pct	26
+ch05_nclass	2
+ch05_class1_members	1
+ch05_class2_members	6
+ch05_n_fid	6
+ch05_minsep_rule_mm	50
+ch05_min_sep_m	0.05
+ch05_corner_minsep_mm	15
+ch05_cmp_dedx	< 1e-12
+ch05_cmp_dedx_bound	1e-12
+ch05_cmp_dldx	< 0.0008
+ch05_cmp_dldx_bound	0.0008
+ch05_cmp_dldx_opt	< 2e-07
+ch05_cmp_dldx_opt_bound	2e-07
+ch05_cmp_dxde	< 7e-06
+ch05_cmp_dxde_bound	7e-06
+ch05_cmp_dxdl	< 5e-06
+ch05_cmp_dxdl_bound	5e-06
+ch05_cmp_dwde	< 2e-05
+ch05_cmp_dwde_bound	2e-05
+ch05_cmp_dwdl	< 2e-05
+ch05_cmp_dwdl_bound	2e-05
+ch05_cmp_wem_as_built	< 0.0003
+ch05_cmp_wem_as_built_bound	0.0003
+ch05_cmp_wem_optimized	< 4e-08
+ch05_cmp_wem_optimized_bound	4e-08
+ch05_cmp_wem_corner	< 2e-08
+ch05_cmp_wem_corner_bound	2e-08
+ch05_cmp_residual	< 1e-05
+ch05_cmp_residual_bound	1e-05
+ch05_cmp_n_layouts	64248
+ch05_cmp_n_eval	1029696
+ch05_mc_record_nm	0.020
+ch05_mc_record_analytic	0.020
+ch06_base_pixels	666
+ch06_mask_mismatch	0
+ch06_nbodies	9
+ch06_x_pokes	54
+ch06_z_pokes	56
+ch06_g_pokes	42
+ch06_x_w	2.98e-03
+ch06_x_l	1.18e-06
+ch06_x_e	5.74e-08
+ch06_z_w	9.36e-04
+ch06_g_w	1.48e-02
+ch06_nnull	4
+ch06_base_rms	0
+ch06_base_pv	0
+ch06_poke_nm	100
+ch06_a_corr_390	44.6
+ch06_a_corr_pv_390	209
+ch06_a_strehl_390	0.731
+ch06_a_corr_400	1.26
+ch06_a_corr_pv_400	9.88
+ch06_a_strehl_400	1.000
+ch06_a_corr_500	10.3
+ch06_a_corr_pv_500	48.9
+ch06_a_strehl_500	0.983
+ch06_a_unc0	99.5
+ch06_a_unc0_pv	639
+ch06_a_corr_20	1.4
+ch06_a_corr_pv_20	11.2
+ch06_a_unc_500	99.5
+ch06_a_frames	51
+ch06_b_corr_390	49.1
+ch06_b_corr_pv_390	409
+ch06_b_strehl_390	0.702
+ch06_b_corr_400	25.9
+ch06_b_corr_pv_400	170
+ch06_b_strehl_400	0.900
+ch06_b_corr_500	32.9
+ch06_b_corr_pv_500	229
+ch06_b_strehl_500	0.844
+ch06_b_unc0	99.5
+ch06_b_unc0_pv	639
+ch06_b_corr_20	20
+ch06_b_corr_pv_20	169
+ch06_b_unc_500	99.5
+ch06_b_frames	51
+ch06_wfc_frame	2
+ch06_wfc_time	20
+ch06_reset_time	400
+ch06_reset_ridge_a	0.0003
+ch06_reset_ridge_b	1e-05
+ch06_ridge	0.0003
+ch06_dirs	21
+ch06_dirs_of	48
+ch06_rays	666
+ch06_lambda_m	5e-07
+ch06_T	50
+ch06_dt	10
+ch06_cmp_x_w	< 2e-15
+ch06_cmp_x_w_bound	2e-15
+ch06_cmp_x_l	< 1e-15
+ch06_cmp_x_l_bound	1e-15
+ch06_cmp_x_e	< 2e-08
+ch06_cmp_x_e_bound	2e-08
+ch06_cmp_z_w	< 3e-14
+ch06_cmp_z_w_bound	3e-14
+ch06_cmp_grid_w	< 3e-15
+ch06_cmp_grid_w_bound	3e-15
+ch06_unc_record	100.8
+ch06_unc_run	99.5
+ch06_unc_bound_pct	2
 p2_bench_ifo_agree	< 1e-08
 p2_bench_ifo_tilt	< 1e-12
 p2_bench_ifo_rerr	< 0.005

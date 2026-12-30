@@ -22,15 +22,15 @@ python app/pymacos/templates/35_lenses/doublet/doublet.py --out DIR
 
 ![](media/p2_doublet_fig.png)
 
-**FIGURE 57** Chromatic focal shift of the achromat: the back focal distance minus its value at d, in micrometers, against wavelength, for the paraxial achromat (blue, F and C joined) and the CALIB lens (red), both from the y-nu trace, with the engine's single-wavelength traces marked at F, d and C (`doublet_focus.png`).
+**FIGURE 65** Chromatic focal shift of the achromat: the back focal distance minus its value at d, in micrometers, against wavelength, for the paraxial achromat (blue, F and C joined) and the CALIB lens (red), both from the y-nu trace, with the engine's single-wavelength traces marked at F, d and C (`doublet_focus.png`).
 
 ![](media/p2_doublet_layout.png)
 
-**FIGURE 58** The final design (`achromat_calib.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 66** The final design (`achromat_calib.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 ![](media/p2_doublet_wfe.png)
 
-**FIGURE 59** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in waves (at %pin:p2_doublet_wfe_wvl%). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
+**FIGURE 67** The wavefront of the final design at its exit pupil, on axis: the optical path difference against the chief ray's path, in waves (at %pin:p2_doublet_wfe_wvl%). A ray longer than the reference is positive. Tilt and focus are kept. The axes are global X (horizontal) and global Y (vertical) over the pupil radius, which the mask's extent gives, the engine's OPD grid being indexed by global X first and global Y second; which side the pupil is viewed from is not stated in the engine's conventions, and this caption does not state it. White pixels hold no ray: the outside of the pupil and any obscuration's shadow.
 
 **The number it reproduces.** On the paraxial achromat, the d focus minus the common F/C focus is %pin:p2_doublet_sse% mm, measured on three engine traces; the thin-lens secondary spectrum predicts -%pin:p2_doublet_sstb% mm. CALIB at F, d and C holds the worst rms across the band at %pin:p2_doublet_worstcal% waves against %pin:p2_doublet_worstpar% (the template's own figures: each wavelength's rms of the rays about their mean, piston removed, tilt and focus kept, N in the divisor, on the image plane at the paraxial achromat's d focus). The catalog's vendor part traces to an EFL of %pin:p2_doublet_vefl% mm against the vendor's %pin:p2_doublet_vendor%. The map below is of the CALIB lens at the d wavelength; its figures use the convention stated with them. The map's own figures, which use one convention on every page: the final design's wavefront at its exit pupil, on axis, is %pin:p2_doublet_wfe_rms% rms and %pin:p2_doublet_wfe_pv% peak to valley, both over the same %pin:p2_doublet_wfe_nrays% rays and against the chief ray's path, with only the mean taken out of the rms (the rms is the standard deviation with N - 1 in the divisor).
 

@@ -23,11 +23,11 @@ The run builds both arms, then simulates seven phase-shifted frames, recovers th
 
 ![](media/p2_bench_ifo_fig.png)
 
-**FIGURE 50** The surface the interferometer recovers (`ifo_surface_recovery.png`). Left: the fitted truth model (tilt plus sphere) in nm; right: the residual after that fit in nm. Both are maps over the 256 by 256 grid, the axes being grid pixel indices (the engine's grid, not millimeters), with white where there is no ray; the color bar of each panel is its own.
+**FIGURE 58** The surface the interferometer recovers (`ifo_surface_recovery.png`). Left: the fitted truth model (tilt plus sphere) in nm; right: the residual after that fit in nm. Both are maps over the 256 by 256 grid, the axes being grid pixel indices (the engine's grid, not millimeters), with white where there is no ray; the color bar of each panel is its own.
 
 ![](media/p2_bench_ifo_layout.png)
 
-**FIGURE 51** The final design (`ifo_test_arm.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
+**FIGURE 59** The final design (`ifo_test_arm.in`), the standard views drawn by `pymacos.view.view_std`: front, back, isometric and side. The rays are the engine's, traced through the loaded deck.
 
 The wavefront map is left out: the test arm's deck has no exit-pupil element (its elements run from the baffle to the detector), so there is no exit pupil at which to read one; the interferometer's own result is the recovered surface.
 

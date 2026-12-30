@@ -9,7 +9,8 @@ and the build stops if a number moves (*How this manual is made*, below).
 The manual is a companion to the *mmacos Manual*, which does the same for MATLAB, and it keeps that
 manual's section numbers, so that a section here and the section of the same number there treat the
 same subject. Sections appear here as Python comes to cover them. This draft holds SECTION 1, SECTION 2
-(part of it), the example pages of SECTION 9, the tool templates of SECTION 10 and the reference, SECTION 11.
+(part of it), SECTION 4 (sensitivities), SECTION 5 (laser metrology), SECTION 6 (closing the loop), the example pages
+of SECTION 9, the tool templates of SECTION 10 and the reference, SECTION 11.
 
 ### The three voices
 
@@ -50,8 +51,11 @@ with its documentation, in these groups:
 Python holds the design layer of the *mmacos Manual* (`pymacos.design`: the telescope, lens and bench
 builders, their solves and their reports) and part of its template library: the telescope, lens and
 camera designers, two bench examples and the first two stages of the end-to-end example (SECTIONS 1, 2
-and 9). Segmentation, the sensitivity harvest, metrology, the control loop and the error budget are being
-ported. Until a section of this manual covers a subject, the section of the same number in the
+and 9), and the analysis runners of the end-to-end example: the sensitivity harvest, laser metrology, the comparison of
+the linear model with the engine and the control loop (SECTIONS 4, 5 and 6, run on a smaller sampling than the MATLAB
+manual's, as each section says). The error budget's runner is in the package too (`run_budget`, described in the
+runners' README), without a section here yet; segmentation is not ported. Until a section of this manual covers a
+subject, the section of the same number in the
 *mmacos Manual* is the reference for it, and a prescription made there can be analyzed here, as the
 second half of SECTION 1 does.
 
