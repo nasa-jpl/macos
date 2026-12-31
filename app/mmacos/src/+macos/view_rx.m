@@ -8,10 +8,12 @@ function fig = view_rx(opts)
 %             ray-position history (macos.ray_hist): rings-and-spokes
 %             pattern across the full pupil by default, true global 3-D
 %             polylines -- correct for folded / off-axis systems
-%     optics  each optic rendered as a SOLID BODY: the true aperture
-%             boundary (Circular/Elliptical/Hexagonal ApVec, Polygonal
-%             PolyApVtx, lMon disc, or the ray-footprint hull), lifted
-%             onto the real conic sag (KcElt/KrElt), extruded to a THIN
+%     optics  each optic rendered as a SOLID BODY: the aperture boundary
+%             the engine clips at (Circular / Rectangular / Elliptical,
+%             tapered or not, Hexagonal, SunBlades ApVec, Polygonal
+%             PolyApVtx), else a segment tile, the ray-footprint hull or
+%             the lMon disc, lifted onto the real conic sag
+%             (KcElt/KrElt), extruded to a THIN
 %             sag-following shell (thickness aperture/25), drawn in flat
 %             two-tone (light optical face, dark back -- no edge
 %             shading) with meridian profile curves.  CONSECUTIVE
@@ -29,6 +31,13 @@ function fig = view_rx(opts)
 %             per source element, with launcher/fiducial markers
 %
 %   fig = macos.view_rx() draws into a new figure and returns it.
+%
+%   An outline the surface cannot carry (no real conic sag at one of its
+%   points), or one of unset size (reaching farther from the vertex than 50
+%   times the larger of 1 BaseUnit and the footprint's reach), is drawn as
+%   the ray footprint hull instead; the elements are named in the warning
+%   macos:view_rx:outlineReplaced.  An aperture that is merely wide (a
+%   detector around a focused spot) is drawn as declared.
 %
 %   Options:
 %     'bundle'  ray pattern: 'rings' (default; chief + nrings x nspokes
@@ -64,13 +73,24 @@ function fig = view_rx(opts)
 %               source's location is unambiguous.
 %     'elts'    element range [first last] to draw (default all)
 %     'hide'    element indices to omit
-%     'returns' draw Return elements too (default false)
+%     'returns' draw Return elements too (default false; when false the
+%               rays also skip them, since a Return does not bend a ray;
+%               a ray's last reached point is always kept)
 %     'labels'  label elements (default true)
+%     'label_by'  'number' (default; E<k>) or 'name' (names{k}, E<k> where
+%               that is empty)
+%     'names'   cell of element names, one per element in element order
+%               (mmacos has no element-name getter, so they are handed in);
+%               another length is the error macos:view_rx:namesLength
 %     'met'     draw MET paths when present (default true)
 %     'ax'      draw into an existing axes instead of a new figure
 %     'view'    [az el] initial 3-D view (default [-35 18])
 %     'title'   figure title (default: counts summary)
 %     'save'    PNG path;  'visible' (default true)
+%     'geometry'  true: draw nothing and return, in place of the figure, a
+%               struct of the drawing geometry (.E the elements to be
+%               drawn, .h the ray history, .clipAt the stopping element of
+%               each ray).  Used by macos.view_check.
 %
 %   Positions are global BaseUnits.  Implementation notes: the beam
 %   harvest is the engine ray-position history (RayPosHist via
@@ -105,12 +125,16 @@ arguments
     opts.hide    (1,:) double  = []
     opts.returns (1,1) logical = false
     opts.labels  (1,1) logical = true
+    opts.label_by (1,:) char {mustBeMember(opts.label_by, ...
+                  {'number','name'})} = 'number'
+    opts.names         cell    = {}
     opts.met     (1,1) logical = true
     opts.ax                    = []
     opts.view    (1,2) double  = [-35 18]
     opts.title   (1,:) char    = ''
     opts.save    (1,:) char    = ''
     opts.visible (1,1) logical = true
+    opts.geometry (1,1) logical = false
 end
 
 if ~macos.has_rx()
@@ -118,6 +142,11 @@ if ~macos.has_rx()
 end
 
 nE = macos.num_elt();
+if ~isempty(opts.names) && numel(opts.names) ~= nE
+    error('macos:view_rx:namesLength', ...
+          '''names'' has %d entries; the prescription has %d elements', ...
+          numel(opts.names), nE);
+end
 k0 = 0;  k1 = nE;
 if ~isempty(opts.elts)
     k0 = max(0, opts.elts(1));
@@ -180,17 +209,7 @@ if strcmp(opts.bundle, 'fans')
     fans = {macos.draw_rays3d('YZ', k0, k1), macos.draw_rays3d('XZ', k0, k1)};
 end
 
-% ---- figure / axes -----------------------------------------------------
-if isempty(opts.ax)
-    vis = 'on';  if ~opts.visible, vis = 'off'; end
-    fig = figure('Visible', vis, 'Position', [50 50 980 640]);
-    ax  = axes('Parent', fig);
-else
-    ax  = opts.ax;  fig = ancestor(ax, 'figure');
-end
-hold(ax, 'on');
-
-% ---- optics ------------------------------------------------------------
+% ---- classify ----------------------------------------------------------
 % classify each element; then draw solids (with lens joins), outlines,
 % or the legacy cross-section curves
 SOLID_M = ["Reflector" "Segment" "NSReflector" "Grating" "RfPolarizer"];
@@ -210,6 +229,35 @@ for k = kk
     end
     E(end+1) = struct('k', k, 'kind', g.kind, 'B', g, 'ctr', g.ctr); %#ok<AGROW>
 end
+% a footprint hull drawn in place of an outline must not pass for it
+kRep = zeros(1, 0);
+for e = 1:numel(E)
+    if E(e).B.replaced, kRep(end+1) = E(e).k; end %#ok<AGROW>
+end
+if ~isempty(kRep)
+    warning('macos:view_rx:outlineReplaced', ...
+            ['view_rx: drawn as the ray footprint, NOT the declared ' ...
+             'outline, which lies off the surface (no real sag there, ' ...
+             'or reaching over 50 times the larger of 1 BaseUnit and ' ...
+             'the footprint): %s'], ...
+            strtrim(sprintf('E%d ', kRep)));
+end
+if opts.geometry
+    fig = struct('E', E, 'h', h, 'clipAt', clipAt);
+    return
+end
+
+% ---- figure / axes -----------------------------------------------------
+if isempty(opts.ax)
+    vis = 'on';  if ~opts.visible, vis = 'off'; end
+    fig = figure('Visible', vis, 'Position', [50 50 980 640]);
+    ax  = axes('Parent', fig);
+else
+    ax  = opts.ax;  fig = ancestor(ax, 'figure');
+end
+hold(ax, 'on');
+
+% ---- optics ------------------------------------------------------------
 
 switch opts.bodies
     case 'patch'
@@ -335,7 +383,12 @@ if opts.labels
         p = c + s*off*perp;
         plot3(ax, [c(1) p(1)], [c(2) p(2)], [c(3) p(3)], '-', ...
               'Color', [0.7 0.72 0.78], 'LineWidth', 0.5);
-        text(ax, p(1), p(2), p(3), sprintf('E%d', E(e).k), ...
+        lab = sprintf('E%d', E(e).k);
+        if strcmp(opts.label_by, 'name') && ~isempty(opts.names) && ...
+           ~isempty(opts.names{E(e).k})
+            lab = opts.names{E(e).k};
+        end
+        text(ax, p(1), p(2), p(3), lab, 'Interpreter', 'none', ...
              'FontSize', 8, 'Color', [0.15 0.2 0.35], ...
              'HorizontalAlignment', 'center', ...
              'VerticalAlignment', 'middle');
@@ -344,6 +397,16 @@ end
 
 % ---- beam: sparse filled bundle (or legacy fans) ------------------------
 ndrawn = 0;
+% a Return that is not drawn gets no ray vertex either: it does not bend a
+% ray, so the line from the element before to the element after is the ray
+hidden = zeros(1, 0);                       % element numbers
+if ~opts.returns
+    for k = 1:nE_
+        if strcmp(macos.get_elt_info(k).type, 'Return')
+            hidden(end+1) = k; %#ok<AGROW>
+        end
+    end
+end
 if strcmp(opts.show, 'met')
     % beam layer off (optics + MET only)
 elseif strcmp(opts.bundle, 'fans')
@@ -355,6 +418,9 @@ elseif strcmp(opts.bundle, 'fans')
                                    min(opts.nrays, numel(live)))));
         for r = unique(pick)
             p = b.P(:, 1:b.nper(r), r);
+            be = b.elt(1:b.nper(r), r);
+            p = p(:, ray_keep_(true(1, b.nper(r)), ...
+                               ~ismember(be(:).', hidden)));
             plot3(ax, p(1,:), p(2,:), p(3,:), '-', ...
                   'Color', [opts.ray_color 0.8], 'LineWidth', 0.5);
             ndrawn = ndrawn + 1;
@@ -363,6 +429,7 @@ elseif strcmp(opts.bundle, 'fans')
 else
     [sel, ring3] = pick_bundle_(h, opts);
     s0 = max(1, k0 + 1);  s1 = k1 + 1;              % history slots
+    shown = ~ismember(s0:s1, hidden + 1);           % slot k+1 = element k
     for r = sel
         % connect the slots the ray actually REACHED: on segmented /
         % non-sequential systems ok is false at the OTHER segments'
@@ -372,7 +439,7 @@ else
         m = squeeze(h.ok(r, s0:s1));
         if nnz(m) < 3, continue; end
         p = squeeze(h.P(:, r, s0:s1));
-        p = p(:, m);
+        p = p(:, ray_keep_(m, shown));
         % a ray an aperture stopped is drawn in the vignetted color up to
         % the element that stopped it, so lost light reads as lost
         if ~isempty(clipAt) && clipAt(r) > 0 && clipAt(r) <= k1
@@ -404,7 +471,7 @@ else
             m = squeeze(hx.ok(r, s0:s1));
             if nnz(m) < 3, continue; end
             p = squeeze(hx.P(:, r, s0:s1));
-            p = p(:, m);
+            p = p(:, ray_keep_(m, shown));
             plot3(ax, p(1,:), p(2,:), p(3,:), '-', ...
                   'Color', [cx 0.8], 'LineWidth', 0.5);
             ndrawn = ndrawn + 1;
@@ -487,16 +554,53 @@ U = [xa.'; ya.'] * (Q - vp);
 
 nb = 48;
 th = 2*pi*(0:nb-1)/nb;
+% The aperture as the engine clips it (ChkRayTrans).  The engine tests
+% (px, py) = the crossing from the vertex, projected on xObs and yObs
+% (src/elemsub.F:3384), which is this (xa, ya) frame.
+av = info.ap_vec;
+isHull = false;                         % B2 is the footprint hull
 switch info.ap_type
-    case 1                                          % Circular
-        B2 = info.ap_vec(1) * [cos(th); sin(th)];
-    case 2                                          % Elliptical
-        B2 = [info.ap_vec(1)*cos(th); info.ap_vec(2)*sin(th)];
-    case 6                                          % Hexagonal (apothem)
-        phic = pi/6 + (0:5)*pi/3;
-        B2 = (info.ap_vec(1)/cos(pi/6)) * [cos(phic); sin(phic)];
-    case {7, 8}                                     % Polygonal
-        B2 = info.ap_vec(1:2) + info.poly;
+    case {1, 3}          % Circular, Tapered_Circular: radius about (2,3)
+        % src/elemsub.F:3386-3389 and 3393-3398 (the taper, 3403-3412,
+        % only weights the amplitude inside the same circle)
+        B2 = av(2:3) + abs(av(1)) * [cos(th); sin(th)];
+    case 2               % Rectangular: xmin xmax ymin ymax
+        % src/elemsub.F:3390-3392.  48 points so the outline follows
+        % the sag, in the circle's order (lens_ joins two rims index to
+        % index): from mid-height of the right side, counter-clockwise
+        % seen along +psi
+        t = (0:11)/12;  u = (0:5)/6;  o = ones(1, 12);  q = ones(1, 6);
+        ym = (av(3) + av(4))/2;
+        B2 = [av(2)*q, av(2) + (av(1)-av(2))*t, av(1)*o, ...
+              av(1) + (av(2)-av(1))*t, av(2)*q; ...
+              ym + (av(4)-ym)*u, av(4)*o, av(4) + (av(3)-av(4))*t, ...
+              av(3)*o, av(3) + (ym-av(3))*u];
+    case {4, 5}          % Elliptical, Tapered_Elliptical: a b xc yc
+        % src/elemsub.F:3424-3426 and 3431-3434
+        B2 = av(3:4) + [abs(av(1))*cos(th); abs(av(2))*sin(th)];
+    case 6               % Hexagonal: apothem, xc, yc, rotation (radians)
+        % src/elemsub.F:3449-3458: the point is turned by -rotation and
+        % (xc, yc) is subtracted IN THE TURNED FRAME; the six sides are
+        % src/utilsub.F:773-783 (a vertex on +y before the rotation).
+        % 48 points from +x of the center, as the circle; the sample
+        % nearest each corner is moved onto it
+        phi = th;
+        for v = av(4) + pi/6 + (0:5)*pi/3
+            [~, i] = min(abs(angle(exp(1i*(phi - v)))));
+            phi(i) = v;
+        end
+        rr = abs(av(1)) ./ cos(mod(phi - av(4) + pi/6, pi/3) - pi/6);
+        Rh = [cos(av(4)) -sin(av(4)); sin(av(4)) cos(av(4))];
+        B2 = Rh*av(2:3) + [rr .* cos(phi); rr .* sin(phi)];
+    case {7, 8}          % Polygonal, Tapered_Polygonal
+        % src/elemsub.F:3507-3527 and 3532-3551: vertices about
+        % (ApVec(1), ApVec(2)); the engine tests the side lines one by
+        % one, which is this polygon when it is convex
+        B2 = av(1:2) + info.poly;
+    case 9               % SunBlades: xc yc R1 R2 N
+        % src/elemsub.F:3577-3628: the disc R1 and N triangles with
+        % corners at R1, (k-1) and k times 2 pi/N, and at R2 half way
+        B2 = av(1:2) + sun_blades_(abs(av(3)), av(4), fix(av(5)));
     otherwise                                       % None: tile / footprint / lMon
         B2 = [];
         if strcmp(info.type, 'Segment') && strcmp(tile.kind, 'hex')
@@ -516,21 +620,36 @@ switch info.ap_type
             B2 = [xa.'; ya.'] * (pie_tile_(tile, k) - vp);
         elseif size(U, 2) >= 3
             B2 = smooth_hull_(U);
+            isHull = true;
         elseif info.lmon > 0
             B2 = info.lmon * [cos(th); sin(th)];
         end
 end
 if isempty(B2) || size(B2, 2) < 3, g = []; return; end
-% guard absurd declared sizes (unset 1e22-style) with the footprint
-if size(U, 2) >= 3 && max(vecnorm(B2)) > 50*max(1, max(vecnorm(U)))
-    B2 = smooth_hull_(U);
-end
-
 % conic sag, sign calibrated against the crossings
 kr = macos.get_elt_kr(k);
 kc = macos.get_elt_kc(k);
 c = 0;
 if isfinite(kr) && abs(kr) > 0 && abs(kr) < 1e15, c = 1/kr; end
+
+% an outline the surface cannot carry is replaced by the footprint hull:
+% a point with no real sag, or an unset (1e22-style) size: one reaching
+% over 50 times the larger of 1 BaseUnit and the footprint's reach.  An
+% outline that is merely wide is drawn as declared.  The radicand's margin
+% of 1e-6 keeps an aperture written exactly to a hemisphere's rim, with
+% numbers of 7 or more figures, from being replaced by their rounding.
+replaced = false;
+if ~isHull && size(U, 2) >= 3
+    huge = max(vecnorm(B2)) > 50*max(1, max(vecnorm(U)));
+    s2 = svd(U - mean(U, 2));       % a point or a line has no hull
+    noSag = s2(2) > 1e-12*max(1, norm(vp)) && ...
+            any(1 - (1+kc)*c^2*sum(B2.^2, 1) < -1e-6);
+    if huge || noSag
+        B2 = smooth_hull_(U);
+        replaced = true;
+    end
+end
+
 sag = @(r2) (c*r2) ./ (1 + sqrt(max(1 - (1+kc)*c^2*r2, 0)));
 sgn = 1;
 if c ~= 0 && size(Q, 2) >= 3
@@ -558,7 +677,35 @@ end
 g = struct('type', info.type, 'vp', vp, 'ps', ps, 'xa', xa, 'ya', ya, ...
            'B2', B2, 'rim', rim, 'lift', lift, 'sagf', sagf, ...
            'D', max(vecnorm(B2 - mean(B2, 2)))*2, 'ctr', mean(rim, 2), ...
-           'obs2', {obs2}, 'kind', '');
+           'obs2', {obs2}, 'kind', '', 'ap_type', info.ap_type, ...
+           'U', U, 'replaced', replaced);
+end
+
+% ---------------------------------------------------------------------------
+function keep = ray_keep_(m, shown)
+%RAY_KEEP_  The slots of one ray's polyline: those reached (M) on a drawn
+%   surface (SHOWN), and always the last reached, where the ray ends: a ray
+%   stopped at a hidden Return, or a drawn range ending on one.
+keep = m(:).' & shown(:).';
+keep(find(m, 1, 'last')) = true;
+end
+
+% ---------------------------------------------------------------------------
+function P = sun_blades_(r1, r2, n)
+%SUN_BLADES_  Outline (2 x M, about the center) of the disc R1 joined to N
+%   triangles reaching R2, the first between azimuths 0 and 2 pi/N.
+if n < 2 || r2 <= r1
+    th = 2*pi*(0:47)/48;
+    P = r1 * [cos(th); sin(th)];
+    return
+end
+dth = 2*pi/n;
+th = 2*pi*(0:12*n-1)/(12*n);
+phi = -abs(mod(th, dth) - dth/2);          % from the blade's mid line
+A = r1 * [cos(dth/2); -sin(dth/2)];        % a corner on the disc
+nv = [-A(2); A(1) - r2];                   % normal of the side to (r2,0)
+r = max(r1, dot(nv, A) ./ (nv(1)*cos(phi) + nv(2)*sin(phi)));
+P = [r .* cos(th); r .* sin(th)];
 end
 
 % ---------------------------------------------------------------------------
