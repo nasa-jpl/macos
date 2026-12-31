@@ -24,6 +24,13 @@ Two layers:
     painter's algorithm (every face, every line segment and every text is one item, drawn from
     the farthest to the nearest).  mplot3d is not used: it sorts whole collections by depth.
 
+``view_check(names=())``
+    Numbers only: tests each drawn outline against the traced rays (the port of ``view_check.m``).
+
+Aperture type codes (``elt_info``'s ``ap_type``, as ``get_elt_info.m`` states them): 0 None, 1 Circular,
+2 Rectangular, 3 Tapered_Circular, 4 Elliptical, 5 Tapered_Elliptical, 6 Hexagonal, 7 Polygonal,
+8 Tapered_Polygonal, 9 SunBlades.
+
 Numbering.  Element numbers given to the engine are 1-based; the ray history's slot 0 is the
 source plane and slot k is element k.  Ray indices inside this module are 0-based.
 
@@ -64,8 +71,19 @@ from matplotlib.figure import Figure
 
 from . import macos as _macos
 
-__all__ = ['scene', 'render', 'view_rx', 'view_std', 'std_scene', 'camera', 'paint_order', 'screen_axes',
-           'scene_size']
+__all__ = ['scene', 'render', 'view_rx', 'view_std', 'std_scene', 'view_check', 'OutlineReplaced', 'camera',
+           'paint_order', 'screen_axes', 'scene_size']
+
+
+class OutlineReplaced(UserWarning):
+    """view_rx.m 232-244 (``macos:view_rx:outlineReplaced``): an element's declared outline lies off its
+    surface and the ray footprint hull is drawn in its place."""
+
+
+# MATLAB warns every time.  Python's default filter shows a warning from one code line once, so a second deck with
+# a replaced outline would be drawn with no warning and view_std would not warn once a panel.  append=True leaves a
+# user's own filters in front.
+warnings.simplefilter('always', OutlineReplaced, append=True)
 
 _EPS = float(np.finfo(float).eps)
 
@@ -81,9 +99,9 @@ _DEFAULTS = dict(
     section_up=(0.0, 1.0, 0.0), thick_frac=1.0 / 25.0, ray_color=(0.0, 0.62, 0.10),
     vignetted_color=(0.85, 0.25, 0.20), xtra_hist=(), xtra_color=None, show='beam+met',
     elts=(), hide=(), returns=False, labels=True, met=True, ax=None, view=(-35.0, 18.0),
-    title='', save='', visible=True, bundle_basis=None)
+    title='', save='', visible=True, bundle_basis=None, label_by='number', names=(), geometry=False)
 _CHOICES = dict(bundle=('rings', 'rim', 'fans'), bodies=('solid', 'outline', 'patch'),
-                glass=('solid', 'section'), show=('beam', 'beam+met', 'met'))
+                glass=('solid', 'section'), show=('beam', 'beam+met', 'met'), label_by=('number', 'name'))
 
 
 # =====================================================================================
@@ -272,14 +290,27 @@ def paint_order(sc, cam):
 # the scene
 # =====================================================================================
 def scene(**opts):
-    """Port of ``view_rx.m`` lines 87-437 up to the drawing calls.
+    """Port of ``view_rx.m`` lines 140-523 up to the drawing calls.
 
     Options are view_rx's name-value pairs as keywords (``bundle``, ``nrings``, ``nspokes``,
     ``nrays``, ``bodies``, ``glass``, ``section_up``, ``thick_frac``, ``ray_color``,
     ``vignetted_color``, ``xtra_hist``, ``xtra_color``, ``show``, ``elts``, ``hide``,
-    ``returns``, ``labels``, ``met``, ``view``, ``title``, and ``bundle_basis=(u1, u2)``, the bundle's
-    axes in the source plane; see :func:`pick_bundle_`); ``ax``, ``save`` and ``visible`` are
-    accepted and ignored here.  Raises RuntimeError when no prescription is loaded.
+    ``returns``, ``labels``, ``label_by``, ``names``, ``met``, ``view``, ``title``, ``geometry``, and
+    ``bundle_basis=(u1, u2)``, the bundle's axes in the source plane; see :func:`pick_bundle_`);
+    ``ax``, ``save`` and ``visible`` are accepted and ignored here.  Raises RuntimeError when no
+    prescription is loaded.
+
+    ``returns`` (default False): when False, Return elements are not drawn and the drawn rays have no
+    vertex on them (a ray's last reached point is always kept).  ``label_by`` is ``'number'`` (E<k>) or
+    ``'name'`` (``names[k-1]``, E<k> where that is empty).  ``names`` holds one element name per element
+    in element order; another length raises ValueError (``macos:view_rx:namesLength``).
+
+    Warns :class:`OutlineReplaced` when a declared outline lies off its surface and the footprint hull
+    is drawn instead.
+
+    ``geometry=True``: no drawing objects are made; returns ``dict(E, h, clip_at)`` in place of the
+    scene: the elements to be drawn (``k``, ``kind``, ``B`` = :func:`elt_geom_`'s dict, ``ctr``), the
+    ray history and the stopping element of each ray (0 = none).
 
     Engine: traces to every element (1-based), then once with the ray history on; leaves the
     history off and the trace marked modified.
@@ -302,6 +333,10 @@ def scene(**opts):
         raise RuntimeError('macos:view_rx:noRx -- no prescription is loaded in the engine')
 
     nE = int(_macos.num_elt())
+    names = list(o['names'])
+    if names and len(names) != nE:                  # view_rx.m 145-149
+        raise ValueError(f"macos:view_rx:namesLength -- 'names' has {len(names)} entries; "
+                         f"the prescription has {nE} elements")
     k0, k1 = 0, nE
     elts = list(o['elts'])
     if len(elts) > 0:
@@ -335,6 +370,15 @@ def scene(**opts):
         else:
             g['kind'] = 'passive'
         E.append({'k': k, 'kind': g['kind'], 'B': g, 'ctr': g['ctr']})
+    # a footprint hull drawn in place of an outline must not pass for it (view_rx.m 232-244)
+    k_rep = [e['k'] for e in E if e['B']['replaced']]
+    if k_rep:
+        warnings.warn('macos:view_rx:outlineReplaced -- view_rx: drawn as the ray footprint, NOT the '
+                      'declared outline, which lies off the surface (no real sag there, or reaching over '
+                      '50 times the larger of 1 BaseUnit and the footprint): '
+                      + ' '.join(f'E{k}' for k in k_rep), OutlineReplaced, stacklevel=2)
+    if o['geometry']:                               # view_rx.m 245-248
+        return {'E': E, 'h': h, 'clip_at': clip_at}
 
     if o['bodies'] == 'patch':
         for e in E:
@@ -359,11 +403,13 @@ def scene(**opts):
                 objs.append(_fill3(Qb, [0.16, 0.16, 0.2], 1.0, [0.1, 0.1, 0.12]))
 
     if o['labels']:
-        objs += _labels(E)
+        objs += _labels(E, names, o['label_by'])
 
     # ---- beam (view_rx.m 326-394) ---------------------------------------------
     ndrawn = 0
     ray_col = o['ray_color']
+    # a Return that is not drawn gets no ray vertex either (view_rx.m 400-409); element numbers
+    hidden = [] if o['returns'] else [k for k in range(1, nE + 1) if _macos.elt_info(k)['type'] == 'Return']
     if o['show'] == 'met':
         pass
     elif o['bundle'] == 'fans':
@@ -375,17 +421,20 @@ def scene(**opts):
             nn = min(int(o['nrays']), len(live))
             pick = live[_round_half_up(_linspace_matlab(1, len(live), nn)).astype(int) - 1]
             for r in np.unique(pick):
-                p = np.asarray(b['P'])[:, :int(nper[r]), r]
+                n = int(nper[r])
+                be = np.asarray(b['elt'])[:n, r]     # element number of each crossing, 0 = source
+                p = np.asarray(b['P'])[:, :n, r][:, ray_keep_(np.ones(n, bool), ~np.isin(be, hidden))]
                 objs.append(_line(p, ray_col, 0.5, alpha=0.8))
                 ndrawn += 1
     else:
         sel, ring3 = pick_bundle_(h, o, o['bundle_basis'])
         s0, s1 = max(1, k0 + 1), k1 + 1             # history slots, 1-based (MATLAB)
+        shown = ~np.isin(np.arange(s0 - 1, s1), hidden)     # 0-based slot k = element k
         for r in sel:
             m = h['ok'][r, s0 - 1:s1]
             if np.count_nonzero(m) < 3:
                 continue
-            p = h['P'][:, r, s0 - 1:s1][:, m]
+            p = h['P'][:, r, s0 - 1:s1][:, ray_keep_(m, shown)]
             if clip_at is not None and clip_at[r] > 0 and clip_at[r] <= k1:
                 objs.append(_line(p, o['vignetted_color'], 0.6, alpha=0.9))
             else:
@@ -403,7 +452,7 @@ def scene(**opts):
                 m = hx['ok'][r, s0 - 1:s1]
                 if np.count_nonzero(m) < 3:
                     continue
-                p = hx['P'][:, r, s0 - 1:s1][:, m]
+                p = hx['P'][:, r, s0 - 1:s1][:, ray_keep_(m, shown)]
                 objs.append(_line(p, cx, 0.5, alpha=0.8))
                 ndrawn += 1
 
@@ -556,8 +605,10 @@ def _solids(E, nGap, o):
     return objs
 
 
-def _labels(E):
-    """view_rx.m 290-324: element labels offset off the beam, with a leader line each."""
+def _labels(E, names=(), label_by='number'):
+    """view_rx.m 357-395: element labels offset off the beam, with a leader line each.  Element k
+    (1-based) is labeled ``names[k-1]`` when ``label_by`` is 'name' and that entry is not empty,
+    else E<k>."""
     objs = []
     nEE = len(E)
     C = np.zeros((3, nEE))
@@ -587,19 +638,106 @@ def _labels(E):
         s = 1 - 2 * ((e + 1) % 2)
         p = c + s * off * perp
         objs.append(_line(np.column_stack([c, p]), [0.7, 0.72, 0.78], 0.5))
-        objs.append(_text(p, f"E{E[e]['k']}", [0.15, 0.2, 0.35], 8))
+        lab = f"E{E[e]['k']}"
+        if label_by == 'name' and len(names) and names[E[e]['k'] - 1]:
+            lab = str(names[E[e]['k'] - 1])
+        objs.append(_text(p, lab, [0.15, 0.2, 0.35], 8))
     return objs
+
+
+# =====================================================================================
+# the test of a picture (view_check.m)
+# =====================================================================================
+def _in_polygon(x, y, px, py):
+    """MATLAB ``inpolygon(x, y, px, py)`` for one closed polygon (the last vertex joins the first):
+    True for a point inside (even-odd rule) OR on the boundary.  A point counts as on the boundary
+    when its distance to an edge is at most 1e-12 times the largest absolute coordinate of the
+    polygon (at least 1e-12); vertices are on the boundary.  Returns a boolean array like x.
+
+    This is not MATLAB's algorithm.  MATLAB (R2026a) rejects by bounding box first, uses the nonzero
+    winding number and calls a point "on" when a cross product is below 3 eps times a scale; here the
+    rule is even-odd and "on" is a distance of 1e-12 of the largest coordinate.  The two differ only
+    within about 1e-12 of an edge or on a self-crossing polygon."""
+    x, y = np.asarray(x, dtype=float).ravel(), np.asarray(y, dtype=float).ravel()
+    px, py = np.asarray(px, dtype=float).ravel(), np.asarray(py, dtype=float).ravel()
+    tol = 1e-12 * max(1.0, float(np.max(np.abs(np.concatenate([px, py])))))
+    inside = np.zeros(x.size, dtype=bool)
+    on = np.zeros(x.size, dtype=bool)
+    for ax_, ay_, bx_, by_ in zip(px, py, np.roll(px, -1), np.roll(py, -1)):
+        ex, ey = bx_ - ax_, by_ - ay_
+        L2 = ex * ex + ey * ey
+        t = np.clip(((x - ax_) * ex + (y - ay_) * ey) / L2, 0.0, 1.0) if L2 > 0 else 0.0
+        on |= np.hypot(x - ax_ - t * ex, y - ay_ - t * ey) <= tol
+        if ey != 0:                       # a horizontal edge crosses no horizontal ray
+            cross = (ay_ > y) != (by_ > y)
+            inside ^= cross & (x < ax_ + (y - ay_) * ex / ey)
+    return inside | on
+
+
+def view_check(names=()):
+    """Port of ``view_check.m`` (lines 1-84): test the outlines :func:`view_rx` draws against the rays of
+    the LOADED prescription; nothing is drawn.  ``names`` is as for :func:`scene`.
+
+    Returns a list of dicts, one for each element ``view_rx`` draws with its default options: ``k``,
+    ``name`` (``names[k-1]``, else ''), ``type``, ``ap_type``, ``n_pass`` (rays reaching the element and
+    not stopped at it), ``inside`` (share of those inside the outline), ``n_stopped_here``,
+    ``stopped_inside`` (share of those inside), ``offset`` (distance of the outline's center from the
+    passed rays' center, in outline half-widths), ``width_ratio`` (outline width over footprint width),
+    ``replaced``.  A share or distance with no ray to measure is nan.
+
+    For ``inside`` a circle's or ellipse's 48-sided polygon is grown about its center by
+    1/cos(pi/48), to circumscribe the curve; for ``stopped_inside`` it is taken as drawn.
+    """
+    names = list(names)
+    G = scene(geometry=True, names=names)
+
+    def extent(P):                        # the larger of the x and y extents of P (2 x M)
+        return float(np.max(P.max(axis=1) - P.min(axis=1)))
+
+    def share(m):
+        return float(np.mean(m)) if m.size else math.nan
+
+    T = []
+    for e in G['E']:
+        k, B = e['k'], e['B']
+        on = G['h']['ok'][:, k]
+        here = on & (G['clip_at'] == k)
+        passed = on & ~here
+        A = np.vstack([B['xa'], B['ya']])
+        P = A @ (G['h']['P'][:, passed, k] - B['vp'][:, None])
+        S = A @ (G['h']['P'][:, here, k] - B['vp'][:, None])
+        c = B['B2'].mean(axis=1)
+        Bg = B['B2']
+        if B['ap_type'] in (1, 3, 4, 5) and not B['replaced']:        # a curve's polygon
+            Bg = c[:, None] + (B['B2'] - c[:, None]) / math.cos(math.pi / 48)
+        offset = math.nan
+        if P.shape[1]:
+            offset = float(np.linalg.norm(c - P.mean(axis=1)) / (extent(B['B2']) / 2))
+        wr = math.nan
+        if B['U'].shape[1] >= 2:
+            # a footprint of one point (equal crossings) has no width: inf, as MATLAB (view_check.m 61)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                wr = float(np.float64(extent(B['B2'])) / np.float64(extent(B['U'])))
+        T.append({'k': k, 'name': str(names[k - 1]) if names and names[k - 1] else '', 'type': B['type'],
+                  'ap_type': B['ap_type'], 'n_pass': int(np.count_nonzero(passed)),
+                  'inside': share(_in_polygon(P[0], P[1], Bg[0], Bg[1])),
+                  'n_stopped_here': int(np.count_nonzero(here)),
+                  'stopped_inside': share(_in_polygon(S[0], S[1], B['B2'][0], B['B2'][1])),
+                  'offset': offset, 'width_ratio': wr, 'replaced': B['replaced']})
+    return T
 
 
 # =====================================================================================
 # per-element geometry
 # =====================================================================================
 def elt_geom_(k, hs, tile):
-    """``elt_geom_`` (view_rx.m 440-543): per-element drawing geometry from engine truth.
+    """``elt_geom_`` (view_rx.m 526-682): per-element drawing geometry from engine truth.
 
     k is the 1-based element; ``hs`` a list of ray histories (the loaded trace and any extras;
     the footprint is their union).  Returns a dict (type, vp, ps, xa, ya, B2 (2 x M), rim
-    (3 x M+1), lift, sagf, D, ctr, obs2) or None when the element has no usable boundary.
+    (3 x M+1), lift, sagf, D, ctr, obs2, ap_type, U (2 x n crossings in the (xa, ya) frame),
+    replaced (True where the footprint hull is drawn for an outline off the surface)) or None when
+    the element has no usable boundary.  The aperture type codes are in the module docstring.
     """
     info = _macos.elt_info(k)
     vp = _vec(_macos.elt_vpt(k))
@@ -630,16 +768,52 @@ def elt_geom_(k, hs, tile):
     th = 2 * np.pi * np.arange(nb) / nb
     apt = int(info['ap_type'])
     apv = _vec(info['ap_vec'])
+    # The aperture as the engine clips it (ChkRayTrans): (px, py) = the crossing from the vertex on
+    # xObs, yObs (src/elemsub.F:3384), which is this (xa, ya) frame.  apv[i] is MATLAB's av(i+1).
     B2 = None
-    if apt == 1:
-        B2 = apv[0] * np.vstack([np.cos(th), np.sin(th)])
-    elif apt == 2:
-        B2 = np.vstack([apv[0] * np.cos(th), apv[1] * np.sin(th)])
-    elif apt == 6:
-        phic = np.pi / 6 + np.arange(6) * np.pi / 3
-        B2 = (apv[0] / np.cos(np.pi / 6)) * np.vstack([np.cos(phic), np.sin(phic)])
-    elif apt in (7, 8):
+    is_hull = False                                  # B2 is the footprint hull
+    if apt in (1, 3):           # Circular, Tapered_Circular: radius about (av 2,3)
+        # src/elemsub.F:3386-3389 and 3393-3398 (the taper, 3403-3412,
+        # only weights the amplitude inside the same circle)
+        B2 = apv[1:3][:, None] + abs(apv[0]) * np.vstack([np.cos(th), np.sin(th)])
+    elif apt == 2:              # Rectangular: xmin xmax ymin ymax
+        # src/elemsub.F:3390-3392.  48 points so the outline follows
+        # the sag, in the circle's order (lens_ joins two rims index to
+        # index): from mid-height of the right side, counter-clockwise
+        # seen along +psi
+        x0, x1, y0, y1 = apv[:4]
+        t, u = np.arange(12) / 12, np.arange(6) / 6
+        o_, q = np.ones(12), np.ones(6)
+        ym = (y0 + y1) / 2
+        B2 = np.vstack([
+            np.concatenate([x1 * q, x1 + (x0 - x1) * t, x0 * o_, x0 + (x1 - x0) * t, x1 * q]),
+            np.concatenate([ym + (y1 - ym) * u, y1 * o_, y1 + (y0 - y1) * t, y0 * o_, y0 + (ym - y0) * u])])
+    elif apt in (4, 5):         # Elliptical, Tapered_Elliptical: a b xc yc
+        # src/elemsub.F:3424-3426 and 3431-3434
+        B2 = apv[2:4][:, None] + np.vstack([abs(apv[0]) * np.cos(th), abs(apv[1]) * np.sin(th)])
+    elif apt == 6:              # Hexagonal: apothem, xc, yc, rotation (radians)
+        # src/elemsub.F:3449-3458: the point is turned by -rotation and
+        # (xc, yc) is subtracted IN THE TURNED FRAME; the six sides are
+        # src/utilsub.F:773-783 (a vertex on +y before the rotation).
+        # 48 points from +x of the center, as the circle; the sample
+        # nearest each corner is moved onto it
+        rot = apv[3]
+        phi = th.copy()
+        for v in rot + np.pi / 6 + np.arange(6) * np.pi / 3:
+            i = int(np.argmin(np.abs(np.angle(np.exp(1j * (phi - v))))))     # first minimum, as MATLAB
+            phi[i] = v
+        rr = abs(apv[0]) / np.cos(np.mod(phi - rot + np.pi / 6, np.pi / 3) - np.pi / 6)
+        Rh = np.array([[np.cos(rot), -np.sin(rot)], [np.sin(rot), np.cos(rot)]])
+        B2 = (Rh @ apv[1:3])[:, None] + np.vstack([rr * np.cos(phi), rr * np.sin(phi)])
+    elif apt in (7, 8):         # Polygonal, Tapered_Polygonal
+        # src/elemsub.F:3507-3527 and 3532-3551: vertices about
+        # (ApVec(1), ApVec(2)); the engine tests the side lines one by
+        # one, which is this polygon when it is convex
         B2 = apv[0:2][:, None] + np.asarray(info['poly'], dtype=float)
+    elif apt == 9:              # SunBlades: xc yc R1 R2 N
+        # src/elemsub.F:3577-3628: the disc R1 and N triangles with
+        # corners at R1, (k-1) and k times 2 pi/N, and at R2 half way
+        B2 = apv[0:2][:, None] + sun_blades_(abs(apv[2]), apv[3], math.trunc(apv[4]))
     else:
         if info['type'] == 'Segment' and tile['kind'] == 'hex':
             rp = _vec(_macos.elt_rpt(k))
@@ -651,18 +825,32 @@ def elt_geom_(k, hs, tile):
             B2 = np.vstack([xa, ya]) @ (pie_tile_(tile, k) - vp[:, None])
         elif U.shape[1] >= 3:
             B2 = smooth_hull_(U)
+            is_hull = True
         elif info['lmon'] > 0:
             B2 = info['lmon'] * np.vstack([np.cos(th), np.sin(th)])
     if B2 is None or B2.shape[1] < 3:
         return None
-    if U.shape[1] >= 3 and np.max(_vecnorm(B2)) > 50 * max(1.0, np.max(_vecnorm(U))):
-        B2 = smooth_hull_(U)
 
     kr = float(_vec(_macos.elt_kr(k))[0])
     kc = float(_vec(_macos.elt_kc(k))[0])
     c = 0.0
     if np.isfinite(kr) and abs(kr) > 0 and abs(kr) < 1e15:
         c = 1.0 / kr
+
+    # an outline the surface cannot carry is replaced by the footprint hull: a point with no real sag,
+    # or an unset (1e22-style) size: one reaching over 50 times the larger of 1 BaseUnit and the
+    # footprint's reach.  An outline that is merely wide is drawn as declared.  The radicand's margin
+    # of 1e-6 keeps an aperture written exactly to a hemisphere's rim, with numbers of 7 or more
+    # figures, from being replaced by their rounding.
+    replaced = False
+    if not is_hull and U.shape[1] >= 3:
+        huge = np.max(_vecnorm(B2)) > 50 * max(1.0, np.max(_vecnorm(U)))
+        s2 = np.linalg.svd(U - U.mean(axis=1, keepdims=True), compute_uv=False)  # a point or a line has no hull
+        no_sag = (s2[1] > 1e-12 * max(1.0, np.linalg.norm(vp))
+                  and np.any(1 - (1 + kc) * c ** 2 * np.sum(B2 ** 2, axis=0) < -1e-6))
+        if huge or no_sag:
+            B2 = smooth_hull_(U)
+            replaced = True
 
     def sag(r2):
         r2 = np.asarray(r2, dtype=float)
@@ -697,7 +885,35 @@ def elt_geom_(k, hs, tile):
     return {'type': info['type'], 'vp': vp, 'ps': ps, 'xa': xa, 'ya': ya, 'B2': B2, 'rim': rim,
             'lift': lift, 'sagf': sagf,
             'D': float(np.max(_vecnorm(B2 - B2.mean(axis=1, keepdims=True))) * 2),
-            'ctr': rim.mean(axis=1), 'obs2': obs2, 'kind': ''}
+            'ctr': rim.mean(axis=1), 'obs2': obs2, 'kind': '',
+            'ap_type': apt, 'U': U, 'replaced': replaced}
+
+
+def ray_keep_(m, shown):
+    """``ray_keep_`` (view_rx.m 685-691): the slots of one ray's polyline: those reached (``m``) on a
+    drawn surface (``shown``), and always the last reached, where the ray ends: a ray stopped at a
+    hidden Return, or a drawn range ending on one.  Both are boolean vectors over the same slots."""
+    m = np.asarray(m, dtype=bool).ravel()
+    keep = m & np.asarray(shown, dtype=bool).ravel()
+    reached = np.nonzero(m)[0]
+    if len(reached):
+        keep[reached[-1]] = True
+    return keep
+
+
+def sun_blades_(r1, r2, n):
+    """``sun_blades_`` (view_rx.m 694-709): the outline (2 x M, about the center) of the disc r1 joined
+    to n triangles reaching r2, the first between azimuths 0 and 2 pi/n."""
+    if n < 2 or r2 <= r1:
+        th = 2 * np.pi * np.arange(48) / 48
+        return r1 * np.vstack([np.cos(th), np.sin(th)])
+    dth = 2 * np.pi / n
+    th = 2 * np.pi * np.arange(12 * n) / (12 * n)
+    phi = -np.abs(np.mod(th, dth) - dth / 2)                 # from the blade's mid line
+    A = r1 * np.array([np.cos(dth / 2), -np.sin(dth / 2)])   # a corner on the disc
+    nv = np.array([-A[1], A[0] - r2])                        # normal of the side to (r2, 0)
+    r = np.maximum(r1, np.dot(nv, A) / (nv[0] * np.cos(phi) + nv[1] * np.sin(phi)))
+    return np.vstack([r * np.cos(th), r * np.sin(th)])
 
 
 def surf_mesh_(g, nr):
@@ -1295,10 +1511,14 @@ def view_rx(**opts):
     dpi) and ``visible`` (accepted, ignored).  ``view=(az, el)`` is MATLAB's ``view``.  Returns
     the matplotlib Figure.
 
+    With ``geometry=True`` no figure is made and :func:`scene`'s geometry dict is returned.
+
     Engine: traces (see :func:`scene`); leaves the ray history off.
     """
     ax, save = _split_opts(opts)
     sc = scene(**opts)
+    if opts.get('geometry'):
+        return sc
     if ax is None:
         fig = Figure(figsize=(980 / 96, 640 / 96), dpi=150)
         FigureCanvasAgg(fig)

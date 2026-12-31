@@ -1,8 +1,11 @@
 % export_view_ref.m -- the reference for the Python port of macos.view_rx / macos.view_std (pymacos.view):
-% every graphics object MATLAB draws (patch, line, text), in creation order, with each axes' camera: sixteen
-% cases on five decks of this repository.  The .mat files beside this script were written by it on 2026-12-23;
-% an export of 2026-12-24 (MATLAB R2026a, gfortran engine and mex built at dev 161dfd0b) gave the same numbers
-% throughout.  tests/test_view.py compares the Python scene with them.
+% every graphics object MATLAB draws (patch, line, text), in creation order, with each axes' camera: twenty-three
+% cases on eleven decks of this repository, and the table of macos.view_check for each deck (view_check.mat).
+% The first sixteen cases were written on 2026-12-23.  All were written again on 2026-12-31 (MATLAB R2026a,
+% gfortran engine and mex), after macos.view_rx was changed to draw each aperture as the engine clips it and to
+% pass the rays over hidden Return elements; seven cases were added then: six small decks of app/mmacos/tests/Rx
+% (an off-axis pair, a moved circle, a rectangle, an ellipse and a turned hexagon that stop rays, an outline
+% that lies off its surface) and labels by name.  tests/test_view.py compares the Python scene with them.
 % The segmented cases need a macos.view_rx that does not step a trace to a Segment element; one that does stops
 % on them with "trace_rays failed".
 % Run from this folder, with the repository root in REPO:
@@ -43,6 +46,32 @@ cd(old);
 macos.load_rx(cass);
 dump_(macos.view_rx('visible', false, 'bodies', 'patch', 'bundle', 'fans'), fullfile(OUT, 'cass_patch_fans.mat'), '');
 dump_(macos.view_rx('visible', false, 'elts', [2 5], 'hide', 3), fullfile(OUT, 'cass_elts_hide.mat'), '');
+
+% ---- labels by name; the table of macos.view_check on the five decks above
+nm = arrayfun(@(k) sprintf('P%d', k), 1:macos.num_elt(), 'UniformOutput', false);
+dump_(macos.view_rx('visible', false, 'label_by', 'name', 'names', nm), fullfile(OUT, 'cass_names.mat'), '');
+C = struct();
+C.cass = check_(macos.view_check('names', nm));
+macos.load_rx(cam);  macos.stop(4);
+C.cam = check_(macos.view_check());
+old = cd(demo);
+macos.load_rx(fullfile(demo, 'e5hex1.in'));      C.hex = check_(macos.view_check());
+macos.load_rx(fullfile(demo, 'e5pie.in'));       C.pie = check_(macos.view_check());
+macos.load_rx(fullfile(demo, 'e5mono_met.in'));  C.met = check_(macos.view_check());
+cd(old);
+
+% ---- the aperture decks: each aperture type as the engine clips it, and an outline that lies off its surface
+RX = fullfile(MM, 'tests', 'Rx');
+for nm1 = {'offaxis', 'clip_xy', 'rect', 'ellipse', 'hex', 'oversize'}
+    macos.load_rx(fullfile(RX, ['tst_view_' nm1{1} '.in']));
+    lastwarn('');
+    dump_(macos.view_rx('visible', false), fullfile(OUT, ['ap_' nm1{1} '.mat']), '');
+    [~, wid] = lastwarn();
+    C.(['ap_' nm1{1}]) = check_(macos.view_check());
+    C.(['warn_' nm1{1}]) = wid;                  % '' or macos:view_rx:outlineReplaced
+end
+save(fullfile(OUT, 'view_check.mat'), '-struct', 'C', '-v7');
+fprintf('wrote %s\n', fullfile(OUT, 'view_check.mat'));
 fprintf('EXPORT DONE\n');
 exit(0);
 
@@ -89,6 +118,15 @@ function dump_(fig, matfile, png)
     if ~isempty(png), print(fig, png, '-dpng', '-r150'); end
     close(fig);
     fprintf('wrote %s (%d axes)\n', matfile, numel(axs));
+end
+
+function S = check_(T)
+% the table of macos.view_check as one struct of columns (a struct array does not survive loadmat well)
+    S = struct();
+    S.k = [T.k];  S.name = {T.name};  S.type = {T.type};  S.ap_type = [T.ap_type];
+    S.n_pass = [T.n_pass];  S.inside = [T.inside];  S.n_stopped_here = [T.n_stopped_here];
+    S.stopped_inside = [T.stopped_inside];  S.offset = [T.offset];  S.width_ratio = [T.width_ratio];
+    S.replaced = double([T.replaced]);
 end
 
 function v = cs_(x)

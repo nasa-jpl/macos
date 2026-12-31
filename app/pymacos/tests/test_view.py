@@ -1,7 +1,8 @@
 """pymacos.view against MATLAB's own drawn objects.
 
 The reference (view_ref/*.mat, exported by view_ref/export_view_ref.m) holds every patch, line and
-text MATLAB's macos.view_rx / macos.view_std created, with coordinates: sixteen cases on five decks.  The Python
+text MATLAB's macos.view_rx / macos.view_std created, with coordinates: twenty-three cases on eleven decks, and
+macos.view_check's table for each deck.  The Python
 scene must build the same objects: same sequence, same coordinates to 1e-9 of the scene's size.
 
 Tests 1 to 5 build the scene with MATLAB's own bundle basis (read back from the reference's
@@ -12,6 +13,10 @@ Run from this folder:  MPLBACKEND=Agg python -m pytest test_view.py -q -p no:cac
 """
 import contextlib
 import os
+import re
+import subprocess
+import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -30,8 +35,11 @@ CAM = ROOT / 'app' / 'mmacos' / 'templates' / '36_cameras' / 'small_camera' / 's
 DEMO = ROOT / 'app' / 'mmacos' / 'templates' / '60_visualization' / 'view_rx_demo'
 # the decks of the demo folder name a grid file beside them: the engine must have that folder as its working
 # directory when the deck is loaded and traced
+RX = ROOT / 'app' / 'mmacos' / 'tests' / 'Rx'
+APERTURE_DECKS = ('offaxis', 'clip_xy', 'rect', 'ellipse', 'hex', 'oversize')     # tst_view_<name>.in
 DECKS = {'cass': CASS, 'cam': CAM, 'hex': DEMO / 'e5hex1.in', 'pie': DEMO / 'e5pie.in',
-         'met': DEMO / 'e5mono_met.in'}
+         'met': DEMO / 'e5mono_met.in', **{f'ap_{n}': RX / f'tst_view_{n}.in' for n in APERTURE_DECKS}}
+CASS_NAMES = [f'P{k}' for k in range(1, 7)]       # the Cassegrain deck has 6 elements
 IN_DEMO = ('hex', 'pie', 'met')
 
 TOL = 1e-9          # of the scene's size, for coordinates
@@ -274,8 +282,17 @@ SCENE_CASES = {
     'met_patch_fans': ('met', dict(bodies='patch', bundle='fans', nrays=7)),
     'cass_patch_fans': ('cass', dict(bodies='patch', bundle='fans')),
     'cass_elts_hide': ('cass', dict(elts=(2, 5), hide=[3])),
+    'cass_names': ('cass', dict(label_by='name', names=CASS_NAMES)),
+    **{f'ap_{n}': (f'ap_{n}', dict()) for n in APERTURE_DECKS},       # ap_oversize warns OutlineReplaced
 }
 BASIS_FROM = {'cass_elts_hide': 'cass_default'}
+# Rays of an exact tie.  pick_bundle_ takes the FIRST ray among those equally near a ring target; MATLAB's min takes
+# whichever rounding leaves smallest.  The ap_oversize deck is symmetric in x and two targets lie on the y axis: the
+# rays at x = -0.1026 and x = +0.1026 tie (their distances differ by 3e-15 and 4e-14 of themselves).  MATLAB drew
+# the +x ray, Python draws the -x one.  Measured 2026-12-31: Python's lines 44 and 48 are MATLAB's with x mirrored,
+# to 6e-17 of the scene size; unmirrored they differ by 6.8e-3.  Test 3 compares those two lines mirrored, so it
+# fails if either ray changes, in either language.  case -> {object index: mirrored axis}
+MIRROR_TIES = {'ap_oversize': {44: 0, 48: 0}}
 STD_CASES = {'cass_std': ('cass', dict()), 'cam_std': ('cam', dict(args=dict(glass='section'))),
              'seg_std': ('hex', dict())}
 
@@ -320,11 +337,56 @@ def test_2_patches(sess, name):
     assert not fails, fails[:5]
 
 
+def _tie_gaps(sess, name, objs, ref_objs):
+    """For each line of MIRROR_TIES: that Python's ray a and MATLAB's ray b (the lines' source-plane points) are
+    both minimizers of one ring target of pick_bundle_, rebuilt here with its own arithmetic (default rings and
+    spokes).  Returns {object index: (|d2b - d2a| / d2a, d2a / min d2 over the live rays - 1)}."""
+    deck, kw = SCENE_CASES[name]
+    u1, u2 = ref_basis_pair(ref_objs)
+    with sess.at(deck):
+        G = view.scene(geometry=True, bundle_basis=(u1, u2), **kw)
+    P0, ok0 = G['h']['P'][:, :, 0], G['h']['ok'][:, 0]
+    d = P0 - P0[:, ok0].mean(axis=1, keepdims=True)
+    x, y = np.asarray(u1) @ d, np.asarray(u2) @ d
+    r, th = np.hypot(x, y), np.arctan2(y, x)
+    live = np.nonzero(ok0)[0]
+    targets = []
+    for j in range(1, 4):                                   # nrings = 3, nspokes = 8
+        rt = j / 3 * 0.98 * r[live].max()
+        for at in np.pi / 8 * (j % 2) + 2 * np.pi * np.arange(8) / 8:
+            targets.append((r - rt) ** 2 + (rt * (np.mod(th - at + np.pi, 2 * np.pi) - np.pi)) ** 2)
+    size = scene_size(objs)
+
+    def ray(point):
+        dist = np.linalg.norm(P0.T - point, axis=1)
+        i = int(np.argmin(dist))
+        assert dist[i] <= 1e-9 * size
+        return i
+    out = {}
+    for i in MIRROR_TIES[name]:
+        o = ref_objs[i]
+        a = ray(np.asarray(objs[i]['P'], float)[0])
+        b = ray(np.array([np.atleast_1d(o.X)[0], np.atleast_1d(o.Y)[0], np.atleast_1d(o.Z)[0]], float))
+        assert a != b
+        d2 = min(targets, key=lambda q: q[a])
+        out[i] = (float(abs(d2[b] - d2[a]) / d2[a]), float(d2[a] / d2[live].min() - 1))
+    return out
+
+
 @pytest.mark.parametrize('name', list(SCENE_CASES))
 def test_3_lines(sess, name):
     sc = get_scene(sess, name)
     ref = load_ref(name)['axes'][0]
-    fails, _, _ = compare_lines(sc['objs'], ref.objs)
+    objs = sc['objs']
+    if name in MIRROR_TIES:
+        for i, (gap, above) in _tie_gaps(sess, name, objs, ref.objs).items():
+            assert gap <= 1e-9 and above <= 1e-9, (i, gap, above)
+        objs = list(objs)
+        for i, axis in MIRROR_TIES[name].items():
+            P = np.array(objs[i]['P'], dtype=float)
+            P[:, axis] = -P[:, axis]
+            objs[i] = dict(objs[i], P=P)
+    fails, _, _ = compare_lines(objs, ref.objs)
     assert not fails, fails[:5]
 
 
@@ -698,15 +760,15 @@ def test_12a_segmented_deck_with_nothing_traced(sess):
     assert sc['n_rays_drawn'] > 0
 
 
-def _plant(name, radius, folder):
-    """SegDemo.in with the element NAME, which has no aperture, given a Circular one of RADIUS."""
-    rows = SEGDEMO.read_text().split('\n')
+def _plant(name, radius, folder, source=SEGDEMO):
+    """SegDemo.in (or ``source``) with the element NAME, which has no aperture, given a Circular one of RADIUS."""
+    rows = source.read_text().split('\n')
     at = [i for i, r in enumerate(rows) if r.split() == ['EltName=', name]]
     assert len(at) == 1
     ap = next(i for i in range(at[0] + 1, len(rows)) if rows[i].split() == ['ApType=', 'None'])
     assert not any(r.split()[:1] == ['iElt='] for r in rows[at[0] + 1:ap])
     rows[ap] = f'ApType= Circular\nApVec= {radius:.15g} 0 0'
-    deck = folder / f'segdemo_{name}.in'
+    deck = folder / f'{source.stem}_{name}.in'
     deck.write_text('\n'.join(rows))
     return deck
 
@@ -806,7 +868,8 @@ def test_12b_history_off_when_the_trace_raises(sess, monkeypatch):
 
 
 def test_12c_fans_with_one_ray_takes_the_last(sess):
-    """MATLAB's linspace(1, n, 1) is n: the one fan ray drawn is the last live ray of each fan."""
+    """MATLAB's linspace(1, n, 1) is n: the one fan ray drawn is the last live ray of each fan.  Its vertices
+    on the hidden Returns are left out, its last point kept (the code before drew all of them)."""
     sess.use('cass')
     nE = pymacos.num_elt()
     sc = view.scene(bodies='patch', bundle='fans', nrays=1)
@@ -817,7 +880,11 @@ def test_12c_fans_with_one_ray_takes_the_last(sess):
         nper = np.asarray(b['nper']).ravel()
         last = np.nonzero(nper > 1)[0][-1]
         first = np.nonzero(nper > 1)[0][0]
-        want = np.asarray(b['P'])[:, :int(nper[last]), last].T
+        n = int(nper[last])
+        keep = ~np.isin(np.asarray(b['elt'])[:n, last], _returns())      # elt: element numbers, 0 = source
+        keep[-1] = True
+        assert np.count_nonzero(keep) < n                                # the fan does cross a Return
+        want = np.asarray(b['P'])[:, :n, last][:, keep].T
         assert P.shape == want.shape and np.max(np.abs(P - want)) == 0.0
         assert first != last
 
@@ -904,3 +971,214 @@ def test_12h_chief_ray_tie_rule():
     assert abs(r[1] - r[2]) < 1e-9 * r[2] and r[2] < r[1]
     sel, _ = view.pick_bundle_(h, dict(bundle='rings', nrings=1, nspokes=2), None)
     assert sel[0] == 1
+
+
+# -----------------------------------------------------------------------------------------
+# 13: the viewer draws each part where the engine has it (MATLAB commit 5a8a64e8)
+# -----------------------------------------------------------------------------------------
+def _returns():
+    return [k for k in range(1, pymacos.num_elt() + 1) if pymacos.elt_info(k)['type'] == 'Return']
+
+
+def _history():
+    n = pymacos.num_elt()
+    pymacos.ray_hist('on')
+    try:
+        _, nr, _ = pymacos.trace_rays(n)
+        hh = pymacos.ray_pos_hist(int(nr))
+        st = pymacos.ray_status(int(nr))
+    finally:
+        pymacos.ray_hist('off')
+    return np.asarray(hh['P'], float), np.asarray(hh['ok'], bool), st
+
+
+def _count_on(V, R, tol):
+    """How many of the points V (n x 3) lie within tol of one of the points R (m x 3)."""
+    return sum(bool(np.min(np.linalg.norm(R - v, axis=1)) <= tol) for v in V)
+
+
+@pytest.mark.parametrize('deck', ['cass', 'cam', 'hex', 'pie', 'met'] + [f'ap_{n}' for n in APERTURE_DECKS])
+def test_13a_view_check_against_matlab(sess, deck):
+    """view_check's table equals MATLAB's (view_check.mat).  The code before had no view_check, and drew the
+    off-axis and moved circles about the vertex, the rectangle as an ellipse and types 4 and 6 otherwise."""
+    rec = sio.loadmat(str(REF / 'view_check.mat'), squeeze_me=True, struct_as_record=False)[deck]
+    names = CASS_NAMES if deck == 'cass' else ()
+    with sess.at(deck):
+        T = view.view_check(names=names)
+    col = {f: np.atleast_1d(getattr(rec, f)) for f in rec._fieldnames}
+    assert [t['k'] for t in T] == [int(k) for k in col['k']]
+    assert [t['type'] for t in T] == [str(v) for v in col['type']]
+    for f in ('ap_type', 'n_pass', 'n_stopped_here', 'replaced'):
+        assert [int(t[f]) for t in T] == [int(v) for v in col[f]], f
+    for f in ('inside', 'stopped_inside'):
+        got = np.array([t[f] for t in T])
+        assert np.array_equal(got, col[f].astype(float), equal_nan=True), (f, got, col[f])
+    for f in ('offset', 'width_ratio'):
+        got, want = np.array([t[f] for t in T]), col[f].astype(float)
+        assert np.array_equal(np.isnan(got), np.isnan(want)), f
+        inf = np.isinf(want)
+        assert np.array_equal(np.isinf(got), inf) and np.array_equal(got[inf], want[inf]), (f, got, want)
+        fin = np.isfinite(want)
+        # relative 1e-9.  For offset only, a floor of 1e-12 (of a half-width): a centered outline on a symmetric
+        # footprint has offset 1e-16 in MATLAB and in Python, rounding noise, never the same digits
+        floor = 1e-12 if f == 'offset' else 0.0
+        assert np.all(np.abs(got[fin] - want[fin]) <= np.maximum(1e-9 * np.abs(want[fin]), floor)), (f, got, want)
+    if deck == 'cass':
+        assert [t['name'] for t in T] == [str(v) for v in col['name']]
+
+
+@pytest.mark.parametrize('name', APERTURE_DECKS)
+def test_13b_outline_replaced_warning(sess, name):
+    """The oversize deck's tertiary lies off its surface: OutlineReplaced names E3 only, and no other aperture
+    deck warns, as MATLAB's record of warn_<name>.  The code before had no such warning (it drew a funnel)."""
+    rec = sio.loadmat(str(REF / 'view_check.mat'), squeeze_me=True)[f'warn_{name}']
+    wid = str(rec) if np.size(rec) else ''
+    assert wid == ('macos:view_rx:outlineReplaced' if name == 'oversize' else '')
+    with sess.at(f'ap_{name}'), warnings.catch_warnings(record=True) as got:
+        warnings.simplefilter('always')
+        view.scene()
+    got = [str(w.message) for w in got if issubclass(w.category, view.OutlineReplaced)]
+    if not wid:
+        assert not got
+        return
+    assert len(got) == 1 and got[0].startswith(wid + ' -- '), got
+    assert re.findall(r'E\d+', got[0]) == ['E3']
+
+
+def test_13c_cass_names_labels(sess):
+    """label_by='name' writes names[k-1] where the number labels write E<k> (the code before had no option)."""
+    lab = [o['str'] for o in get_scene(sess, 'cass_default')['objs'] if o['type'] == 'text']
+    lab2 = [o['str'] for o in get_scene(sess, 'cass_names')['objs'] if o['type'] == 'text']
+    assert lab and lab2 == ['P' + t[1:] for t in lab]
+
+
+def test_13d_names_of_the_wrong_length(sess):
+    """One name an element, or ValueError (the code before did not know the option: TypeError)."""
+    sess.use('cass')
+    for fn in (view.scene, view.view_rx, view.view_check):
+        with pytest.raises(ValueError, match='macos:view_rx:namesLength'):
+            fn(names=CASS_NAMES[:-1])
+
+
+def test_13e_geometry_makes_no_drawing(sess, monkeypatch):
+    """scene(geometry=True) returns the elements, history and stopping elements, no drawing objects, and
+    leaves the ray history off; view_rx then makes no figure (the code before did not know the option)."""
+    sess.use('cass')
+    calls = []
+    orig = pymacos.ray_hist
+
+    def spy(state):
+        calls.append(state)
+        return orig(state)
+    monkeypatch.setattr(pymacos, 'ray_hist', spy)
+    G = view.scene(geometry=True)
+    assert set(G) == {'E', 'h', 'clip_at'}
+    assert G['E'] and all(set(e) == {'k', 'kind', 'B', 'ctr'} for e in G['E'])
+    assert calls == ['on', 'off']
+    G2 = view.view_rx(geometry=True)
+    assert isinstance(G2, dict) and set(G2) == set(G)
+
+
+def test_13f_rays_skip_hidden_returns(sess):
+    """No vertex of a drawn ray (main or extra bundle) on a hidden Return; with returns=True some are.  The
+    Python form of MATLAB's test_view_rx_rays_skip_returns.  The code before had a vertex at each Return.
+    A Return's crossing that lies on another element or the source plane is left out of the test."""
+    sess.use('cass')
+    kr = _returns()
+    assert kr
+    P, ok, _ = _history()
+    R = np.vstack([P[:, ok[:, k], k].T for k in kr])
+    other = np.vstack([P[:, ok[:, k], k].T for k in range(P.shape[2]) if k not in kr])
+    S = np.vstack([R, other])
+    tol = 1e-9 * np.max(S.max(axis=0) - S.min(axis=0))
+    R = np.array([r for r in R if np.min(np.linalg.norm(other - r, axis=1)) > tol])
+    assert len(R)
+    cols = RAY_COLS + [np.array([0.15, 0.45, 0.80])]        # the last: the first extra bundle
+    hx = view._harvest()[1]
+
+    def polylines(**kw):
+        objs = view.scene(xtra_hist=[hx], **kw)['objs']
+        assert len(_ray_lines(objs, cols[-1:])) > 0              # the extra bundle is drawn
+        return [objs[i]['P'] for i in _ray_lines(objs, cols)]
+    V0 = polylines()
+    assert V0
+    for V in V0:
+        assert _count_on(V, R, tol) == 0
+    assert _count_on(np.vstack(polylines(returns=True)), R, tol) > 0
+
+
+def test_13g_ray_stopped_at_a_hidden_return(sess, tmp_path):
+    """A ray that a hidden Return stops is drawn to that Return.  Planted as MATLAB's
+    test_view_rx_ray_stopped_at_return: the exit pupil (element 5) given a circle of the median reach of its
+    crossings.  Without "the last reached point is always kept" these rays end at the secondary."""
+    sess.deck = None
+    n = pymacos.load(CASS)
+    assert pymacos.elt_info(5)['type'] == 'Return'
+    P, ok, _ = _history()
+    vp = np.asarray(pymacos.elt_vpt(5), float).ravel()
+    X = P[:, ok[:, 5], 5]
+    radius = float(np.median(np.hypot(X[0] - vp[0], X[1] - vp[1])))
+    assert pymacos.load(_plant('ExitPupil', radius, tmp_path, CASS)) == n
+    P, ok, st = _history()
+    stopped = (np.asarray(st['status']) == 1) & (np.asarray(st['fail_elt']) == 5)
+    assert np.count_nonzero(stopped) > 0
+    R4, R5 = P[:, stopped, 4].T, P[:, stopped, 5].T
+    tol = 1e-9 * np.linalg.norm(vp)
+    red = _red(view.scene())
+    assert red, 'stopped rays are drawn'
+    for o in red:
+        assert _count_on(o['P'][-1:], R5, tol) == 1                          # ends on the exit pupil
+        assert _count_on(o['P'][:-1], np.vstack([R4, R5]), tol) == 0         # no other vertex on a Return
+
+
+def test_13h_sun_blades():
+    """sun_blades_ (aperture type 9).  NOT a comparison with MATLAB: no type-9 outline is stored.  For r1 = 1,
+    r2 = 2, n = 6: 72 points, radius r1 at the blade corners, r2 at each blade's mid line, all between, and the
+    half blade straight.  For n < 2 or r2 <= r1: the circle r1.  The code before had no sun_blades_."""
+    P = view.sun_blades_(1.0, 2.0, 6)
+    assert P.shape == (2, 72)
+    r = np.hypot(P[0], P[1])
+    assert np.allclose(r[0::12], 1.0, atol=1e-12) and np.allclose(r[6::12], 2.0, atol=1e-12)
+    assert np.all(r >= 1 - 1e-12) and np.all(r <= 2 + 1e-12)
+    d = P[:, 1:7] - P[:, :1]
+    assert np.max(np.abs(d[0] * d[1, -1] - d[1] * d[0, -1])) < 1e-12        # corner to tip on one line
+    assert np.all((np.diff(r[:7]) > 0))
+    for n, r2 in ((1, 2.0), (6, 1.0), (6, 0.5)):
+        C = view.sun_blades_(1.0, r2, n)
+        assert C.shape == (2, 48) and np.allclose(np.hypot(C[0], C[1]), 1.0, atol=1e-12)
+
+
+def test_13i_in_polygon_counts_the_boundary():
+    """MATLAB inpolygon's rule, on a concave polygon: inside and on the boundary (edge, vertex) are True."""
+    px, py = [0.0, 2.0, 2.0, 1.0, 0.0], [0.0, 0.0, 2.0, 1.0, 2.0]
+    x = [1.0, 1.0, 2.0, 0.0, 1.5, 0.5, 1.0, 3.0, -1.0]
+    y = [0.5, 0.0, 1.0, 2.0, 1.5, 1.5, 1.5, 1.0, 0.0]
+    got = view._in_polygon(x, y, px, py)
+    assert got.tolist() == [True, True, True, True, True, True, False, False, False]
+
+
+def test_13j_width_ratio_of_a_one_point_footprint(sess, monkeypatch):
+    """A footprint that is one point (equal crossings) has no width: width_ratio is inf, as MATLAB's division
+    gives; a plain Python division raises ZeroDivisionError.  The geometry is the Cassegrain deck's, with each
+    element's crossings replaced by two equal points."""
+    sess.use('cass')
+    G = view.scene(geometry=True)
+    for e in G['E']:
+        e['B']['U'] = np.ones((2, 2))
+    monkeypatch.setattr(view, 'scene', lambda **kw: G)
+    T = view.view_check()
+    assert T and all(t['width_ratio'] == np.inf for t in T)
+
+
+def test_13k_outline_replaced_warns_every_time():
+    """Two scenes of the oversize deck in a child Python with no warning filter set warn twice, as MATLAB.  The
+    code before the module's 'always' filter warned once (Python shows a warning from one code line once)."""
+    code = ('import sys; sys.path.insert(0, {src!r})\n'
+            'import pymacos.macos as pymacos, pymacos.view as view\n'
+            'pymacos.init(256); pymacos.load({deck!r})\n'
+            'view.scene(); view.scene()\n').format(src=context.SRC, deck=str(DECKS['ap_oversize']))
+    env = {k: v for k, v in os.environ.items() if k not in ('MACOS_HOME', 'PYTHONWARNINGS')}
+    r = subprocess.run([sys.executable, '-c', code], cwd=HERE, env=env, capture_output=True, text=True,
+                       timeout=300)
+    assert r.returncode == 0, r.stderr
+    assert r.stderr.count('macos:view_rx:outlineReplaced') == 2, r.stderr
