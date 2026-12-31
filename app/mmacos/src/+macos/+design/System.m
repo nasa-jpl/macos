@@ -471,7 +471,9 @@ classdef System < handle
 
         function f = unit_factor_(~, unit, is_rot)
         %UNIT_FACTOR_  Multiply a value in UNIT by f to get SI
-        %   (radians for rotation, metres for translation).
+        %   (radians for rotation, metres for translation).  An empty UNIT
+        %   (a variable declared with none) is the bare SI unit.
+            if isempty(unit), f = 1; return; end
             if is_rot
                 switch lower(unit)
                     case {'', 'rad'}, f = 1;

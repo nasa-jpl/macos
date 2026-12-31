@@ -1,5 +1,7 @@
 # `tma_centered/` — centered (obscured) Korsch TMA: the A/B answer + the buildable folded variant
 
+**Order of the scripts:** run `tma_centered_fold_search.m` first, then `tma_centered_foldfp.m` (it needs the geometry file the search writes and stops with an error without it). `tma_centered.m` runs alone.
+
 The centered three-mirror anastigmat — concave M1, **convex** M2 on axis
 (central obscuration accepted), concave M3 behind the primary — versus its
 off-axis-section cousin, and then the packaging problem the coaxial form
