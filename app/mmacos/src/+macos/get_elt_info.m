@@ -3,8 +3,10 @@ function info = get_elt_info(k)
 %   info = macos.get_elt_info(K) queries element K of the loaded Rx:
 %     .elt_id     engine EltID code (see .type for the name)
 %     .type       element type name ('Reflector', 'Refractor', ...)
-%     .ap_type    aperture type code (0 None, 1 Circular, 2 Elliptical,
-%                 6 Hexagonal, 7 Polygonal, 8 Tapered_Polygonal, ...)
+%     .ap_type    aperture type code (0 None, 1 Circular, 2 Rectangular,
+%                 3 Tapered_Circular, 4 Elliptical, 5 Tapered_Elliptical,
+%                 6 Hexagonal, 7 Polygonal, 8 Tapered_Polygonal,
+%                 9 SunBlades)
 %     .ap_vec     6x1 ApVec as stored (Polygonal: (1:2) = polygon
 %                 centroid in the aperture frame, (3) = vertex count)
 %     .x_obs      3x1 aperture-frame x axis (global)

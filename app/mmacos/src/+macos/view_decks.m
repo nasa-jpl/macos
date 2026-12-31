@@ -304,21 +304,24 @@ txt = [sg(1 + (v(i) < 0)), ax(i)];
 end
 
 function [Pd, src] = measure_(nE, nm, d, nrm)
-%MEASURE_  The beam at each element of the loaded deck: rays with light (ok_pass and ok_trace at that element, as
-%   macos.view_rx finds its stopped rays), their crossings from the engine's ray-position history.
-clip = [];  okp = [];
-for k = 1:nE
-    tk = macos.trace(k);  rk = macos.get_ray_info(tk.nRays);
-    if isempty(clip), clip = zeros(tk.nRays, 1);  okp = false(tk.nRays, nE); end
-    f = clip == 0 & ~rk.ok_pass(:) & rk.ok_trace(:);
-    clip(f) = k;
-    okp(:, k) = rk.ok_pass(:) & rk.ok_trace(:);
-end
+%MEASURE_  The beam at each element of the loaded deck, from ONE full trace: the crossings from the engine's
+%   ray-position history, and the element whose aperture stopped each ray from the engine's own record of that trace
+%   (macos.get_ray_status, as macos.view_rx reads it).  The history holds for every element type, and a trace cannot
+%   be stepped to a Segment or a non-sequential element.  The stop record is the clipping element for a sequential
+%   element and for a Segment; a ray stopped inside a non-sequential group is recorded at the group's last element.
 macos.ray_hist('on');
 t = macos.trace();
 h = macos.ray_hist(t.nRays);
 macos.ray_hist('off');
-if size(okp, 1) ~= t.nRays, okp = true(t.nRays, nE);  clip = zeros(t.nRays, 1); end
+st = macos.get_ray_status(t.nRays);
+clip = zeros(t.nRays, 1);
+clip(st.status == 1) = double(st.fail_elt(st.status == 1));
+if any(clip > nE)
+    % the engine's end-of-trace stamp: the ray lost its light and no element was recorded for it (no case is known)
+    warning('macos:view_decks:stopNotRecorded', ...
+            'view_decks: %d stopped ray(s) have no recorded stopping element; they are counted as unstopped.', nnz(clip > nE));
+end
+lit = clip == 0;                                      % rays no aperture stops
 Pd = struct('k', {}, 'deck', {}, 'name', {}, 'type', {}, 'vpt', {}, 'ctr', {}, 'psi', {}, 'D', {}, 'beam_d', {}, ...
             'ap_d', {}, 'ap_kind', {}, 'filled', {}, 'off', {}, 'rays', {}, 'stopped', {}, 'perp', {});
 for k = 1:nE
@@ -332,8 +335,8 @@ for k = 1:nE
     ya = cross(ps, xa);
     rp = mmacos('elt_rpt', double(k), zeros(3, 1), 0, 1);  rp = rp(:);   % where the prescription has the beam land:
     if any(~isfinite(rp)), rp = vp; end                                   % the vertex, but for an off-axis section
-    m = h.ok(:, k + 1) & okp(:, k);                   % the rays with light AFTER this part's aperture
-    if k == 1, came = h.ok(:, 2) & h.ok(:, 1); else, came = h.ok(:, k + 1) & okp(:, k - 1); end   % ... and those that ARRIVE
+    m = h.ok(:, k + 1) & (lit | clip > k);            % the rays with light AFTER this part's aperture
+    came = h.ok(:, k + 1) & (lit | clip >= k);        % ... and those that ARRIVE with light
     Q = reshape(h.P(:, m, k + 1), 3, []);
     A = reshape(h.P(:, came, k + 1), 3, []);
     r = struct('k', k, 'deck', d, 'name', nm{k}, 'type', info.type, 'vpt', vp, 'ctr', vp, 'psi', ps, 'D', NaN, ...
