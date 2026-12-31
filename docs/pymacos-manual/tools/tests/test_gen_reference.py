@@ -271,6 +271,11 @@ def test_real_macos_every_public_function_once():
     assert len(set(listed)) == len(listed)
     assert not re.findall(r"^macos\._", out, re.M)
     classes = re.findall(r"^class ([A-Za-z]\w*)", MACOS, re.M)
+    # view.py's own public classes are listed too (its __all__ names them): the warning OutlineReplaced
+    view = (gr.PYMACOS / "view.py").read_text()
+    view_all = re.findall(r"'(\w+)'", view.split("__all__", 1)[1].split("]", 1)[0])
+    classes += [c for c in re.findall(r"^class ([A-Za-z]\w*)", view, re.M) if c in view_all]
+    assert "OutlineReplaced" in classes
     assert sorted(re.findall(r"^class (\w+)$", out, re.M)) == sorted(classes)
     macos_entries = [e for e in entries(out)]
     assert len(macos_entries) >= len(names) + len(classes)
@@ -747,7 +752,7 @@ def test_real_design_part_is_appended_and_leaves_the_first_part_alone():
     assert len(a) < len(b)
     assert a[:4] == b[:4] and a[5:-1] == b[5:len(a) - 1]         # only the opening paragraph (line 5) differs
     assert b[len(a) - 1] == "" and b[len(a)] == "### The design layer (pymacos.design)"
-    assert "155 functions and 3 classes" in b[4]
+    assert "156 functions and 4 classes" in b[4]
 
 
 def test_real_main_design_list_writes_the_list(tmp_path, monkeypatch):

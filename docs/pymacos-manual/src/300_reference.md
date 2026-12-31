@@ -2,7 +2,7 @@
 
 ## SECTION 11: Reference
 
-This section is generated from the docstrings of `macos.py`, `toolbox.py` and `view.py` in `app/pymacos/src/pymacos`. It lists 155 functions and 3 classes. The groups follow the section comments of `macos.py`; `tools/reference_groups.txt` sorts the functions those comments leave in one large group. In a session, `help(pymacos.macos.<name>)` for the macos functions, `help(pymacos.toolbox.<name>)` for the toolbox ones and `help(pymacos.view.<name>)` for the view ones prints the same text. A second part, The design layer (`pymacos.design`), follows these groups.
+This section is generated from the docstrings of `macos.py`, `toolbox.py` and `view.py` in `app/pymacos/src/pymacos`. It lists 156 functions and 4 classes. The groups follow the section comments of `macos.py`; `tools/reference_groups.txt` sorts the functions those comments leave in one large group. In a session, `help(pymacos.macos.<name>)` for the macos functions, `help(pymacos.toolbox.<name>)` for the toolbox ones and `help(pymacos.view.<name>)` for the view ones prints the same text. A second part, The design layer (`pymacos.design`), follows these groups.
 
 ### Session and Rx File
 
@@ -4082,6 +4082,15 @@ Examples:
 
 ### view
 
+#### OutlineReplaced
+
+```python
+class OutlineReplaced
+```
+
+view\_rx.m 232-244 (\`\`macos:view\_rx:outlineReplaced\`\`): an element\'s declared outline lies off its
+surface and the ray footprint hull is drawn in its place.
+
 #### camera
 
 ```python
@@ -4132,20 +4141,54 @@ stable, so items of equal depth keep MATLAB\'s creation order (the later one on 
 view.scene(**opts)
 ```
 
-Port of \`\`view\_rx.m\`\` lines 87-437 up to the drawing calls.
+Port of \`\`view\_rx.m\`\` lines 140-523 up to the drawing calls.
 
 ```text
 Options are view_rx's name-value pairs as keywords (``bundle``, ``nrings``, ``nspokes``,
 ``nrays``, ``bodies``, ``glass``, ``section_up``, ``thick_frac``, ``ray_color``,
 ``vignetted_color``, ``xtra_hist``, ``xtra_color``, ``show``, ``elts``, ``hide``,
-``returns``, ``labels``, ``met``, ``view``, ``title``, and ``bundle_basis=(u1, u2)``, the bundle's
-axes in the source plane; see :func:`pick_bundle_`); ``ax``, ``save`` and ``visible`` are
-accepted and ignored here.  Raises RuntimeError when no prescription is loaded.
+``returns``, ``labels``, ``label_by``, ``names``, ``met``, ``view``, ``title``, ``geometry``, and
+``bundle_basis=(u1, u2)``, the bundle's axes in the source plane; see :func:`pick_bundle_`);
+``ax``, ``save`` and ``visible`` are accepted and ignored here.  Raises RuntimeError when no
+prescription is loaded.
+
+``returns`` (default False): when False, Return elements are not drawn and the drawn rays have no
+vertex on them (a ray's last reached point is always kept).  ``label_by`` is ``'number'`` (E<k>) or
+``'name'`` (``names[k-1]``, E<k> where that is empty).  ``names`` holds one element name per element
+in element order; another length raises ValueError (``macos:view_rx:namesLength``).
+
+Warns :class:`OutlineReplaced` when a declared outline lies off its surface and the footprint hull
+is drawn instead.
+
+``geometry=True``: no drawing objects are made; returns ``dict(E, h, clip_at)`` in place of the
+scene: the elements to be drawn (``k``, ``kind``, ``B`` = :func:`elt_geom_`'s dict, ``ctr``), the
+ray history and the stopping element of each ray (0 = none).
 
 Engine: traces to every element (1-based), then once with the ray history on; leaves the
 history off and the trace marked modified.
 
 Returns the scene dict (see the module docstring).
+```
+
+#### view\_check
+
+```python
+view.view_check(names=())
+```
+
+Port of \`\`view\_check.m\`\` (lines 1-84): test the outlines :func:\`view\_rx\` draws against the rays of
+the LOADED prescription; nothing is drawn.  \`\`names\`\` is as for :func:\`scene\`.
+
+```text
+Returns a list of dicts, one for each element ``view_rx`` draws with its default options: ``k``,
+``name`` (``names[k-1]``, else ''), ``type``, ``ap_type``, ``n_pass`` (rays reaching the element and
+not stopped at it), ``inside`` (share of those inside the outline), ``n_stopped_here``,
+``stopped_inside`` (share of those inside), ``offset`` (distance of the outline's center from the
+passed rays' center, in outline half-widths), ``width_ratio`` (outline width over footprint width),
+``replaced``.  A share or distance with no ray to measure is nan.
+
+For ``inside`` a circle's or ellipse's 48-sided polygon is grown about its center by
+1/cos(pi/48), to circumscribe the curve; for ``stopped_inside`` it is taken as drawn.
 ```
 
 #### render
@@ -4179,6 +4222,8 @@ Keyword options are MATLAB's name-value pairs (see :func:`scene`), plus ``ax`` (
 axes to draw into instead of a new 980 x 640 px figure), ``save`` (a PNG path, written at 150
 dpi) and ``visible`` (accepted, ignored).  ``view=(az, el)`` is MATLAB's ``view``.  Returns
 the matplotlib Figure.
+
+With ``geometry=True`` no figure is made and :func:`scene`'s geometry dict is returned.
 
 Engine: traces (see :func:`scene`); leaves the ray history off.
 ```

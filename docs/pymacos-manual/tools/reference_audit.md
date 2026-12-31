@@ -2,7 +2,7 @@
 
 # Weak docstrings of pymacos
 
-Functions listed: 155. Functions with at least one finding: 5. Findings per rule: none 0, one-line 1, param 4, returns 2.
+Functions listed: 156. Functions with at least one finding: 5. Findings per rule: none 0, one-line 1, param 4, returns 2.
 
 | rule | meaning |
 |---|---|
@@ -13,11 +13,11 @@ Functions listed: 155. Functions with at least one finding: 5. Findings per rule
 
 | file | function | line | rules | detail |
 |---|---|---|---|---|
-| view.py | `screen_axes` | 188 | param | param: cam |
-| view.py | `scene_size` | 202 | one-line, returns |  |
-| view.py | `paint_order` | 262 | param, returns | param: sc, cam |
-| view.py | `render` | 1171 | param | param: sc |
-| view.py | `view_std` | 1364 | param | param: title |
+| view.py | `screen_axes` | 206 | param | param: cam |
+| view.py | `scene_size` | 220 | one-line, returns |  |
+| view.py | `paint_order` | 280 | param, returns | param: sc, cam |
+| view.py | `render` | 1387 | param | param: sc |
+| view.py | `view_std` | 1584 | param | param: title |
 
 ## The design layer (pymacos.design)
 
