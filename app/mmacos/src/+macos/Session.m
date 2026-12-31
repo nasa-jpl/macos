@@ -368,6 +368,7 @@ classdef Session < handle
         function b = draw_rays3d(obj, varargin), b = macos.draw_rays3d(varargin{:}); end
         function fig = view_rx(obj, varargin),   fig = macos.view_rx(varargin{:});  end
         function fig = view_std(obj, varargin),  fig = macos.view_std(varargin{:}); end
+        function T = view_check(obj, varargin),  T = macos.view_check(varargin{:}); end
 
         % --- Diffraction post-processing ------------------------------
         function apodize_complex(obj, srf, mask), macos.apodize_complex(srf, mask); end
