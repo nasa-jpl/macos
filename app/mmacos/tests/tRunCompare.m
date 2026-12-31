@@ -125,6 +125,14 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyGreaterThan(min([T(~is_aft).w_rms_t]), 0, ...
                 'every optic poke must move the wavefront');
             tc.verifyLessThan(max([T(~is_aft).w_rel]), 0.05);
+            % the fixture's harvests held the file's exit pupil (reset_xp
+            % false), so the runner leaves it too, and its baseline map
+            % repeats the harvest's nominal one
+            tc.verifyEqual(art.exit_pupil, 'file');
+            tc.verifyLessThan(art.baseline_vs_harvest_nm(1), 1e-3, ...
+                'engine baseline vs the harvest''s nominal map, nm rms');
+            tc.verifySubstring(fileread(art.report), ...
+                'exit pupil: the prescription''s own; engine baseline less');
             tc.verifyTrue(all(isnan([T(is_aft).w_rel])), ...
                 'FPA pokes must hit the null-response floor');
             % (3) METcalc: beams respond and match dldx*poke
@@ -216,6 +224,56 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyEqual(oxm.opd_ref, 'mean');
         end
 
+        function test_runners_place_the_exit_pupil_of_a_finder_harvest(tc)
+            % A harvest made with reset_xp reads on the sphere the finder
+            % places.  Both runners must put the engine on that sphere before
+            % their baseline trace: their baseline map then repeats the
+            % harvest's nominal map.  The fixture deck declares no stop, so
+            % the harvest is given one, and the runners re-issue the stop the
+            % harvest recorded.
+            M = load(tc.met5.mat);
+            m = macos.Session(512);
+            oxf = macos.dw_dx_multi(m, char(tc.met5.met_in), ...
+                'field_x_rad', 1e-4, 'field_y_rad', 1e-4, ...
+                'grid', '1x1', 'fp_mode', 'none', 'ngridpts', 15, ...
+                'reset_xp', true, 'stop_obj_pos', [0 0 0]);
+            tc.assertTrue(islogical(oxf.reset_xp) && oxf.reset_xp, ...
+                'the finder must have moved the exit pupil of this fixture');
+            tc.assertEqual(oxf.stop_obj_pos(:).', [0 0 0]);
+            % the file's sphere is another one: the frozen harvest's nominal
+            % map (tc.ox) is not this one's
+            mk = logical(oxf.per_field_mask_2d{1}) & logical(tc.ox.per_field_mask_2d{1});
+            dF = (oxf.per_field_w_nom_2d{1}(mk) - tc.ox.per_field_w_nom_2d{1}(mk)) ...
+                * oxf.cbm * 1e9;                      % nm
+            dF = sqrt(mean((dF - mean(dF)).^2));
+            art = run_compare(fullfile(tc.wd, 'pie.in'), ...
+                'hx', fullfile(tc.wd, 'pieHx.m'), 'jac', oxf, ...
+                'met', M, 'channels', "x", 'bodies', [1 2 8], ...
+                'dofs', [2 6], 'dwell', 0, 'visible', false, ...
+                'gif', false, 'ngridpts', 15, 'verbose', false, ...
+                'out_dir', tc.wd, 'name', 'xpf');
+            tc.verifyEqual(art.exit_pupil, 'finder');
+            tc.verifySubstring(fileread(art.report), ...
+                'exit pupil: placed by the finder, as in the harvest');
+            tc.verifyLessThan(art.baseline_vs_harvest_nm(1), 1e-3 * dF, ...
+                sprintf('baseline vs harvest %.3g nm; file vs finder sphere %.3g nm', ...
+                art.baseline_vs_harvest_nm(1), dF));
+            tc.verifyLessThan(max([art.table.w_rel]), 0.05);
+            nb = numel(M.bodies);
+            ts = struct('dt', 2);
+            ts.x = zeros(6*nb, 2);
+            ts.x(12, :) = 5e-6;                   % Seg 2 Tz: 5 um (SI)
+            a = run_simulator(fullfile(tc.wd, 'pie.in'), ...
+                'hx', fullfile(tc.wd, 'pieHx.m'), 'met', M, 'ts', ts, ...
+                'npix', 32, 'psf_crop', 32, 'dwell', 0, 'gif', false, ...
+                'ngridpts', 15, 'visible', false, 'verbose', false, ...
+                'out_dir', tc.wd, 'jac', struct('ox', oxf), 'name', 'xpf_sim');
+            tc.verifyEqual(a.exit_pupil, 'finder');
+            tc.verifyLessThan(a.baseline_vs_harvest_nm(1), 1e-3 * dF);
+            tc.verifyLessThan(a.rms_wfe_corr(2), 0.2 * a.rms_wfe_unc(2), ...
+                'the control loop bites');
+        end
+
         function test_simulator_chief_equals_mean_harvest(tc)
             % PLAN 1.2 (www), ruled 2026-10-27 (piston removal is essential
             % in an imager analysis): a chief-referenced harvest carries the
@@ -299,31 +357,50 @@ classdef tRunCompare < matlab.unittest.TestCase
                     'ngridpts', 15, 'optimize', false, 'mc', 0, 'verbose', false, ...
                     'out_dir', tc.wd, 'name', "pf_" + r{k});
             end
-            for f = ["prior", "edge", "met", "edge_met", "wem", "wem_dt", "floor_frac_dt"]
+            for f = ["prior", "edge", "met", "edge_met", "wem", "wem_tilt", ...
+                     "wem_dt", "prior_tilt", "prior_dt", "floor_frac_dt"]
                 tc.verifyEqual(a{1}.merits.(f), a{2}.merits.(f), 'RelTol', 1e-6, char(f));
             end
-            % the tilt WEM is a numerical zero on this fixture (8e-14 against
-            % a WEM of 1.2e3): a bound, not a match -- before the fix the
-            % chief harvest's per-field piston read 649 here
+            % the split is the pupil one on both harvests, it is orthogonal
+            % (full^2 = tilt^2 + non-tilt^2), and the tilt part is there: a
+            % rigid-body poke tilts the wavefront.  (While the split fell
+            % back to piston-only on every real harvest the tilt WEM read a
+            % numerical zero here, and this test held it to that.)
             for k = 1:2
-                tc.verifyLessThan(abs(a{k}.merits.wem_tilt), 1e-9 * a{k}.merits.wem, ...
-                    sprintf('wem_tilt (%s harvest)', r{k}));
+                mt = a{k}.merits;  tag = sprintf('(%s harvest)', r{k});
+                tc.verifyEqual(mt.tilt_split, 'pupil', tag);
+                tc.verifyEqual(mt.wem^2, mt.wem_tilt^2 + mt.wem_dt^2, ...
+                    'RelTol', 1e-9, tag);
+                tc.verifyEqual(mt.prior^2, mt.prior_tilt^2 + mt.prior_dt^2, ...
+                    'RelTol', 1e-9, tag);
+                tc.verifyGreaterThan(mt.prior_tilt, 0, tag);
+                tc.verifyGreaterThan(mt.wem_tilt, 0, tag);
             end
         end
 
         function test_met_tilt_split_is_reported(tc)
             % run_met records how it split tilt from non-tilt.  This class's
-            % harvest has finite nominal-map pixels over the whole canvas, so
-            % their count does not match the Jacobian rows: the split falls
-            % back to piston-only removal, and says so (warning + merits).
-            tc.verifyWarning(@() run_met(fullfile(tc.wd, 'pie.in'), ...
-                'hx', fullfile(tc.wd, 'pieHx.m'), ...
-                'jac', tc.harvest_('mean', '3x3'), ...
+            % harvest is a real one: its nominal maps read 0, not NaN, where
+            % no ray lands, so the pixels come from its valid-ray masks.  The
+            % split is then the pupil one, with no fallback warning (the
+            % warning is made an error here, so a fallback fails the test).
+            ws = warning('error', 'run_met:detiltFallback');
+            restore = onCleanup(@() warning(ws));
+            jac = tc.harvest_('mean', '3x3');
+            for f = 1:numel(jac.per_field_dwdx)
+                tc.assertLessThan(nnz(jac.per_field_mask_2d{f}), ...
+                    numel(jac.per_field_w_nom_2d{f}), ...
+                    'the fixture''s pupil must not fill its canvas');
+                tc.assertEqual(nnz(jac.per_field_mask_2d{f}), ...
+                    size(jac.per_field_dwdx{f}, 1));
+            end
+            run_met(fullfile(tc.wd, 'pie.in'), ...
+                'hx', fullfile(tc.wd, 'pieHx.m'), 'jac', jac, ...
                 'hub', 8, 'r_extra', 100, 'min_sep', 30, ...
                 'ngridpts', 15, 'optimize', false, 'mc', 0, 'verbose', false, ...
-                'out_dir', tc.wd, 'name', 'tilt_split'), 'run_met:detiltFallback');
+                'out_dir', tc.wd, 'name', 'tilt_split');
             S = load(fullfile(tc.wd, 'tilt_split_met.mat'), 'merits');
-            tc.verifyEqual(S.merits.tilt_split, 'piston-only');
+            tc.verifyEqual(S.merits.tilt_split, 'pupil');
         end
 
         function test_base_and_legacy_si_jac_compare_identically(tc)
@@ -520,6 +597,24 @@ classdef tRunCompare < matlab.unittest.TestCase
             tc.verifyEqual(art.strehl_corr(1), art.strehl_unc(1));
             tc.verifyLessThan(art.strehl_corr(1), 1);
             tc.verifyGreaterThan(art.strehl_bb(2), 0);
+            % each rms is one map's and has its peak to valley beside it,
+            % over the same rays and in the same unit (nm): a map with its
+            % mean removed has PV > rms, and at t=0 the two legs are one map
+            tc.verifySize(art.pv_wfe_unc, size(art.rms_wfe_unc));
+            tc.verifySize(art.pv_wfe_corr, size(art.rms_wfe_corr));
+            tc.verifyGreaterThan(art.pv_wfe_unc, art.rms_wfe_unc);
+            tc.verifyGreaterThan(art.pv_wfe_corr, art.rms_wfe_corr);
+            tc.verifyLessThan(art.pv_wfe_corr, 50 * art.rms_wfe_corr, ...
+                'a PV in another unit, or of another map');
+            tc.verifyEqual(art.pv_wfe_corr(1), art.pv_wfe_unc(1));
+            tc.verifyEqual([art.table.pv_corr_nm], art.pv_wfe_corr);
+            tc.verifyEqual([art.table.pv_unc_nm], art.pv_wfe_unc);
+            tc.verifyEqual(art.exit_pupil, 'file');   % reset_xp false harvests
+            tc.verifyLessThan(art.baseline_vs_harvest_nm(1), 1e-3);
+            txt = fileread(art.report);
+            tc.verifySubstring(txt, 'rms_unc(nm)  pv_unc(nm) rms_corr(nm) pv_corr(nm)');
+            tc.verifyNotEmpty(regexp(txt, ...
+                'final: rms WFE \S+ nm \(PV \S+\) uncorrected vs \S+ nm \(PV \S+\) corrected', 'once'));
             % corrected-leg engine vs linear on the MIXED state:
             % superposition of the validated columns (the residual
             % after control is small, so compare where the response is

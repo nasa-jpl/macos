@@ -11,12 +11,16 @@
        plate-scale EFL at the field point 71.97 m (system EFL 71.98 m) | f/# at M1 1.75 | f/# at FP 17.99
        plate scale 348.9 um/arcsec | lambda/D 25.78 mas
      -- field performance (RMS WFE about the field center) --
-       bias +2.0' |    field       raw     -tilt    Strehl
-              center     0.001     0.001     1.000
-          0.25' ring     0.001     0.001     1.000
-          0.50' ring     0.004     0.004     0.999
-          1.00' ring     0.016     0.016     0.989
-          2.00' ring     0.067     0.067     0.837
+       bias +2.0' |    field       raw        PV     -tilt        PV    Strehl
+              center     0.001     0.003     0.001     0.003     1.000
+          0.25' ring     0.001     0.004     0.001     0.004     1.000
+          0.50' ring     0.004     0.016     0.004     0.015     0.999
+          1.00' ring     0.016     0.062     0.016     0.062     0.989
+          2.00' ring     0.067     0.255     0.067     0.251     0.837
+       (waves; the wavefront on the exit pupil's reference sphere, centered on each
+        field's chief ray.  raw: mean removed; -tilt: mean and tilt removed.  PV: the
+        peak to valley over the same rays as the rms to its left.  A ring's row is
+        its worst point by that rms.)
        (Strehl = far-field peak / unaberrated-aperture peak, exact coherent sum over the
         EP-referenced OPD, tilt removed; worst ring point.  PSF products: INT at the FP.)
      -- focal plane --

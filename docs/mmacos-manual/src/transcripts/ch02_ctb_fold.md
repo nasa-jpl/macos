@@ -7,7 +7,7 @@
        DM2   1168 of 1185 rays, beam radius  10.78 mm
        Lyot  1168 of 1185 rays, beam radius   4.04 mm
        FPA   1168 of 1185 rays, beam radius   0.04 mm
-       FPA rms wavefront 0.0495 waves (unfolded 0.0495); lambda/D at the FPM 31.6 um (unfolded 31.6)
+       FPA rms path difference 0.0495 waves (unfolded 0.0495), peak to valley 0.2225 (unfolded 0.2216); lambda/D at the FPM 31.6 um (unfolded 31.6)
        AOI (deg): F0 4.0 OAP1 5.0 DM1 5.0 DM2 5.0 OAP2 5.0 OAP3 5.0 OAP4 5.0 OAP5 5.0 OAP6 5.0 OAP7 5.0 OAP8 5.0
        walk at 10": DM2 4.514 mm (unfolded 4.541, -0.58 %); rays DM2 1168..1168, FPA 1168..1168
        envelope: the telescope's own hardware union 4.996 m = 1.25 x D, gate radius 2.498 m; CTB bodies to r = 2.266 m, margin +0.232 m

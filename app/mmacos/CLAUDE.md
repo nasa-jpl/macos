@@ -1253,9 +1253,12 @@ stage.  Gotchas:
   whatever the deck's BaseUnits: the harvest's OPD numerator (BaseUnits) is
   converted on load by the harvest's `cbm` (`run_met:unitsMismatch` if the
   deck's differs).  `run_simulator`'s Strehl takes the wavelength in meters
-  from WaveUnits (`macos.sys_units`), not from `cbm`.  The tilt split falls
-  back to piston-only removal when the nominal map's finite pixels do not
-  match the Jacobian rows; it warns `run_met:detiltFallback`, prints a
+  from WaveUnits (`macos.sys_units`), not from `cbm`.  The tilt split takes
+  one pixel per Jacobian row from the harvest's valid-ray mask
+  (`per_field_indx`), and falls back to piston-only removal when that count
+  does not match the rows (until 2026-12-25 it counted the nominal map's
+  finite pixels, the whole canvas, and so fell back on every real harvest);
+  it warns `run_met:detiltFallback`, prints a
   `tilt split:` report line and records `merits.tilt_split` (`'pupil'` |
   `'piston-only'` | `'unavailable'`).  A
   table row with `Cov = full` or `psd` carries no matrix: it warns

@@ -8,6 +8,9 @@ function diag = wfe_field_diag(t, F, opts)
 %     .rms_tilt   after removing piston+tip/tilt   (waves)
 %     .rms_focus  after also removing defocus      (waves)
 %     .rms_astig  after also removing astigmatism  (waves)
+%     .pv_raw .pv_tilt .pv_focus .pv_astig
+%                 the peak to valley (max - min) of the same residual,
+%                 over the same rays as the rms of that name  (waves)
 %     .z4         fitted defocus coefficient       (m)
 %     .z56        fitted astig coefficients [Z5 Z6](m)
 %
@@ -50,6 +53,7 @@ function diag = wfe_field_diag(t, F, opts)
     if lam <= 0, lam = t.spec.wavelength; end
     nF = size(F,1);
     z = zeros(nF,4);  z4 = zeros(nF,1);  z56 = zeros(nF,2);
+    pv = zeros(nF,4);                                    % beside each rms
     for j = 1:nF
         [W, M] = t.wavefront('field', F(j,:));          % exit pupil, FEX
         [ny,nx] = size(W);
@@ -57,6 +61,7 @@ function diag = wfe_field_diag(t, F, opts)
         m = M & isfinite(W) & (abs(W) < 1e30);          % 9.9999e36 = the
         if nnz(m) < 6                                    % all-lost sentinel
             z(j,:) = NaN;  z4(j) = NaN;  z56(j,:) = NaN; % field loses all
+            pv(j,:) = NaN;
             continue                                     % rays: report NaN,
         end                                              % don't crash
         x = X(m); y = Y(m); w = W(m);
@@ -66,13 +71,17 @@ function diag = wfe_field_diag(t, F, opts)
         B_f = [B_t, (2*(x.^2+y.^2)-1)];                  % + defocus
         B_a = [B_f, (x.^2-y.^2), (2*x.*y)];              % + astig
         c_t = B_t\w;  c_f = B_f\w;  c_a = B_a\w;
-        z(j,:)   = [std(w), std(w-B_t*c_t), std(w-B_f*c_f), std(w-B_a*c_a)];
+        res = [w, w-B_t*c_t, w-B_f*c_f, w-B_a*c_a];       % the four residuals
+        z(j,:)   = std(res, 0, 1);
+        pv(j,:)  = max(res, [], 1) - min(res, [], 1);
         z4(j)    = c_f(4);
         z56(j,:) = c_a(5:6).';
     end
     diag = struct('fields',F, 'lambda',lam, ...
                   'rms_raw',  z(:,1)/lam, 'rms_tilt', z(:,2)/lam, ...
                   'rms_focus',z(:,3)/lam, 'rms_astig',z(:,4)/lam, ...
+                  'pv_raw',   pv(:,1)/lam, 'pv_tilt', pv(:,2)/lam, ...
+                  'pv_focus', pv(:,3)/lam, 'pv_astig',pv(:,4)/lam, ...
                   'z4',z4, 'z56',z56);
     if ~opts.quiet
         fprintf('\n field(arcmin x,y)     raw    -tilt   -focus  -astig   Z4(nm)  |Z5,6|(nm)\n');

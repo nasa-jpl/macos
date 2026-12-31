@@ -85,7 +85,8 @@ for j = 1:numel(ie)
     if j == numel(ie), npF = nnz(okk); nR = s.nRays; end
 end
 macos.trace(nF);  W = macos.opd();  M = macos.opd_mask();
-wfe = std(W(M)) / (P.WAVLEN*mm);
+wfe = std(W(M)) / (P.WAVLEN*mm);                 % rms path difference at the detector, waves
+pvw = (max(W(M)) - min(W(M))) / (P.WAVLEN*mm);   % its peak to valley, same rays
 
 % ---- the pupil walk across the coronagraph's field ---------------------------------------------
 RS = [EDGE_LD*ld 0.5 1 3 10 30 60];                            % ring radii, arcsec
@@ -103,7 +104,7 @@ Pc = ctb_template_params();
 Kc = struct('dm1_m', LDM1, 'fno', fno, 'sign0', -1, 'model', 256);   % case C in the chapter's zigzag (first turn -)
 Rc = ctb_fold_build(tel, fullfile(work, 'libC'), Pc, Kc);
 Mc = ctb_fold_measure(Rc, 'holes', holes, 'leg_from', 3, 'ring_as', Q.ring_as, 'clear_as', Q.clear_as, 'quiet', true);
-assert(Mc.rays(end) == npF && abs(Mc.wfe_waves - wfe) < 1e-6, 'ch02b: the library''s case C is not the hand build''s');
+assert(Mc.rays(end) == npF && abs(Mc.wfe_waves - wfe) < 1e-6 && abs(Mc.pv_waves - pvw) < 1e-6, 'ch02b: the library''s case C is not the hand build''s');
 Kp = struct('fold0_m', rp.fold_m, 'fold0_tilt_deg', rp.tilt_deg, 'plane_deg', Q.plane_deg, 'sign0', rp.sign, ...
             'flip_at', rp.flip_at, 'relay_scale', rp.scale, 'dm1_m', LDM1, 'fno', fno, 'model', 256);
 Rf = ctb_fold_build(tel, fullfile(work, 'fold'), Pc, Kp);
@@ -143,7 +144,7 @@ t(end+1) = sprintf('   the telescope stop images %.4f m after OAP1 (first order 
                    s_img, fOAP1*(fOAP1 + xpd)/xpd, P.L_DM2*mm);
 t = [t, row];
 t(end+1) = sprintf('   DM1 beam %.2f x %.2f mm on the %d-actuator grid (%.3f mm across, pitch %.3f mm; mirror clear aperture %.1f mm)', ell, nact, beamd, pitch/mm, 2*P.R_DM);
-t(end+1) = sprintf('   FPA rms wavefront %.4f waves at %.0f nm', wfe, P.WAVLEN*1e6);
+t(end+1) = sprintf('   FPA rms path difference %.4f waves at %.0f nm, peak to valley %.4f (a trace to the detector: not the wavefront at a pupil)', wfe, P.WAVLEN*1e6, pvw);
 t(end+1) = "";
 t(end+1) = "pupil walk, 8 field points per ring about the field center (max footprint-centroid walk)";
 t(end+1) = "   ring      DM1 mm  /r_pup   DM2 mm  /r_pup  /pitch   rays DM2      rays FPA";
@@ -162,7 +163,7 @@ t(end+1) = sprintf('   unfolded (case C, the library''s build): CTB bodies to r 
 for j = 1:numel(Mf.stations)
     t(end+1) = sprintf('   %-5s %4d of %4d rays, beam radius %6.2f mm', Mf.stations{j}, Mf.rays(j), Mf.nrays, Mf.beam_r(j)*1e3); %#ok<AGROW>
 end
-t(end+1) = sprintf('   FPA rms wavefront %.4f waves (unfolded %.4f); lambda/D at the FPM %.1f um (unfolded %.1f)', Mf.wfe_waves, Mc.wfe_waves, Rf.lamD_fpm_um, Rc.lamD_fpm_um);
+t(end+1) = sprintf('   FPA rms path difference %.4f waves (unfolded %.4f), peak to valley %.4f (unfolded %.4f); lambda/D at the FPM %.1f um (unfolded %.1f)', Mf.wfe_waves, Mc.wfe_waves, Mf.pv_waves, Mc.pv_waves, Rf.lamD_fpm_um, Rc.lamD_fpm_um);
 a = "   AOI (deg):";  for k = 1:numel(Mf.aoi), a = a + sprintf(' %s %.1f', Mf.aoi(k).name, Mf.aoi(k).aoi_deg); end;  t(end+1) = a;
 t(end+1) = sprintf('   walk at %g": DM2 %.3f mm (unfolded %.3f, %+.2f %%); rays DM2 %d..%d, FPA %d..%d', Q.ring_as, Mf.walk.dm2_m*1e3, Mc.walk.dm2_m*1e3, 100*wdev, Mf.walk.rays_dm2, Mf.walk.rays_fpa);
 t(end+1) = sprintf('   envelope: the telescope''s own hardware union %.3f m = %.2f x D, gate radius %.3f m; CTB bodies to r = %.3f m, margin %+.3f m', sh.D, sh.D/Dtel, Rgate, Mf.shroud.ctb_max_r, margin);
@@ -187,6 +188,7 @@ mm_pin('ch02_ctb_rays',    nR,         'sig5', sprintf('%d', nR));
 mm_pin('ch02_ctb_ell_a',   ell(1),     'sig5', sprintf('%.1f', ell(1)));
 mm_pin('ch02_ctb_ell_b',   ell(2),     'sig5', sprintf('%.1f', ell(2)));
 mm_pin('ch02_ctb_wfe',     wfe,        'sig5', sprintf('%.4f waves', wfe));
+mm_pin('ch02_ctb_pv',      pvw,        'sig5', sprintf('%.4f waves', pvw));
 mm_pin('ch02_ctb_edge',    EDGE_LD*ld, 'sig5', sprintf('%.2f″', EDGE_LD*ld));
 mm_pin('ch02_ctb_w2_edge', wk.walk(1,2)/pitch, 'sig5', sprintf('%.2f', wk.walk(1,2)/pitch));
 mm_pin('ch02_ctb_w1_edge', wk.walk(1,1)*1e3,   'sig5', sprintf('%.1f µm', wk.walk(1,1)*1e6));   % mm in the pin file; shown in micrometres (0.4 µm read "0.000 mm")
@@ -199,6 +201,7 @@ mm_pin('ch02_fold_f0_m',   rp.fold_m,  'sig5', sprintf('%.2f m', rp.fold_m));
 mm_pin('ch02_fold_f0_aoi', rp.tilt_deg/2, 'sig5', sprintf('%.0f°', rp.tilt_deg/2));
 mm_pin('ch02_fold_rays',   Mf.rays(end), 'sig5', sprintf('%d', Mf.rays(end)));
 mm_pin('ch02_fold_wfe',    Mf.wfe_waves, 'sig5', sprintf('%.4f waves', Mf.wfe_waves));
+mm_pin('ch02_fold_pv',     Mf.pv_waves,  'sig5', sprintf('%.4f waves', Mf.pv_waves));
 mm_pin('ch02_fold_wfe_dev', Mf.wfe_waves - Mc.wfe_waves, sprintf('abs:%g', Q.wfe_tol_waves), sprintf('< %g waves', Q.wfe_tol_waves));
 mm_pin('ch02_fold_walk10', Mf.walk.dm2_m*1e3, 'sig5', sprintf('%.2f mm', Mf.walk.dm2_m*1e3));
 mm_pin('ch02_fold_walk_dev', wdev,     'abs:0.01', '< 1 %');

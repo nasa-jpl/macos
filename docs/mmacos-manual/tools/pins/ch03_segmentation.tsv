@@ -11,3 +11,9 @@ ch03_hex2_src	9876	sig5	9876
 ch03_hex2_clip	0	sig5	0
 ch03_reload_nelt	17	sig5	17
 ch03_reload_pass	11950	sig5	11950
+ch03_wavefront_pie_rms_nm	19.785225855604427	printed	19.785
+ch03_wavefront_pie_pv_nm	78.612814036205236	printed	78.613
+ch03_wavefront_pie_nrays	11950	sig5	11950
+ch03_wavefront_hex2_rms_nm	17.122800032823317	printed	17.123
+ch03_wavefront_hex2_pv_nm	77.923786534483952	printed	77.924
+ch03_wavefront_hex2_nrays	9698	sig5	9698

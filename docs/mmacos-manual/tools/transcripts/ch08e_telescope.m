@@ -105,6 +105,22 @@ mm_pin('ch08_tel_blocker',   c.lyot_pick,     'sig5', sprintf('%.2f', c.lyot_pic
 mm_pin('ch08_tel_lyot',      c.contrast_lyot, 'sig5', e2(c.contrast_lyot));
 mm_pin('ch08_tel_thr',       100*(1 - (c.lyot_pick/0.5)^2), 'sig5', sprintf('%.0f %%', 100*(1 - (c.lyot_pick/0.5)^2)));
 mm_pin('ch08_tel_wfe',       c.flat.opd_before_waves, 'sig5', sprintf('%.4f', c.flat.opd_before_waves));
+% the walk's wavefront row (ctb_e2e_figures: chief-ray reference, piston and tilt removed in the rays'
+% positions on each element).  The prose says every pupil from DM1 to the exit pupil carries one
+% wavefront, and quotes stage 9's own reading on DM1 beside the walk's.  So the page is not regenerated
+% unless the tool removed the tilt in the rays' positions at every plane, the five planes print the
+% same rms (four decimals) and peak to valley (three), and stage 9's rms prints as the walk's does.
+wf = FX.wavefront;
+assert(numel(wf) == 5 && strcmp(wf(1).name, 'DM1') && strcmp(wf(end).name, 'ExitPupil'), 'ch08e:walk', 'the walk''s pupil planes changed');
+assert(all(strcmp({wf.tilt_in}, 'ray positions')), 'ch08e:walk', 'the walk fell back to a tilt fit in pixels: %s', strjoin({wf.tilt_in}, ', '));
+shown_rms = compose('%.4f', [wf.rms_waves]);  shown_pv = compose('%.3f', [wf.pv_waves]);
+assert(isscalar(unique(shown_rms)) && isscalar(unique(shown_pv)), 'ch08e:walk', ...
+    'the pupil planes no longer carry one wavefront: rms %s, PV %s waves', strjoin(shown_rms, ' '), strjoin(shown_pv, ' '));
+assert(strcmp(sprintf('%.4f', c.flat.opd_before_waves), shown_rms{1}), 'ch08e:walk', ...
+    'stage 9 reads %.4f waves rms on DM1 and the walk %s', c.flat.opd_before_waves, shown_rms{1});
+mm_pin('ch08_walk_rms',      wf(1).rms_waves, 'sig5', shown_rms{1});
+mm_pin('ch08_walk_pv',       wf(1).pv_waves,  'sig5', shown_pv{1});
+mm_pin('ch08_walk_nrays',    wf(1).nrays,     'sig5', sprintf('%d', wf(1).nrays));
 mm_pin('ch08_tel_anam',      100*(c.pupil_ratio - 1), 'sig5', sprintf('%.1f %%', 100*(c.pupil_ratio - 1)));
 mm_pin('ch08_tel_efc0',      S9.efc_contrast(end), 'sig5', e2(S9.efc_contrast(end)));
 mm_pin('ch08_tel_efc0_it',   numel(S9.efc_contrast)-1, 'sig5', sprintf('%d', numel(S9.efc_contrast)-1));

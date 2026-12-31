@@ -71,3 +71,7 @@ mm_pin('ch01_bias_arcmin', S.bias,        'sig5', sprintf('%g''', S.bias));
 mm_pin('ch01_hole_r_m', S.r_hole,         'sig5', sprintf('%.3f m', S.r_hole));
 mm_pin('ch01_rays_pass', np,              'sig5', sprintf('%d', np));
 mm_pin('ch01_rays',     s.nRays,          'sig5', sprintf('%d', s.nRays));
+
+% ---- the wavefront at the exit pupil, at the field point the file carries (last: FEX moves the
+% pupil's element, and nothing after this reads the engine) ----------------------------------------
+mm_wavefront('ch01_wavefront', 1);                    % the deck's BaseUnits are m

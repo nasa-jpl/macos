@@ -70,7 +70,13 @@ classdef tE2eCoroFold < matlab.unittest.TestCase
             Rgate = sh.D/2 + Q.shroud_grow_m;
             % the isometry
             tc.verifyEqual(Mf.rays, Mc.rays, 'rays at every station equal to the unfolded train');
-            tc.verifyEqual(Mf.wfe_waves, Mc.wfe_waves, 'AbsTol', Q.wfe_tol_waves, 'the FPA wavefront is unchanged by flat folds');
+            tc.verifyEqual(Mf.wfe_waves, Mc.wfe_waves, 'AbsTol', Q.wfe_tol_waves, 'the rms path difference at the FPA is unchanged by flat folds');
+            % the peak to valley beside that rms is the map's own, over the same rays: a direct read of the
+            % unfolded train at its last element gives both numbers
+            macos.init(Rc.K.model);  nC = macos.load_rx(Rc.full_in);  macos.trace(nC);
+            Wc = macos.opd();  wc = Wc(logical(macos.opd_mask())) / (Rc.P.WAVLEN*1e-3);
+            tc.verifyEqual(Mc.wfe_waves, std(wc), 'RelTol', 1e-9);
+            tc.verifyEqual(Mc.pv_waves, max(wc) - min(wc), 'RelTol', 1e-9, 'pv_waves is max - min over the rays of wfe_waves');
             tc.verifyEqual(Mf.walk.dm2_m, Mc.walk.dm2_m, 'AbsTol', Q.walk_tol_m, 'the DM2 walk at 10" is unchanged');
             tc.verifyEqual(Mf.beam_r, Mc.beam_r, 'AbsTol', 1e-5, 'the beam radii are unchanged');
             % the rules, each a number

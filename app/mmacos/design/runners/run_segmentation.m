@@ -48,7 +48,23 @@ function art = run_segmentation(parent_in, opts)
 %     'out_dir','name','visible','verbose'  as in run_met
 %
 %   art: seg (bare) / segA (apertures) structs, labels, pass counts,
-%   artifact paths.
+%   artifact paths, and the wavefront of the parent, the bare segmented
+%   deck and the apertured one: rms_* and pv_* (BaseUnits), read where
+%   wavefront_at says (one phrase when the three were read at the same
+%   place; each named when they were not).
+%
+%   THE WAVEFRONT (2026-12-24).  It is read on the exit pupil's
+%   reference sphere, as the other runners read it: FEX places the exit
+%   pupil at the element before the last and centers the sphere, and a
+%   trace to that element gives the wavefront.  rms is the standard
+%   deviation over the rays that arrive (mean removed, nothing else);
+%   pv is max - min over the same rays.  Until that date the report
+%   printed the rmsWFE of a trace to the LAST element, labeled
+%   WaveUnits: at a focal plane those path differences are not the
+%   wavefront (W - rho dW/drho for a wavefront W over pupil radius rho),
+%   and the number was in BaseUnits.  On a deck where FEX cannot run the
+%   read falls back to the last element, with a warning, and the report
+%   and art.wavefront_at say so.
 %
 %   See also: macos.design.segment_rx, macos.design.seg_footprints,
 %             macos.design.seg_boundary, run_sensitivities, run_met.
@@ -101,11 +117,13 @@ say('==== run_segmentation: %s (elt %d, %s rings=%d, gap %g) ====\n', ...
 %% [0] monolithic parent baseline
 macos.init(opts.model_size);
 macos.load_rx(char(parent_in));
+wf0 = wavefront_(parent_in);
 t0 = macos.trace();
 r0 = macos.get_ray_info(t0.nRays);
 p0 = nnz(logical(r0.ok_pass) & logical(r0.ok_trace));
-say('[0] parent: %d src rays, %d pass, rmsWFE %.4g (WaveUnits)\n\n', ...
-    t0.nRays, p0, t0.rmsWFE);
+say('[0] parent: %d src rays, %d pass\n', t0.nRays, p0);
+say('    parent wavefront at %s: rms %.4g, PV %.4g (BaseUnits)\n\n', ...
+    wf0.where, wf0.rms, wf0.pv);
 
 %% [1] bare segmentation + trace parity
 sargs = {'elt', opts.elt, 'rings', opts.rings, 'grid', opts.grid, ...
@@ -124,23 +142,26 @@ for s = 1:seg.nseg
         fr.name, fr.rpt(1), fr.rpt(2), fr.rpt(3), fr.lmon);
 end
 macos.load_rx(seg.in);
+wf1 = wavefront_(seg.in);
 t1 = macos.trace();
 r1 = macos.get_ray_info(t1.nRays);
 p1 = nnz(logical(r1.ok_pass) & logical(r1.ok_trace));
 w1 = macos.opd();
-say('    bare segmented: %d src rays, %d pass, rmsWFE %.4g (parent %.4g, %+.2f%%)\n', ...
-    t1.nRays, p1, t1.rmsWFE, t0.rmsWFE, 100*(t1.rmsWFE - t0.rmsWFE)/t0.rmsWFE);
+say('    bare segmented: %d src rays, %d pass\n', t1.nRays, p1);
+say('    bare wavefront at %s: rms %.4g, PV %.4g (BaseUnits; %s)\n', ...
+    wf1.where, wf1.rms, wf1.pv, vs_parent_(wf1, wf0));
 
 %% [2] engine-truth footprints + boundary
 labels = macos.design.seg_footprints(seg, w1, 'poke', opts.fp_poke);
 B = macos.design.seg_boundary(seg);
 
 %% [3] physical apertures
-segA = seg;  pA = p1;  tA = t1;
+segA = seg;  pA = p1;  tA = t1;  wfA = wf1;
 if opts.emit_apertures
     segA = macos.design.segment_rx(char(parent_in), sargs{:}, ...
         'emit_apertures', true, 'ap_pad', opts.ap_pad);
     macos.load_rx(segA.in);
+    wfA = wavefront_(segA.in);
     tA = macos.trace();
     rA = macos.get_ray_info(tA.nRays);
     pA = nnz(logical(rA.ok_pass) & logical(rA.ok_trace));
@@ -148,9 +169,9 @@ if opts.emit_apertures
     fe = rs.fail_elt(rs.status ~= 0);
     say('[3] physical apertures (pad %g): %d pass (bare %d) -- %d gap/rim rays clip\n', ...
         opts.ap_pad, pA, p1, p1 - pA);
-    say('    first-fail elements %s; rmsWFE %.4g (%+.2f%% vs parent)\n', ...
-        mat2str(unique(fe(fe > 0)).'), tA.rmsWFE, ...
-        100*(tA.rmsWFE - t0.rmsWFE)/t0.rmsWFE);
+    say('    first-fail elements %s\n', mat2str(unique(fe(fe > 0)).'));
+    say('    apertured wavefront at %s: rms %.4g, PV %.4g (BaseUnits; %s)\n', ...
+        wfA.where, wfA.rms, wfA.pv, vs_parent_(wfA, wf0));
 end
 
 fpng = fullfile(od, [name '_footprints.png']);
@@ -200,8 +221,54 @@ art = struct('in', string(art_in), 'hx', string(hx_out), ...
     'footprints_png', string(fpng), 'views_png', string(vpng), ...
     'seg', seg, 'segA', segA, 'labels', labels, ...
     'pass_parent', p0, 'pass_bare', p1, 'pass_ap', pA, 'src', t1.nRays, ...
-    'rms_parent', t0.rmsWFE, 'rms_bare', t1.rmsWFE, 'rms_ap', tA.rmsWFE, ...
-    'verified', ok);
+    'rms_parent', wf0.rms, 'rms_bare', wf1.rms, 'rms_ap', wfA.rms, ...
+    'pv_parent', wf0.pv, 'pv_bare', wf1.pv, 'pv_ap', wfA.pv, ...
+    'wavefront_at', where_(wf0, wf1, wfA), 'verified', ok);
+end
+
+% ---------------------------------------------------------------------
+function s = vs_parent_(w, w0)
+%VS_PARENT_  The rms change against the parent, said only when both were
+%   read at the same place.
+if strcmp(w.where, w0.where)
+    s = sprintf('rms %+.2f%% vs parent', 100*(w.rms - w0.rms)/w0.rms);
+else
+    s = 'not compared with the parent, which was read elsewhere';
+end
+end
+
+function s = where_(w0, w1, wA)
+%WHERE_  Where the three wavefronts were read: one phrase when all agree.
+if strcmp(w0.where, w1.where) && strcmp(w0.where, wA.where)
+    s = w0.where;
+else
+    s = sprintf('parent: %s; bare: %s; apertures: %s', w0.where, w1.where, wA.where);
+end
+end
+
+% ---------------------------------------------------------------------
+function w = wavefront_(rx)
+%WAVEFRONT_  The loaded deck's wavefront: rms and peak to valley over the
+%   same rays, in BaseUnits, and where it was read.  FEX moves the pupil's
+%   element, so the deck RX is loaded again before returning: the caller
+%   goes on from a fresh load.
+n = macos.num_elt();
+w = struct('rms', NaN, 'pv', NaN, 'where', 'the exit pupil');
+try
+    macos.modify();  macos.trace(n);  macos.fex();
+    macos.modify();  macos.trace(n - 1);
+catch ME
+    warning('run_segmentation:noExitPupil', ...
+        ['FEX could not place an exit pupil on %s (%s); the wavefront ' ...
+         'numbers of this report are read at the last element and are ' ...
+         'not the wavefront.'], char(rx), ME.message);
+    macos.load_rx(char(rx));  macos.trace(n);
+    w.where = 'the last element, NOT the wavefront (FEX could not run)';
+end
+W = macos.opd();  M = logical(macos.opd_mask());
+v = W(M);
+if numel(v) > 1, w.rms = std(v);  w.pv = max(v) - min(v); end
+macos.load_rx(char(rx));
 end
 
 % ---------------------------------------------------------------------

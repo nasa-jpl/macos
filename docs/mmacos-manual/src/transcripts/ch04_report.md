@@ -5,6 +5,13 @@
     segments: 7
 
     [dwdx] rigid-body 6-DOF per element, LOCAL triads...
+      UNITS ---------------------------------------------------------------
+        deck                 BaseUnits = m (1 m), WaveUnits = m (1 m)
+        wavefront (OPD)      m (the deck's BaseUnits)
+        rotations            per rad
+        translations         per m (the deck's BaseUnits)
+        run_met, run_compare and run_simulator convert this file to SI on load and report in nm.
+      ---------------------------------------------------------------------
         dwdxall 59750 x 90 over 5 fields
 
     [dwdz] segment-LOCAL MonZernike modes [4 5 6 7 8 9 10 11]...
