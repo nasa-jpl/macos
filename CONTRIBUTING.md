@@ -12,10 +12,11 @@ working on it, or want it done another way. Include:
 
 - what is wrong, the commands, the output you got and the output you expected
 - your platform and compiler
-- a public or made-up prescription that shows the problem; `docs/macos-manual/examples` and
-  `app/pymacos/tests/Rx` are good starting points
+- a public or made-up optical prescription (a `.in` file) that shows the problem; `docs/macos-manual/examples`
+  and `app/pymacos/tests/Rx` are good starting points
 
-Usage questions are welcome as issues. Start the title with "Question:" and check the manuals in `docs/` first.
+Usage questions are welcome as issues: an issue reaches the whole group, where an email reaches one person. Start
+the title with "Question:" and check the manuals in `docs/` first. An answer may take time.
 
 ## What we take
 
