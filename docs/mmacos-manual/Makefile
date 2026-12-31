@@ -5,6 +5,7 @@
 #   make transcripts -> regenerate src/transcripts/ and src/media/ from the chapter drivers
 #                       tools/transcripts/<chapter>.m (tools/regen_mmacos_transcripts.py; one MATLAB
 #                       -batch run per driver; CH=<name> runs one)
+#   make publish     -> ../mmacosMan.pdf, the copy the repository carries at docs/
 #   make clean
 #
 # The pipeline is the MACOS manual's, reused BY REFERENCE (MANTOOLS): the Lua filters (transcript
@@ -31,7 +32,7 @@ NUMBER     := --lua-filter=$(MANTOOLS)/include_transcripts.lua --lua-filter=tool
 FILTERS    := $(MANTOOLS)/include_transcripts.lua tools/pins.lua $(MANTOOLS)/number_sections.lua \
               $(MANTOOLS)/figure_captions.lua src/transcripts/pins.tsv
 
-.PHONY: all docx html pdf transcripts clean
+.PHONY: all docx html pdf transcripts publish clean
 
 all: docx html
 
@@ -51,6 +52,11 @@ $(BUILD)/mmacosMan.pdf: $(BUILD)/mmacosMan.docx
 
 transcripts:
 	python3 tools/regen_mmacos_transcripts.py $(CH)
+
+# publish: the PDF the repository carries at docs/, beside the other manuals.  Refresh it before a
+# push that changes the manual.
+publish: $(BUILD)/mmacosMan.pdf
+	cp $(BUILD)/mmacosMan.pdf ../mmacosMan.pdf
 
 $(BUILD):
 	mkdir -p $@

@@ -34,6 +34,9 @@ rx = fullfile(work, 's1_telescope.in');
 rl = splitlines(string(fileread(rx)));
 k2 = find(startsWith(strtrim(rl), "iElt="), 2);       % up to the second element
 mm_transcript('ch01_rx_head', strjoin(rl(1:k2(end)-1), newline));
+% the repository's copy of this telescope (examples/s1_telescope.in): the file the Python manual's
+% Section 1 analyzes.  The regenerator gates it, so it is this run's product or the run fails.
+mm_example('s1_telescope.in', rx);
 
 % ---- the reader's check: reload the .in alone and ask the engine --------------------------------
 macos.init(256);
