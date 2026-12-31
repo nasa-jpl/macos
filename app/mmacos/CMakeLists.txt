@@ -306,6 +306,18 @@ else()
   add_library(mmacos SHARED ${MMACOS_SOURCES})
 endif()
 
+# macOS: keep libgfortran loaded until MATLAB exits (the reason is in the source;
+# the Makefile links the same file).  It is an OBJECT library of its own for two
+# reasons: the mex target's compile options are gfortran's, which a C compiler
+# rejects; and an object file is linked whole, where a static library would drop
+# a file that nothing calls.
+if(APPLE)
+  add_library(mmacos_pin OBJECT
+      "${CMAKE_CURRENT_SOURCE_DIR}/../mex_common/mac_pin_libgfortran.c")
+  set_target_properties(mmacos_pin PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_sources(mmacos PRIVATE $<TARGET_OBJECTS:mmacos_pin>)
+endif()
+
 set_target_properties(mmacos PROPERTIES
     OUTPUT_NAME              "mmacos"
     SUFFIX                   "${MEX_SUFFIX}"

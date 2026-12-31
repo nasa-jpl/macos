@@ -180,6 +180,15 @@ print-mextag:
 
 MEX_OBJS := $(SRCDIR)/mmacos_mex.o $(SRCDIR)/mmacos_gen.o
 
+# macOS: keep libgfortran loaded until MATLAB exits, or `matlab -batch` crashes
+# at exit after a prescription load (status 137).  The reason is in the source.
+ifeq ($(OS),Darwin)
+  PIN_SRC  := $(MMACOS_DIR)/../mex_common/mac_pin_libgfortran.c
+  MEX_OBJS += $(SRCDIR)/mac_pin_libgfortran.o
+$(SRCDIR)/mac_pin_libgfortran.o: $(PIN_SRC)
+	cc -O2 -fPIC -c $(PIN_SRC) -o $@
+endif
+
 $(SRCDIR)/$(MEX_NAME).$(MEXTAG): $(MEX_OBJS) $(SMACOS_LIBS)
 	$(FC) $(LDFLAGS) -o $(SRCDIR)/$(MEX_NAME).$(MEXTAG) \
 	    $(MEX_OBJS) \
